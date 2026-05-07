@@ -7,13 +7,12 @@ import ContactCards from '../components/ContactCards.astro';
 import StaffTable from '../components/StaffTable.astro';
 ---
 
-<IntranetLayout title="SUBDIRECCIÓN TI">
+<IntranetLayout title="Intranet - Home">
   <Fragment slot="page-header">
-    <PageHeader />
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">Intranet - Home</h1>
+      </div>
+    </header>
   </Fragment>
-
-  <HelpDeskCTI />
-  <ProceduresList />
-  <ContactCards />
-  <StaffTable />
 </IntranetLayout>
