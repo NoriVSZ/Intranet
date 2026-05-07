@@ -1,0 +1,54 @@
+---
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+
+const noticias = [
+  {
+    titulo: 'Nueva Tecnología en el Hospital',
+    imagen: '/images/noticia1.jpg',
+    excerpt: 'El hospital ha implementado nuevas tecnologías para mejorar la atención al paciente...'
+  },
+  {
+    titulo: 'Evento de Salud Comunitaria',
+    imagen: '/images/noticia2.jpg',
+    excerpt: 'Se realizó un evento de salud comunitaria con participación masiva...'
+  },
+  {
+    titulo: 'Premio al Mejor Servicio Médico',
+    imagen: '/images/noticia3.jpg',
+    excerpt: 'El hospital recibió un premio por su excelente servicio médico...'
+  },
+  {
+    titulo: 'Nueva Noticia Creada de ejemplo',
+    imagen: '/images/noticia4.jpg',
+    excerpt: 'Esta es una noticia creada desde el formulario. En producción, se guardaría dinámicamente.'
+  }
+];
+---
+
+<IntranetLayout title="Noticias">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container header-flex">
+        <h1 class="entry-title">Noticias</h1>
+        <a href="/newnoticia" class="btn btn-primary btn-create">Crear noticia</a>
+        <!-- Redirige a la página de creación de noticias, donde se crea la noticia mediante un formulario y luego gracias al backend o CMS se actualiza -->
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="noticias-section">
+    <div class="container">
+      <div class="noticias-scroll">
+        {noticias.map((noticia) => (
+          <article class="noticia-card">
+            <img src={noticia.imagen} alt={noticia.titulo} class="noticia-imagen" />
+            <div class="noticia-content">
+              <h3 class="noticia-titulo">{noticia.titulo}</h3>
+              <p class="noticia-excerpt">{noticia.excerpt}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</IntranetLayout>

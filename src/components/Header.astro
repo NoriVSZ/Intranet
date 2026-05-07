@@ -1,0 +1,106 @@
+---
+type MenuItem = {
+  label: string;
+  href?: string;
+  external?: boolean;
+  current?: boolean;
+  children?: MenuItem[];
+};
+
+const menuItems: MenuItem[] = [
+  { label: 'INICIO', href: '/' },
+  {
+    label: 'INSTITUCIÓN',
+    children: [
+      { label: 'MISIÓN Y VISIÓN', href: '/mision-vision' },
+      { label: 'ORGANIGRAMA', href: '/organigrama' }
+    ]
+  },
+  {
+    label: 'PUBLICACIONES',
+    children: [
+      { label: 'ORDEN DEL DÍA', href: '/orden-dia' },
+      {
+        label: 'REGLAMENTOS',
+        children: [
+          { label: 'RRI HCFA', href: '/reglamentos/rri-hcfa', external: true },
+          { label: 'RRI COFACH', href: '/reglamentos/rri-cofach', external: true }
+        ]
+      }
+    ]
+  },
+  {
+    label: 'UNIDADES',
+    children: [
+      {
+        label: 'DIRECCIÓN APOYO GENERAL',
+        children: [
+          { label: 'SUBDIRECCIÓN DE TECNOLOGÍA DE LA INFORMACIÓN', href: '/subdireccion-ti', current: true }
+        ]
+      }
+    ]
+  },
+  {
+    label: 'TELÉFONOS',
+    children: [
+      { label: 'DIRECCIÓN MÉDICA', href: '/telefonos/direccion-medica' },
+      { label: 'DIRECCIÓN ADMINISTRATIVA', href: '/telefonos/direccion-administrativa' }
+    ]
+  },
+  { label: 'NOTICIAS', href: '/noticias' },
+  { label: 'LINKS DE INTERÉS', href: '/links' }
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="site-branding">
+      <span class="site-title">INTRANET HOSPITAL CLÍNICO</span>
+    </div>
+    
+    <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-navigation">
+      <span></span><span></span><span></span>
+    </button>
+    
+    <nav id="main-navigation" class="main-navigation">
+      <ul class="menu">
+        {menuItems.map((item) => (
+          <li class={`menu-item ${item.children ? 'menu-item-has-children' : ''}`}>
+            {item.href ? (
+              <a href={item.href} class={item.current ? 'current-menu-item' : ''}>{item.label}</a>
+            ) : (
+              <button class="submenu-toggle" type="button" aria-expanded="false">{item.label}</button>
+            )}
+            {item.children && (
+              <ul class="sub-menu">
+                {item.children.map((child) => (
+                  <li class={`menu-item ${child.children ? 'menu-item-has-children' : ''}`}>
+                    {child.href ? (
+                      <a href={child.href} target={child.external ? '_blank' : undefined} rel={child.external ? 'noopener' : undefined}>
+                        {child.label}
+                      </a>
+                    ) : (
+                      <button class="submenu-toggle" type="button" aria-expanded="false">{child.label}</button>
+                    )}
+                    {child.children && (
+                      <ul class="sub-menu">
+                        {child.children.map((subchild) => (
+                          <li>
+                            <a href={subchild.href} target={subchild.external ? '_blank' : undefined}>
+                              {subchild.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+

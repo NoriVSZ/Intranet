@@ -1,0 +1,32 @@
+---
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+---
+
+<IntranetLayout title="Links de interés">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">Links de interés</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="links-section">
+    <div class="container">
+      <div class="links-grid">
+        <table class="links-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Enlace</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Aca se agregan los links como tabla proximamente -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</IntranetLayout>

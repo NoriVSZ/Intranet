@@ -1,0 +1,52 @@
+---
+const procedures = [
+  {
+    title: 'PROCEDIMIENTO "PARA EL EMPLEO SEGURO DE LOS SISTEMAS INFORMÁTICOS EN EL HCFA"',
+    href: '/docs/politicas-seguridad-2023.pdf',
+    external: true
+  },
+  {
+    title: 'CREACIÓN Y GESTIÓN DE USUARIOS (2022)',
+    href: '/docs/gestion-usuarios-2022.pdf',
+    children: [
+      { title: 'ANEXO CREACIÓN Y GESTIÓN DE USUARIOS', href: '/docs/anexo-creacion-usuarios.docx' }
+    ]
+  },
+  {
+    title: 'FORMULARIO CREACIÓN DE USUARIOS SISTEMAS INFORMÁTICOS HCFA',
+    href: '/docs/formulario-creacion-usuarios.docx',
+    external: true
+  },
+  {
+    title: 'GESTIÓN DE CAMBIO EN SISTEMAS DE INFORMACIÓN (2022)',
+    href: '/docs/gestion-cambios-2022.pdf',
+    children: [
+      { title: 'ANEXO GESTIÓN DE CAMBIO', href: '/docs/anexo-gestion-cambios.docx' }
+    ]
+  },
+  { title: 'CARGA DE TARIFAS (2022)', href: '/docs/tarifas-opensic-2022.pdf' },
+  { title: 'RESPALDO Y RESTAURACIÓN DE SISTEMAS (2022)', href: '/docs/respaldo-sistemas-2022.pdf' }
+];
+---
+
+<section class="procedures-section">
+  <h2>PROCEDIMIENTOS TECNOLOGÍAS DE LA INFORMACIÓN</h2>
+  <ul class="procedures-list">
+    {procedures.map((proc) => (
+      <li>
+        <a href={proc.href} target={proc.external ? '_blank' : undefined}>
+          {proc.title}
+        </a>
+        {proc.children && (
+          <ul>
+            {proc.children.map((child) => (
+              <li>
+                <a href={child.href}>{child.title}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    ))}
+  </ul>
+</section>
