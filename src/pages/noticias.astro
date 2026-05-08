@@ -1,28 +1,53 @@
 ---
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 
-const noticias = [
+type Noticia = {
+  titulo: string;
+  imagen: string;
+  excerpt: string;
+  fecha: string;
+};
+
+const noticias: Noticia[] = [
   {
     titulo: 'Nueva Tecnología en el Hospital',
     imagen: '/images/noticia1.jpg',
-    excerpt: 'El hospital ha implementado nuevas tecnologías para mejorar la atención al paciente...'
+    excerpt: 'El hospital ha implementado nuevas tecnologías para mejorar la atención al paciente...',
+    fecha: '2026-04-18'
   },
   {
     titulo: 'Evento de Salud Comunitaria',
     imagen: '/images/noticia2.jpg',
-    excerpt: 'Se realizó un evento de salud comunitaria con participación masiva...'
+    excerpt: 'Se realizó un evento de salud comunitaria con participación masiva...',
+    fecha: '2025-11-03'
   },
   {
     titulo: 'Premio al Mejor Servicio Médico',
     imagen: '/images/noticia3.jpg',
-    excerpt: 'El hospital recibió un premio por su excelente servicio médico...'
+    excerpt: 'El hospital recibió un premio por su excelente servicio médico...',
+    fecha: '2024-08-21'
   },
   {
     titulo: 'Nueva Noticia Creada de ejemplo',
     imagen: '/images/noticia4.jpg',
-    excerpt: 'Esta es una noticia creada desde el formulario. En producción, se guardaría dinámicamente.'
+    excerpt: 'Esta es una noticia creada desde el formulario. En producción, se guardaría dinámicamente.',
+    fecha: '2026-01-15'
   }
 ];
+
+const years = [2026, 2025, 2024];
+const noticiasPorAño = years.map((year) => ({
+  year,
+  items: noticias.filter((noticia) => new Date(noticia.fecha).getFullYear() === year)
+}));
+
+function formatDate(fecha: string) {
+  return new Intl.DateTimeFormat('es-ES', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date(fecha));
+}
 ---
 
 <IntranetLayout title="Noticias">
@@ -38,17 +63,27 @@ const noticias = [
 
   <section class="noticias-section">
     <div class="container">
-      <div class="noticias-scroll">
-        {noticias.map((noticia) => (
-          <article class="noticia-card">
-            <img src={noticia.imagen} alt={noticia.titulo} class="noticia-imagen" />
-            <div class="noticia-content">
-              <h3 class="noticia-titulo">{noticia.titulo}</h3>
-              <p class="noticia-excerpt">{noticia.excerpt}</p>
+      {noticiasPorAño.map(({ year, items }) => (
+        <div class="news-year-section">
+          <h2 class="news-year-title">{year}</h2>
+          {items.length ? (
+            <div class="noticias-scroll">
+              {items.map((noticia) => (
+                <article class="noticia-card">
+                  <img src={noticia.imagen} alt={noticia.titulo} class="noticia-imagen" />
+                  <div class="noticia-content">
+                    <h3 class="noticia-titulo">{noticia.titulo}</h3>
+                    <p class="noticia-meta">Subido el {formatDate(noticia.fecha)}</p>
+                    <p class="noticia-excerpt">{noticia.excerpt}</p>
+                  </div>
+                </article>
+              ))}
             </div>
-          </article>
-        ))}
-      </div>
+          ) : (
+            <p class="news-empty">No hay noticias disponibles para {year}.</p>
+          )}
+        </div>
+      ))}
     </div>
   </section>
 </IntranetLayout>

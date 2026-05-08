@@ -156,12 +156,16 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 
 /* Noticias Page Styles */
 .noticias-section { margin: 2rem 0; }
+.news-year-section { margin-bottom: 2rem; }
+.news-year-title { margin: 0 0 1rem; font-size: 1.5rem; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
 .noticias-scroll { max-height: 600px; overflow-y: auto; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #f8fafc; }
 .noticia-card { display: flex; gap: 1rem; padding: 1rem; margin-bottom: 1rem; background: #fff; border-radius: 0.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
 .noticia-imagen { width: 120px; height: 80px; object-fit: cover; border-radius: 0.25rem; }
 .noticia-content { flex: 1; }
 .noticia-titulo { margin: 0 0 0.5rem; font-size: 1.1rem; color: #1e293b; }
+.noticia-meta { margin: 0 0 0.85rem; color: #64748b; font-size: 0.88rem; }
 .noticia-excerpt { margin: 0; color: #475569; font-size: 0.9rem; line-height: 1.4; }
+.news-empty { margin: 0; padding: 1rem; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
 @media (max-width: 640px) {
   .noticia-card { flex-direction: column; }
   .noticia-imagen { width: 100%; height: 150px; }
