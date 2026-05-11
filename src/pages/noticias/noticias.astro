@@ -1,0 +1,111 @@
+---
+import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+// Extraer datos desde directus
+const noticias = await directus.request(
+  readItems('Noticias', {
+    sort: ['-fecha_de_publicacion'], // Prioriza noticias mas recientes
+    fields: ['id', 'titulo_noticia', 'breve_resumen_noticia', 'imagen_noticia_visible', 'fecha_de_publicacion']
+  })
+);
+
+// Agrupar por año
+const years = [...new Set(noticias.map(n => new Date(n.fecha_de_publicacion).getFullYear()))].sort((a, b) => b - a);
+
+const noticiasPorAño = years.map(year => ({
+  year,
+  items: noticias.filter(n => new Date(n.fecha_de_publicacion).getFullYear() === year)
+}));
+
+function formatDate(fecha: string) {
+  return new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(fecha));
+}
+---
+
+<IntranetLayout title="Noticias">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container header-flex">
+        <h1 class="entry-title">Noticias</h1>
+        <a href="http://localhost:8055/admin/content/noticias" target="_blank" class="btn btn-primary btn-create">
+          Crear noticia (Admin)
+        </a>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="noticias-section">
+    <div class="container">
+      {noticiasPorAño.map(({ year, items }) => (
+        <div class="news-year-section">
+          <h2 class="news-year-title">{year}</h2>
+          {items.length > 0 ? (
+            <div class="noticias-scroll">
+              {items.map((noticia) => (
+                <article class="noticia-card">
+                  <!-- La imagen cumple el trabajo de un boton, redirigiendo a la nueva pagi -->
+                  <a 
+                    href={`/noticias/${noticia.id}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    class="noticia-link-img"
+                  >
+                    <img
+                      src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${noticia.imagen_noticia_visible}?width=800`}
+                      alt={noticia.titulo_noticia}
+                      class="noticia-imagen"
+                      loading="lazy"
+                    />
+                  </a>
+                  
+                  <div class="noticia-content">
+                    <h3 class="noticia-titulo">{noticia.titulo_noticia}</h3>
+                    <p class="noticia-meta">Publicado el {formatDate(noticia.fecha_de_publicacion)}</p>
+                    <p class="noticia-excerpt">{noticia.breve_resumen_noticia}</p>
+                    <a href={`/noticias/${noticia.id}`} target="_blank" rel="noopener noreferrer" class="btn-leer">
+                      Leer noticia completa →
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p class="news-empty">No hay noticias disponibles para {year}.</p>
+          )}
+        </div>
+      ))}
+      
+      {noticias.length === 0 && (
+        <p class="news-empty">Aún no se han publicado noticias.</p>
+      )}
+    </div>
+  </section>
+</IntranetLayout>
+
+<style>
+  .noticia-link-img { display: block; cursor: pointer; }
+  .noticia-imagen {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    border-radius: 8px 8px 0 0;
+    transition: transform 0.3s ease, filter 0.3s ease;
+  }
+  .noticia-card:hover .noticia-imagen {
+    transform: scale(1.02);
+    filter: brightness(0.95);
+  }
+  .btn-leer {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: #47acff;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .btn-leer:hover { background: #358fd4; }
+</style>
