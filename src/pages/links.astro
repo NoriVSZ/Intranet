@@ -4,7 +4,7 @@ import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
 
 const links = await directus.request(
-  readItems('Links', { sort: ['nombre'] })
+  readItems('Links', { sort: ['sitio'] })
 );
 ---
 
@@ -23,7 +23,7 @@ const links = await directus.request(
         <table class="links-table">
           <thead>
             <tr>
-              <th>Nombre</th>
+              <th>Sitio</th>
               <th>Descripción</th>
               <th>Enlace</th>
             </tr>
@@ -32,7 +32,7 @@ const links = await directus.request(
             {links.length > 0 ? (
               links.map(link => (
                 <tr>
-                  <td>{link.nombre}</td>
+                  <td>{link.sitio}</td>
                   <td>{link.descripcion || '—'}</td>
                   <td>
                     <a href={link.url} target="_blank" rel="noopener noreferrer">
