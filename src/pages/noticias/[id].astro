@@ -1,0 +1,89 @@
+---
+export const prerender = true;
+
+import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItem } from '@directus/sdk';
+
+// obtiene el id de la url (proveniente de la db)
+const { id } = Astro.params;
+
+// trae el formato completo de la noticia directo de la db 
+const noticia = await directus.request(
+  readItem('noticias', id as string, {
+    fields: ['titulo_noticia', 'breve_resumen_noticia', 'contenido_noticia', 'imagen_noticia_visible', 'fecha_de_publicacion']
+  })
+);
+
+// si la noticia no existe muestra error 404 o redirige a listado
+if (!noticia) {
+  return Astro.redirect('/noticias');
+}
+
+function formatDate(fecha: string) {
+  return new Intl.DateTimeFormat('es-ES', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  }).format(new Date(fecha));
+}
+
+// manejo del id de la imagen
+const imgId = typeof noticia.imagen_noticia_visible === 'string' 
+  ? noticia.imagen_noticia_visible 
+  : noticia.imagen_noticia_visible?.id;
+---
+
+<IntranetLayout title={noticia.titulo_noticia}>
+  <article class="noticia-detalle">
+    <header class="noticia-header">
+      <div class="container">
+        <a href="/noticias" class="btn-back">← Volver al listado</a>
+        <h1>{noticia.titulo_noticia}</h1>
+        <p class="noticia-meta">Publicado el {formatDate(noticia.fecha_de_publicacion)}</p>
+      </div>
+    </header>
+
+    {imgId && (
+      <div class="noticia-imagen-container">
+        <img 
+          src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${imgId}?width=1200`} 
+          alt={noticia.titulo_noticia}
+          class="noticia-imagen-full"
+        />
+      </div>
+    )}
+
+    <div class="container noticia-content">
+      <!-- contenido_noticia puede ser HTML o Markdown -->
+      <div class="noticia-cuerpo" set:html={noticia.contenido_noticia} />
+    </div>
+  </article>
+</IntranetLayout>
+
+<style>
+  .noticia-detalle { padding-bottom: 4rem; }
+  .noticia-header {
+    background: #f8fafc;
+    padding: 3rem 0 2rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .btn-back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .noticia-header h1 { font-size: 2.25rem; margin: 0.5rem 0; color: #0f172a; }
+  .noticia-imagen-container { margin: 2rem 0; text-align: center; }
+  .noticia-imagen-full {
+    max-width: 100%;
+    max-height: 600px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .noticia-cuerpo { font-size: 1.125rem; line-height: 1.8; color: #334155; }
+  .noticia-cuerpo :global(p) { margin-bottom: 1.5rem; }
+  .noticia-cuerpo :global(h2), .noticia-cuerpo :global(h3) { margin: 2rem 0 1rem; color: #0f172a; }
+  .noticia-cuerpo :global(img) { max-width: 100%; border-radius: 8px; margin: 1.5rem 0; }
+</style>
