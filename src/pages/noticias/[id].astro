@@ -45,7 +45,7 @@ const imgId = typeof noticia.imagen_noticia_visible === 'string'
     {imgId && (
       <div class="noticia-imagen-container">
         <img 
-          src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${imgId}?width=1200`} 
+          src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${imgId}?width=600`} 
           alt={noticia.titulo_noticia}
           class="noticia-imagen-full"
         />
