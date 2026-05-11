@@ -29,7 +29,7 @@ function formatDate(fecha: string) {
     <header class="page-header">
       <div class="container header-flex">
         <h1 class="entry-title">Noticias</h1>
-        <a href="http://localhost:8055/admin/content/noticias"> <!-- target="_blank" class="btn btn-primary btn-create" (agregar esto si se quiere que la noticia se abra en una nueva pestaña) -->
+        <a href="http://localhost:8055/admin/content/noticias" target="_blank" class="btn btn-primary btn-create"> <!-- para acceder a directus admin y agregar noticias -->
           Crear noticia (Admin)
         </a>
       </div>
@@ -48,8 +48,6 @@ function formatDate(fecha: string) {
                   <!-- La imagen cumple el trabajo de un boton -->
                   <a 
                     href={`/noticias/${noticia.id}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
                     class="noticia-link-img"
                   >
                     <img
@@ -64,7 +62,7 @@ function formatDate(fecha: string) {
                     <h3 class="noticia-titulo">{noticia.titulo_noticia}</h3>
                     <p class="noticia-meta">Publicado el {formatDate(noticia.fecha_de_publicacion)}</p>
                     <p class="noticia-excerpt">{noticia.breve_resumen_noticia}</p>
-                    <a href={`/noticias/${noticia.id}`} target="_blank" rel="noopener noreferrer" class="btn-leer">
+                    <a href={`/noticias/${noticia.id}`} class="btn-leer"> <!-- target="_blank" rel="noopener noreferrer" (para que se abra en otra ventana) -->
                       Leer noticia completa →
                     </a>
                   </div>
