@@ -29,7 +29,7 @@ function formatDate(fecha: string) {
     <header class="page-header">
       <div class="container header-flex">
         <h1 class="entry-title">Noticias</h1>
-        <a href="http://localhost:8055/admin/content/noticias" target="_blank" class="btn btn-primary btn-create">
+        <a href="http://localhost:8055/admin/content/noticias"> <!-- target="_blank" class="btn btn-primary btn-create" (agregar esto si se quiere que la noticia se abra en una nueva pestaña) -->
           Crear noticia (Admin)
         </a>
       </div>
@@ -45,7 +45,7 @@ function formatDate(fecha: string) {
             <div class="noticias-scroll">
               {items.map((noticia) => (
                 <article class="noticia-card">
-                  <!-- La imagen cumple el trabajo de un boton, redirigiendo a la nueva pagi -->
+                  <!-- La imagen cumple el trabajo de un boton -->
                   <a 
                     href={`/noticias/${noticia.id}`} 
                     target="_blank" 
