@@ -1,5 +1,5 @@
 ---
-export const prerender = true;
+export const prerender = false;
 
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
@@ -10,7 +10,7 @@ const { id } = Astro.params;
 
 // trae el formato completo de la noticia directo de la db 
 const noticia = await directus.request(
-  readItem('noticias', id as string, {
+  readItem('Noticias', id as string, {
     fields: ['titulo_noticia', 'breve_resumen_noticia', 'contenido_noticia', 'imagen_noticia_visible', 'fecha_de_publicacion']
   })
 );
@@ -36,7 +36,7 @@ const imgId = typeof noticia.imagen_noticia_visible === 'string'
   <article class="noticia-detalle">
     <header class="noticia-header">
       <div class="container">
-        <a href="/noticias" class="btn-back">← Volver al listado</a>
+        <a href="/noticias/noticias" class="btn-back">← Volver al listado</a>
         <h1>{noticia.titulo_noticia}</h1>
         <p class="noticia-meta">Publicado el {formatDate(noticia.fecha_de_publicacion)}</p>
       </div>
