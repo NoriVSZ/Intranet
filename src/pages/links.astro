@@ -1,5 +1,11 @@
 ---
 import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { directus } from '../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const links = await directus.request(
+  readItems('Links', { sort: ['nombre'] })
+);
 ---
 
 <IntranetLayout title="Links de interés">
@@ -23,7 +29,25 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
             </tr>
           </thead>
           <tbody>
-            <!-- Aca se agregan los links como tabla proximamente, mediante una lectura de DB -->
+            {links.length > 0 ? (
+              links.map(link => (
+                <tr>
+                  <td>{link.nombre}</td>
+                  <td>{link.descripcion || '—'}</td>
+                  <td>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">
+                      Visitar →
+                    </a>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colspan="3" style="text-align: center; padding: 2rem;">
+                  No hay enlaces publicados aún.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
