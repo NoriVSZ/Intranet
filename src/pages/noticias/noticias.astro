@@ -3,8 +3,6 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-// Verificar que solo usuarios con rol 'editor' vean el botón
-const userRole = Astro.locals.userRole;
 
 // Extraer datos desde directus
 const noticias = await directus.request(
@@ -32,11 +30,10 @@ function formatDate(fecha: string) {
     <header class="page-header">
       <div class="container header-flex">
         <h1 class="entry-title">Noticias</h1>
-        {userRole === 'editor' && (
           <a href="http://localhost:8055/admin/content/Noticias" target="_blank" class="btn btn-primary btn-create"> <!-- para acceder a directus admin y agregar noticias -->
             Crear noticia
           </a>
-        )}
+        )
       </div>
     </header>
   </Fragment>
