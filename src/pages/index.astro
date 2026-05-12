@@ -2,13 +2,41 @@
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
+import type { any } from 'astro:schema';
 
+// obtener data de homebuttons desde directus
 const homebtns = await directus.request(
   readItems('HomeButtons', {
     sort: ['id'],
     fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
   })
 )
+
+// obtener data de anuncios desde directus
+const anuncios = await directus.request(
+  readItems('Anuncios', { // la colección se llama "Anuncios"
+    filter: {
+      activo: {_eq: true} // solo se mostrarán los anuncios que estén activos
+    },
+    sort: ['fecha_inicio'], // ordenar por fecha de inicio, el anuncio más reciente aparecerá primero
+    limit: 1, // solo se mostrara el anuncio mas reciente que este activo
+    fields: ['*', 'archivo'] // traer todos los campos del anuncio, incluido el archivo relacionado (si existe)
+  })
+);
+
+const anuncioactivo = anuncios.length > 0 ? anuncios[0] : null; // si hay anuncios activos, mostrar el mas actual, sino null
+
+const getFileId = (file: any) => {
+  if (!file) return null;
+  if (typeof file === 'string') return file; // si el campo es un string
+  if (typeof file === 'object' && file.id) return file.id; // si el campo es un objeto con id
+  return null; // si no se puede determinar el ID del archivo
+}
+
+const archivoId = getFileId(anuncioactivo?.archivo);
+const archivoUrl = archivoId
+  ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}`
+  : null;
 ---
 
 <IntranetLayout title="Intranet - Home">
@@ -20,6 +48,62 @@ const homebtns = await directus.request(
     </header>
   </Fragment>
 
+  <!-- modal de los anuncion -->
+  {anuncioactivo && (
+    <div id="anuncio-modal" class="anuncio-modal-overlay">
+      <div class="anuncio-modal-content">
+        <button class="anuncio-close-btn" aria-label="Cerrar anuncio">&times;</button>
+
+        <div class="anuncio-header"> 
+          <h2 class="anuncio-titulo">{anuncioactivo.titulo}</h2>
+        </div>
+
+        <div class="anuncio-body">
+          {anuncioactivo.tipo_contenido === 'imagen' && anuncioactivo.archivo && (
+            <img
+              src={`${archivoUrl}?width=600`}
+              alt={anuncioactivo.titulo}
+              class="anuncio-imagen"
+              loading="lazy"
+            />
+          )}
+
+          {anuncioactivo.tipo_contenido === 'pdf' && anuncioactivo.archivo &&(
+            <div class="anuncio-pdf">
+              <embed
+                src={`${archivoUrl}`}
+                type="application/pdf"
+                width="100%"
+                height="400px"
+              />
+              <a href={`${archivoUrl}`} 
+                 target="_blank" 
+                 rel="noopener noreferrer"
+                 class="anuncio-pdf-link">
+                Abrir PDF en nueva pestaña
+              </a>
+            </div>
+          )}
+
+          {anuncioactivo.tipo_contenido === 'texto' && (
+            <div class="anuncio-texto">
+              {anuncioactivo.contenido && <p>{anuncioactivo.contenido}</p>}
+            </div>
+          )}
+        </div>
+
+        {anuncioactivo.url_boton && (
+          <div class="anuncio-footer">
+            <a href={anuncioactivo.url_boton} class="anuncio-btn">
+              {anuncioactivo.texto_boton || 'ver más'}
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+
+ <!-- Botones del inicio -->
   <section class="home-buttons-section">
     <div class="container">
       <div class="home-buttons-grid">
@@ -41,3 +125,44 @@ const homebtns = await directus.request(
     </div>
   </section>
 </IntranetLayout>
+
+<script>
+  // logica del modal de anuncio
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('anuncio-modal');
+    const closeBtn = document.querySelector('.anuncio-close-btn');
+    
+    if (!modal) return;
+
+    // Verificar si ya fue cerrado (de manera local)
+    const anuncioCerrado = localStorage.getItem('anuncio_cerrado');
+    const anuncioId = modal.dataset.anuncioId; // Opcional: para saber cuál anuncio cerró
+    
+    if (anuncioCerrado === anuncioId) {
+      modal.hidden = true;
+    }
+
+    // Cerrar con botón X
+    closeBtn?.addEventListener('click', () => {
+      modal.hidden = true;
+      // Guardar en localStorage que el usuario lo cerró
+      localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
+    });
+
+    // Cerrar al hacer clic fuera del modal
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.hidden = true;
+        localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
+      }
+    });
+
+    // Cerrar con tecla Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        modal.hidden = true;
+        localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
+      }
+    });
+  });
+</script>

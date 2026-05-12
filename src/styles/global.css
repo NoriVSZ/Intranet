@@ -288,3 +288,143 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
     grid-template-columns: 1fr;
   }
 }
+
+/* modal anuncio overlay */
+.anuncio-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+  animation: fadeIn 0.3s ease;
+}
+.anuncio-modal-overlay[hidden] { display: none;}
+
+/* modal anuncio contenido */
+.anuncio-modal-content {
+  background: #fff;
+  border-radius: 16px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideIn 0.3s ease;
+}
+
+/* close modal button */
+.anuncio-close-btn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(0, 0, 0, 0.1);
+  border: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  z-index: 10;
+}
+ /* animacion de rotacion al hacer hover en el boton de cerrar anuncio */
+.anuncio-close-btn:hover {
+  background: rgba(0, 0, 0, 0.2);
+  transform: rotate(90deg);
+}
+
+/* header anuncio */
+.anuncio-header {
+  padding: 2rem 2rem 1rem;
+  text-align: center;
+}
+.anuncio-titulo { margin: 0; font-size: 1.75rem; color: #1e293b; font-weight: 700;}
+
+/* body anuncio */
+.anuncio-body { padding: 0 2rem 2rem;}
+.anuncio-imagen {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+}
+.anuncio-pdf {
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.anuncio-pdf embed {
+  display: block;
+}
+
+.btn-pdf {
+  display: block;
+  text-align: center;
+  padding: 1rem;
+  background: #47acff;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+.btn-pdf:hover {
+  background: #358fd4;
+}
+.anuncio-texto { font-size: 1.1rem; line-height: 1.8; color: #475569;}
+.anuncio-textp p { margin: 0;}
+
+/* Footer anuncio */
+.anuncio-footer { padding: 0 2rem 2rem; text-align: center;}
+.anuncio-btn {
+  display: inline-block;
+  padding: 0.875rem 2rem;
+  background: #47acff;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.anuncio-btn:hover { background: #358fd4; }
+
+/* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateY(-50px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .anuncio-modal-content {
+      max-width: 95vw;
+    }
+    
+    .anuncio-titulo {
+      font-size: 1.25rem;
+    }
+    
+    .anuncio-header,
+    .anuncio-body,
+    .anuncio-footer {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
