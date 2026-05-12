@@ -362,8 +362,15 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   border-radius: 12px;
   overflow: hidden;
 }
-.anuncio-pdf embed {
+
+.anuncio-pdf-link {
   display: block;
+  text-align: center;
+  padding: 1rem;
+  background: #47acff;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
 }
 
 .btn-pdf {
