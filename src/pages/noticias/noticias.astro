@@ -3,7 +3,6 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-
 // Extraer datos desde directus
 const noticias = await directus.request(
   readItems('Noticias', {
@@ -30,10 +29,9 @@ function formatDate(fecha: string) {
     <header class="page-header">
       <div class="container header-flex">
         <h1 class="entry-title">Noticias</h1>
-          <a href="http://localhost:8055/admin/content/Noticias" target="_blank" class="btn btn-primary btn-create"> <!-- para acceder a directus admin y agregar noticias -->
-            Crear noticia
-          </a>
-        )
+        <a href="http://localhost:8055/admin/content/Noticias" target="_blank" class="btn btn-primary btn-create">
+          Crear noticia
+        </a>
       </div>
     </header>
   </Fragment>
@@ -64,7 +62,7 @@ function formatDate(fecha: string) {
                     <h3 class="noticia-titulo">{noticia.titulo_noticia}</h3>
                     <p class="noticia-meta">Publicado el {formatDate(noticia.fecha_de_publicacion)}</p>
                     <p class="noticia-excerpt">{noticia.breve_resumen_noticia}</p>
-                    <a href={`/noticias/${noticia.id}`} class="btn-leer"> <!-- target="_blank" rel="noopener noreferrer" (para que se abra en otra ventana) -->
+                    <a href={`/noticias/${noticia.id}`} class="btn-leer">
                       Leer noticia completa →
                     </a>
                   </div>
@@ -78,6 +76,11 @@ function formatDate(fecha: string) {
       ))}
       
       {noticias.length === 0 && (
+        <p class="news-empty">Aún no se han publicado noticias.</p>
+      )}
+    </div>
+  </section>
+</IntranetLayout>
         <p class="news-empty">Aún no se han publicado noticias.</p>
       )}
     </div>
