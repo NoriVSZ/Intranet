@@ -1,5 +1,14 @@
 ---
 import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { readItems} from '@directus/sdk';
+import { directus } from '../lib/directus';
+
+const homebtns = await directus.request(
+  readItems('HomeButtons', {
+    sort: ['id'],
+    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
+  })
+)
 ---
 
 <IntranetLayout title="Intranet - Home">
@@ -10,4 +19,25 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="home-buttons-section">
+    <div class="container">
+      <div class="home-buttons-grid">
+        {homebtns.map((btn) => (
+          <a
+            href={btn.enlace_boton}
+            class="home-button-link"
+          >
+            <img
+              src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${btn.icono_boton}?width=200`}
+              alt={btn.titulo_boton}
+              class="home-button-icon"
+              loading="lazy"
+            />
+            <span class="home-button-label">{btn.titulo_boton}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
 </IntranetLayout>
