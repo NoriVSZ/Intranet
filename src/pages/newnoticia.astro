@@ -1,5 +1,10 @@
----
+<!-- ---
 import IntranetLayout from '../layouts/IntranetLayout.astro';
+
+// Proteger ruta: solo usuarios con rol 'editor' pueden acceder
+if (Astro.locals.userRole !== 'editor') {
+  return Astro.redirect('/noticias');
+}
 ---
 
 <IntranetLayout title="Crear Nueva Noticia">
@@ -38,4 +43,4 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
       </form>
     </div>
   </section>
-</IntranetLayout>
+</IntranetLayout> -->
