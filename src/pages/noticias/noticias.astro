@@ -1,23 +1,48 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-// Extraer datos desde directus
+// obtener el año desde url (query param)
+const urlParams = Astro.url.searchParams;
+const selectedYear = urlParams.get('year');
+
+// filtro
+const dateFilter = selectedYear ? {
+  fecha_de_publicacion: {
+    _gte: `${selectedYear}-01-01T00:00:00Z`,
+    _lt: `${parseInt(selectedYear) + 1}-01-01T00:00:00Z`
+  }
+} : {};
+
+// trae las noticias filtradas desde directus
 const noticias = await directus.request(
   readItems('Noticias', {
-    sort: ['-fecha_de_publicacion'], // Prioriza noticias mas recientes
+    sort: ['-fecha_de_publicacion'],
+    filter: dateFilter,
     fields: ['id', 'titulo_noticia', 'breve_resumen_noticia', 'imagen_noticia_visible', 'fecha_de_publicacion']
   })
 );
 
-// Agrupar por año
-const years = [...new Set(noticias.map(n => new Date(n.fecha_de_publicacion).getFullYear()))].sort((a, b) => b - a);
+// carga las noticias en el filtro (dropdown)
+const allNoticias = await directus.request(
+  readItems('Noticias', {
+    fields: ['fecha_de_publicacion']
+  })
+);
 
-const noticiasPorAño = years.map(year => ({
-  year,
-  items: noticias.filter(n => new Date(n.fecha_de_publicacion).getFullYear() === year)
-}));
+const years = [...new Set(allNoticias.map(n => new Date(n.fecha_de_publicacion).getFullYear()))]
+  .sort((a, b) => b - a);
+
+// agrupa las noticias segun el año
+const noticiasPorAño = selectedYear 
+  ? [{ year: parseInt(selectedYear), items: noticias }]
+  : years.map(year => ({
+      year,
+      items: noticias.filter(n => new Date(n.fecha_de_publicacion).getFullYear() === year)
+    }));
 
 function formatDate(fecha: string) {
   return new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date(fecha));
@@ -38,6 +63,31 @@ function formatDate(fecha: string) {
 
   <section class="noticias-section">
     <div class="container">
+      
+      <!-- Filtro por año -->
+      <div class="news-filter-bar" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 0.5rem; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+        <label for="year-filter" style="font-weight: 600; color: #334155; font-size: 0.9rem;">Filtrar por año:</label>
+        <select 
+          id="year-filter" 
+          style="padding: 0.5rem 1rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; background: #fff; cursor: pointer; min-width: 130px;"
+          onchange="window.location.href = this.value"
+        >
+          <option value="/noticias/noticias" selected={selectedYear === null}>Todos los años</option>
+          {years.map(year => (
+            <option value={`/noticias/noticias?year=${year}`} selected={selectedYear === year.toString()}>
+              {year}
+            </option>
+          ))}
+        </select>
+        
+        {selectedYear && (
+          <a href="/noticias" style="margin-left: auto; color: #64748b; text-decoration: none; font-size: 0.9rem; display: flex; align-items: center; gap: 0.25rem;">
+            ✕ Limpiar
+          </a>
+        )}
+      </div>
+
+      <!-- El listado de las noticias-->
       {noticiasPorAño.map(({ year, items }) => (
         <div class="news-year-section">
           <h2 class="news-year-title">{year}</h2>
@@ -45,13 +95,9 @@ function formatDate(fecha: string) {
             <div class="noticias-scroll">
               {items.map((noticia) => (
                 <article class="noticia-card">
-                  <!-- La imagen cumple el trabajo de un boton -->
-                  <a 
-                    href={`/noticias/${noticia.id}`} 
-                    class="noticia-link-img"
-                  >
+                  <a href={`/noticias/${noticia.id}`} class="noticia-link-img">
                     <img
-                      src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${noticia.imagen_noticia_visible}?width=800`}
+                      src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${noticia.imagen_noticia_visible}?width=400`}
                       alt={noticia.titulo_noticia}
                       class="noticia-imagen"
                       loading="lazy"
@@ -76,12 +122,11 @@ function formatDate(fecha: string) {
       ))}
       
       {noticias.length === 0 && (
-        <p class="news-empty">Aún no se han publicado noticias.</p>
-      )}
-    </div>
-  </section>
-</IntranetLayout>
-        <p class="news-empty">Aún no se han publicado noticias.</p>
+        <p class="news-empty">
+          {selectedYear 
+            ? `No hay noticias publicadas en ${selectedYear}.` 
+            : 'Aún no se han publicado noticias.'}
+        </p>
       )}
     </div>
   </section>
