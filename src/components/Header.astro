@@ -12,27 +12,41 @@ const menuItems: MenuItem[] = [
   {
     label: 'INSTITUCIÓN',
     children: [
-      { label: 'MISIÓN Y VISIÓN', href: '/mision-vision' },
-      { label: 'ORGANIGRAMA', href: '/organigrama' }
+      { label: 'MISIÓN Y VISIÓN', href: '/institucion/mision-vision' },
+      { label: 'ORGANIGRAMA', href: '/institucion/organigrama' }
     ]
   },
+
   {
     label: 'PUBLICACIONES',
     children: [
       { label: 'ORDEN DEL DÍA', href: '/orden-dia' },
       {
-        label: 'REGLAMENTOS',
+        label: 'REGLAMENTOS', // todos son archivos pdfs
         children: [
           { label: 'RRI HCFA', href: '/reglamentos/rri-hcfa', external: true },
-          { label: 'RRI COFACH', href: '/reglamentos/rri-cofach', external: true }
+          { label: 'RRI COFACH', href: '/reglamentos/rri-cofach', external: true },
+          { label: 'RRI CEMAE', href: '/reglamentos/rri-cemae', external: true },
+          { label: 'REGLAMENTO LEY-19.886', href: '/reglamentos/reglamento-ley-19-886', external: true },
+          { label: 'REGLAMENTO INTERNO DE ORDEN, HIGIENE Y SEGURIDAD E. LEY Nº 18.476', href: '/reglamentos/reglamento-interno--orden', external: true },
+          { label: 'REGLAMENTO CALIFICACION EMPLEADOS LEY 18.476', href: '/reglamentos/reglamento-calificacion-e-ley-18-476', external: true }
         ]
       },
       { label: 'PROCEDIMIENTOS HOSPITAL', href: '/publicaciones/procedimientos-hospital' },
       { label: 'COMUNICADOS CJ', href: '/publicaciones/comunicados-cj' },
-      { label: 'CONCEPTO MCP 2024', href: 'concepto-mcp-2024' },
-      { label: 'INFORMATIVOS', href: '/publicaciones/informativos' }
+      { label: 'CONCEPTO MCP 2024', href: '/publicaciones/concepto-mcp-2024' },
+      { label: 'INFORMATIVOS INSTITUCIONALES', // todas son paginas nuevas
+        children: [
+          { label: 'BOLETIN SISAF - COMANDO DE PERSONAL', href: '/publicaciones/boletin-sisaf' },
+          { label: 'DOCUMENTOS', href: '/publicaciones/documentos' },
+          { label: 'INFORMATIVOS', href: '/publicaciones/informativos' },
+          { label: 'INFORMACION COMANDO DE PERSONAL', href: '/publicaciones/info-comando-de-personal' },
+          { label: 'DEPARTAMENTO COMUNICACIONAL', href: '/publicaciones/departamento-comunicacional' }
+        ]
+      }
     ]
   },
+
   {
     label: 'UNIDADES',
     children: [
