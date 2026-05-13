@@ -4,7 +4,7 @@ import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
 
 const links = await directus.request(
-  readItems('Links', { sort: ['sitio'] })
+  readItems('Links', { sort: ['orden'] })
 );
 ---
 

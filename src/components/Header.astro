@@ -37,11 +37,11 @@ const menuItems: MenuItem[] = [
       { label: 'CONCEPTO MCP 2024', href: '/publicaciones/concepto-mcp-2024' },
       { label: 'INFORMATIVOS INSTITUCIONALES', // todas son paginas nuevas
         children: [
-          { label: 'BOLETIN SISAF - COMANDO DE PERSONAL', href: '/publicaciones/boletin-sisaf' },
-          { label: 'DOCUMENTOS', href: '/publicaciones/documentos' },
-          { label: 'INFORMATIVOS', href: '/publicaciones/informativos' },
-          { label: 'INFORMACION COMANDO DE PERSONAL', href: '/publicaciones/info-comando-de-personal' },
-          { label: 'DEPARTAMENTO COMUNICACIONAL', href: '/publicaciones/departamento-comunicacional' }
+          { label: 'BOLETIN SISAF - COMANDO DE PERSONAL', href: '/informativos-institucionales/boletin-sisaf' },
+          { label: 'DOCUMENTOS', href: '/informativos-institucionales/documentos' },
+          { label: 'INFORMATIVOS', href: '/informativos-institucionales/informativos' },
+          { label: 'INFORMACION COMANDO DE PERSONAL', href: '/informativos-institucionales/info-comando-de-personal' },
+          { label: 'DEPARTAMENTO COMUNICACIONAL', href: '/informativos-institucionales/departamento-comunicacional' }
         ]
       }
     ]
@@ -53,14 +53,36 @@ const menuItems: MenuItem[] = [
       {
         label: 'DIRECCIÓN GENERAL',
         children: [
-          { label: 'SUBDIRECCIÓN DE TECNOLOGÍA DE LA INFORMACIÓN', href: '/unidades/subdireccion-ti', current: true }
+          { label: 'PLANA MAYOR', href: '/unidades/direccion-general/plana-mayor', current: true },
+          { label: 'DEPARTAMENTO RELACIONES PUBLICAS', href: '/unidades/direccion-general/relaciones-publicas' },
+          { label: 'REAS', href: '/unidades/direccion-general/reas'},
+          { label: 'SOMA', href: '/unidades/direccion-general/soma'},
+          { label: 'COMITE ETICA - ASISTENCIA SOCIAL (CEA)', href: '/unidades/direccion-general/comite-etica-asistencia-social' },
+          { label: 'COMITE ETICO - CIENTIFICO (CEC)', href: '/unidades/direccion-general/comite-etico-cientifico' }
         ]
       },
       {
-        label: 'DIRECCION MEDICA', href: '/unidades/direccion-medica'
+        label: 'DIRECCION MEDICA',
+        children: [
+          { label: 'PABELLONES', href: '/unidades/direccion-medica/pabellones', current: true }, // pagina que no cargaba
+          { label: 'CURSO PREVENCION DE IAAS 2025', href:'/unidades/direccion-medica/curso-prevencion-iaas', current: true }, // pagina nueva con pdfs, docx, pptx
+          { label:'DOCUMENTOS DIRECCION MEDICA', href: '/unidades/direccion-medica/documentos', current: true }, // pagina estatica con pdfs, "SALUD MENTAL Y COVID" es una pagina nueva con pdfs
+          { label:'INFECCION INTRAHOSPITALARIA (IAAS)', href:'/unidades/direccion-medica/infeccion-intrahospi', current: true },
+          { label:'SUBDIRECCION DE ENFERMERIA', href:'/unidades/direccion-medica/subdireccion-enfermeria', current: true }, // pagina estatica con pdfs, docx, posible pptx
+          { label:'DEPARTAMENTO DE ESTERILIZACION', href:'/unidades/direccion-medica/departamento-esterilizacion', current: true }, // pagina estatica con pdfs, docx, pptx
+          { label:'MEDICINA NUCLEAR', href:'/unidades/direccion-medica/medicina-nuclear', current: true },
+          { label:'NEFROLOGIA', href:'/unidades/direccion-medica/nefrologia', current: true },
+          { label:'PROTOCOLOS ANTIMICROBIANOS (PROA)', href:'/unidades/direccion-medica/protocolos', current: true },
+          { label:'URGENCIA', href:'/unidades/direccion-medica/urgencia', current: true }
+        ]
       },
       {
-        label: 'DIRECCION DE APOYO', href: '/unidades/direccion-apoyo'
+        label: 'DIRECCION APOYO GENERAL',
+        children: [
+          { label: 'SUBDIRECCION DE TECNOLOGIA DE LA INFORMACION', href: '/unidades/direccion-apoyo/subdireccion-ti', current: true },
+          { label: 'SUBDIRECCION MANTENIMIENTO', href: '/unidades/direccion-apoyo/mantenimiento', current: true},
+          { label: 'MENU DE LA SEMANA', href: '/menu-semanal', current: true}
+        ]
       },
       {
         label: 'DIRECCIÓN ADMINISTRATIVA', href: '/unidades/direccion-administrativa'
@@ -92,7 +114,12 @@ const menuItems: MenuItem[] = [
     ]
   },
   { label: 'NOTICIAS', href: '/noticias/noticias' },
-  { label: 'LINKS DE INTERÉS', href: '/links' }
+  { label: 'LINKS DE INTERÉS',
+    children: [
+      { label: 'LINKS', href: '/links/links' },
+      { label: 'FUNDACION DR. JORGE PEREZ RIFO', href: ''}
+    ]
+  }
 ];
 ---
 
