@@ -6,7 +6,7 @@ import { directus } from '../lib/directus';
 // obtener data de homebuttons desde directus
 const homebtns = await directus.request(
   readItems('HomeButtons', {
-    sort: ['id'],
+    sort: ['seccion', 'id'],
     fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton', 'seccion']
   })
 )
