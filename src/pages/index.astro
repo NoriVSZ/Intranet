@@ -3,11 +3,19 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
 
-// obtener data de homebuttons desde directus
+// obtener data de homebuttons desde directus, BOTONES PRINCIPALES
 const homebtns = await directus.request(
   readItems('HomeButtons', {
-    sort: ['seccion', 'id'],
-    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton', 'seccion']
+    sort: ['id'],
+    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
+  })
+)
+
+// obtener data de subhomebuttons desde directus, BOTONES SECUNDARIOS DE ACCESO RAPIDO
+const subhombtns = await directus.request(
+  readItems('SubHomeButtons', {
+    sort: ['id'],
+    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
   })
 )
 
@@ -118,6 +126,23 @@ const archivoUrl = archivoId
               loading="lazy"
             />
             <span class="home-button-label">{btn.titulo_boton}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+  <section class="sub-home-buttons-section">
+    <div class="container">
+      <div class="sub-home-buttons-grid">
+        {subhombtns.map((btn) => (
+          <a href={btn.enlace_boton} class="sub-home-button-link">
+            <img
+              src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${btn.icono_boton}?width=100`}
+              alt={btn.titulo_boton}
+              class="sub-home-button-icon"
+              loading="lazy"
+            />
+            {/* <span class="sub-home-button-label">{btn.titulo_boton}</span> */}
           </a>
         ))}
       </div>

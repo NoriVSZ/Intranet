@@ -165,10 +165,10 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 }
 .news-filter-bar a:hover { color: #ef4444; }
 
-/* Home Page */
+/* Home Page principal buttons*/
 .home-buttons-section { padding: 3rem 0 5rem; }
 .home-buttons-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 3rem;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem;
   max-width: 900px; margin: 0 auto; justify-items: center;
 }
 .home-button-link {
@@ -180,6 +180,23 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   width: 100%; height: 100%; object-fit: cover; border-radius: 20px; font-size: 2.5rem; line-height: 1;
 }
 .home-button-label { color: black; font-weight: 600; font-size: 1.125rem; text-align: center; line-height: 1.2; }
+
+/* Home Page secundary buttons*/
+.sub-home-buttons-section { padding: 3rem 0 5rem; }
+.sub-home-buttons-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4rem;
+  max-width: 980px; margin: 0 auto; justify-items: center;
+}
+.sub-home-button-link {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+  width: 130px; height: 90px; border-radius: 30px; text-decoration: none; transition: all 0.3s ease;
+}
+.sub.home-button-link:hover { transform: translateY(-5px) scale(1.02); }
+.sub-home-button-icon {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 20px; font-size: 2.5rem; line-height: 1;
+}
+.sub-home-button-label { color: black; font-weight: 600; font-size: 1.125rem; text-align: center; line-height: 1.2; }
+
 
 /* Modal Anuncio */
 .anuncio-modal-overlay {
@@ -232,9 +249,103 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 .mv-wrapper p:last-child { margin-bottom: 0; }
 .mv-wrapper strong { color: #475569; font-weight: 600; }
 
-/* ===================================
-   CONSOLIDATED RESPONSIVE BREAKPOINTS
-   =================================== */
+/* GES */
+.ges-content {
+  padding: 2rem 0 4rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.ges-wrapper {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border-left: 4px solid #47acff;
+}
+
+.ges-intro {
+  font-size: 1.05rem;
+  color: #334155;
+  margin: 0 0 1rem;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.ges-instruction {
+  font-size: 0.95rem;
+  color: #475569;
+  margin: 0;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Documentos con viñetas */
+.ges-docs {
+  background: #fff;
+  padding: 2rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.ges-docs h3 {
+  margin: 0 0 1.5rem;
+  font-size: 1.25rem;
+  color: #1e293b;
+  font-weight: 700;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.ges-docs ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ges-docs li {
+  margin-bottom: 1rem;
+  padding-left: 2rem;
+  position: relative;
+}
+
+/* Viñeta personalizada */
+.ges-docs li::before {
+  content: "📄";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 1.1rem;
+}
+
+.ges-docs li:last-child {
+  margin-bottom: 0;
+}
+
+.ges-docs a {
+  display: block;
+  padding: 0.875rem 1rem;
+  background: #f1f5f9;
+  color: #1d4ed8;
+  text-decoration: none;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  transition: all 0.2s ease;
+  border-left: 3px solid transparent;
+}
+
+.ges-docs a:hover {
+  background: #e0f2fe;
+  color: #1e40af;
+  border-left-color: #47acff;
+  transform: translateX(4px);
+}
+/* ============
+   Responisves
+   ============ */
 
 /* Tablet / Small Desktop */
 @media (max-width: 968px) {
