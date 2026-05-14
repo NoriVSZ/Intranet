@@ -190,7 +190,67 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   .logout-form { margin: 0;}
 }
 
-/* Noticias Page Styles */
+/*=============================
+  Menu Semanal Styles
+=============================*/
+.menu-section { padding: 2rem 0 4rem; }
+
+.menu-card { margin-bottom: 3rem; border-radius: 12px; overflow: hidden; box-shadow: 0 2px rgba(0, 0, 0, 0.08); background: #f5f3f3;}
+
+/* Header menu semanal*/
+.menu-header { padding: 1rem; text-align: center; }
+.menu-title { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.5px; }
+
+/* Aviso estático */
+.aviso-estatico { background: #fcb900; color: black; padding: 1rem; margin: 0; text-align: left; font-size: 0.95rem; font-weight: 500; }
+
+
+/* colores por comida*/
+.menu-almuerzo .menu-header { background: #fcb900; color: black; }
+.menu-once .menu-header { background: #00d084; color: black; }
+.menu-cena .menu-header { background: #0693e3; color: black; }
+.menu-desayuno .menu-header { background: #f7688c; color: black; }
+
+/* Tabla de menú */
+.menu-scroll { overflow-x: auto; padding: 1rem;}
+.menu-table { width: 100%; border-collapse: collapse; min-width: 650px; font-size: 0.95rem;}
+.menu-table th, .menu-table td { padding: 0.65rem 0.4rem; border: 1px solid #e2e8f0; text-align: center; }
+.menu-table th { background: #e2e8f0; font-weight: 700; color: #1e293b; text-align: center; min-width: 90px;}
+
+
+/* Filas almuerzo/cena */
+.row-salad td, .row-postre td { background: #f8fafc; font-weight: 600; }
+.row-plato td { font-weight: 600;}
+
+/* Fila once/desayuno */
+.row-simple td {
+  text-align: center;
+  font-weight: 600;
+  color: #202020;
+  vertical-align: middle !important;
+}
+
+.menu-table td span { display: block; line-height: 1.4;}
+
+@media (max-width: 768px) {
+  .menu-title { font-size: 1.2rem; }
+  .menu-table { font-size: 0.85rem; }
+  .menu-table th { min-width: 75px; }
+}
+
+/* Tabla vacia */
+.menu-empty {
+  text-align: center;
+  padding: 3rem;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 12px;
+  margin: 2rem 0;
+}
+
+/*====================
+  Noticias Page Styles
+=====================*/
 .noticias-section { margin: 2rem 0; }
 .news-year-section { margin-bottom: 2rem; }
 .news-year-title { margin: 0 0 1rem; font-size: 1.5rem; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
@@ -232,7 +292,9 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   .noticia-imagen { width: 100%; height: 150px; }
 }
 
-/* Filtro por año - Noticias */
+/*=========================
+  Filtro x año de Noticias
+===========================*/
 .news-filter-bar {
   display: flex;
   align-items: center;
@@ -301,19 +363,11 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
   }
 }
 
-/* Form Styles */
-.form-section { margin: 2rem 0; }
-.noticia-form { max-width: 600px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 0.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-.form-group { margin-bottom: 1.5rem; }
-.form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: #1e293b; }
-.form-group input, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.25rem; font-size: 1rem; }
-.form-group textarea { resize: vertical; }
-
 /* Home Page Styles */
 .home-buttons-section { padding: 3rem 0 5rem; }
 .home-buttons-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 3rem;
   max-width: 900px;
   margin: 0 auto;
@@ -505,3 +559,4 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
       padding-right: 1.5rem;
     }
   }
+

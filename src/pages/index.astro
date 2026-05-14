@@ -2,7 +2,6 @@
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
-import type { any } from 'astro:schema';
 
 // obtener data de homebuttons desde directus
 const homebtns = await directus.request(
