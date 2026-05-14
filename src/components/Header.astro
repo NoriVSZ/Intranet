@@ -85,10 +85,30 @@ const menuItems: MenuItem[] = [
         ]
       },
       {
-        label: 'DIRECCIÓN ADMINISTRATIVA', href: '/unidades/direccion-administrativa'
+        label: 'DIRECCIÓN ADMINISTRATIVA',
+        children:[
+          { label: 'SUBDIRECCIÓN DE EDUCACIÓN - QUIÉNES SOMOS', href:'/unidades/direccion-administrativa/subdireccion-educacion', current: true },
+          { label: 'SUBDIRECCIÓN DE RECURSOS HUMANOS - MISIÓN', href:'/unidades/direccion-administrativa/subdireccion-recursos-humanos', current: true },
+          { label: 'DESARROLLO ORGANIZACIONAL - QUIÉNES SOMOS', href:'/unidades/direccion-administrativa/desarrollo-organizacional', current: true },
+          { label: 'CALIFICACIONES PERSONAL LEY 18.476', href:'/unidades/direccion-administrativa/calificaciones-p-ley', current: true },
+          { label: 'AREA ASISTENCIA SOCIAL Y CONVENIOS', href:'/unidades/direccion-administrativa/a-s-y-c', current: true },
+          { label: 'RECAUDACIÓN', href:'/unidades/direccion-administrativa/recaudacion', current: true },
+          { label: 'FORMULARIO EXENCION RESTRICCION VEHICULAR', href: '', current: true}, // es un pdf que se puede rellenar, no es una pagina, se puede abrir en una nueva pestaña
+          { label: 'TRABAJA CON NOSOTROS', href: 'www.hospitalfach.cl/proceso_admision.html', current: true}, //pagina externa, no funcional
+          { label: 'FINANZAS', href: '/unidades/direccion-administrativa/finanzas', current: true}, // pagina estatica con pdfs y xls de excel (los xls se descargan, no se abren en una nueva pestaña)
+          { label: 'DEPARTAMENTO DE ESTADISTICAS', href: '/unidades/direccion-administrativa/departamento-estadisticas', current: true}
+        ]
       },
       {
-        label: 'DIRECCIÓN DE ABASTECIMIENTOS', href: '/unidades/direccion-abastecimiento'
+        label: 'DIRECCIÓN DE ABASTECIMIENTO',
+        children: [
+          { label: 'QUE ES CHILECOMPRA - VIDEO', href: '', current: true }, // es un video mp4 subido a docker, se puede abrir en una nueva pestaña
+          { label: 'ORIENTACION DE MERCADO PUBLICO - VIDEO', href: '', current: true }, // es un video mp4 subido a docker, se puede abrir en una nueva pestaña
+          { label: 'CARTILLA PARA FUNCIONAMIENTO DE LAS COMISIONES EVALUADORAS DEL HCFA', href: '', current: true }, // es un pdf que se puede abrir en una nueva pestaña
+          { label: 'FORMATO DE ACTA DE RECOMENDACION TECNICA', href: '', current: true }, // es un docx que se descarga, no se abre en una nueva pestaña
+          { label: 'SOLICITUD DE ADQUISICION', href: '', current: true }, // es un xls que se descarga, no se abre en una nueva pestaña
+          { label: 'ACTA DE RECEPCIÓN PRELIMINAR', href: '', current: true } // es un docx que se descarga, no se abre en una nueva pestaña
+        ]
       },
       {
         label: 'REDICON', href: '/unidades/redicon'
@@ -117,7 +137,8 @@ const menuItems: MenuItem[] = [
   { label: 'LINKS DE INTERÉS',
     children: [
       { label: 'LINKS', href: '/links' },
-      { label: 'FUNDACION DR. JORGE PEREZ RIFO', href: ''}
+      { label: 'FUNDACIÓN DR. JORGE PEREZ RIFO', href: '/links-de-interes/fundacion-perez-rifo' },
+      { label: 'FUNDACIÓN COLABORA', href: '/links-de-interes/fundacion-colabora' } // tiene 3 videos mp4 subidos a docker, se pueden abrir en una nueva pestaña, estos videos hacen a href con una imagen de vista previa, no con un texto, se puede hacer con un label o con una imagen, lo importante es que se pueda abrir en una nueva pestaña
     ]
   }
 ];
