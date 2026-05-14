@@ -7,7 +7,7 @@ import { directus } from '../lib/directus';
 const homebtns = await directus.request(
   readItems('HomeButtons', {
     sort: ['id'],
-    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
+    fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton', 'seccion']
   })
 )
 
