@@ -185,7 +185,7 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; line-height
 .sub-home-buttons-section { padding: 3rem 0 5rem; }
 .sub-home-buttons-grid {
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 4rem;
-  max-width: 980px; margin: 0 auto; justify-items: center;
+  max-width: 100%; margin: 0 auto; justify-items: center;
 }
 .sub-home-button-link {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
