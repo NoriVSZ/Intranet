@@ -5,6 +5,35 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
+//=== VERIFICAR SESIÓN Y ROL DEL USUARIO ===
+let userRole = null;
+let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
 // obtener el año desde url (query param)
 const urlParams = Astro.url.searchParams;
 const selectedYear = urlParams.get('year');
@@ -51,14 +80,22 @@ function formatDate(fecha: string) {
 
 <IntranetLayout title="Noticias">
   <Fragment slot="page-header">
-    <header class="page-header">
-      <div class="container header-flex">
-        <h1 class="entry-title">Noticias</h1>
-        <a href="http://localhost:8055/admin/content/Noticias" target="_blank" class="btn btn-primary btn-create">
+  <header class="page-header">
+    <div class="container header-flex">
+      <h1 class="entry-title">Noticias</h1>
+      
+      <!-- /*Botón solo visible para roles permitidos */ -->
+      {canCreate && (
+        <a 
+          href="http://localhost:8055/admin/content/Noticias" 
+          target="_blank" 
+          class="btn btn-primary btn-create"
+        >
           Crear noticia
         </a>
-      </div>
-    </header>
+      )}
+    </div>
+</header>
   </Fragment>
 
   <section class="noticias-section">
