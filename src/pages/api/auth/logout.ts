@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ cookies }) => {
   try {
-    const sessionCookie = cookies.get('directus_session');
+    const sessionCookie = cookies.get('directus_session_token');
     
     // Logout en Directus
     if (sessionCookie) {
@@ -10,7 +10,7 @@ export const POST: APIRoute = async ({ cookies }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Cookie': `directus_session=${sessionCookie.value}`
+          'Cookie': `directus_session_token=${sessionCookie.value}`
         },
         body: JSON.stringify({ mode: 'session' }),
         credentials: 'include'
@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ cookies }) => {
     }
 
     // Eliminar cookie local
-    cookies.delete('directus_session', { path: '/' });
+    cookies.delete('directus_session_token', { path: '/' });
 
     return new Response(
       JSON.stringify({ success: true }),

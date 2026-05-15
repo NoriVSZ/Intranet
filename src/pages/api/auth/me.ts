@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async ({ cookies }) => {
   try {
-    const sessionCookie = cookies.get('directus_session');
+    const sessionCookie = cookies.get('directus_session_token');
     
     if (!sessionCookie?.value) {
       return new Response(
@@ -13,14 +13,14 @@ export const GET: APIRoute = async ({ cookies }) => {
 
     const response = await fetch('http://localhost:8055/users/me?fields=id,email,first_name,last_name,role.id,role.name,status', {
       headers: {
-        'Cookie': `directus_session=${sessionCookie.value}`,
+        'Cookie': `directus_session_token=${sessionCookie.value}`,
         'Content-Type': 'application/json'
       },
       credentials: 'include'
     });
 
     if (!response.ok) {
-      cookies.delete('directus_session', { path: '/' });
+      cookies.delete('directus_session_token', { path: '/' });
       return new Response(
         JSON.stringify({ authenticated: false }),
         { headers: { 'Content-Type': 'application/json' } }

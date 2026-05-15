@@ -76,7 +76,7 @@ export async function logout(refreshToken?: string): Promise<boolean> {
 
 // Obtener user desde directus
 export async function getCurrentUser(cookies: AstroCookies): Promise<DirectusUser | null> {
-  const sessionCookie = cookies.get('directus_session');
+  const sessionCookie = cookies.get('directus_session_token');
   
   if (!sessionCookie?.value) {
     return null;
@@ -85,7 +85,7 @@ export async function getCurrentUser(cookies: AstroCookies): Promise<DirectusUse
   try {
     const response = await fetch(`${DIRECTUS_URL}/users/me?fields=*.*,role.id,role.name`, {
       headers: {
-        'Cookie': `directus_session=${sessionCookie.value}`,
+        'Cookie': `directus_session_token=${sessionCookie.value}`,
         'Content-Type': 'application/json',
       },
       credentials: 'include',

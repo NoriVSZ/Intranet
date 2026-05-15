@@ -146,11 +146,11 @@ const menuItems: MenuItem[] = [
 let user = null;
 let isAuthenticated = false;
 try {
-  const session = Astro.cookies.get('directus_session');
+  const session = Astro.cookies.get('directus_session_token');
   if (session?.value) {
     const res = await fetch('http://localhost:8055/users/me?fields=id,email,first_name,role.name', {
       headers: {
-        'Cookie': `directus_session=${session.value}`,
+        'Cookie': `directus_session_token=${session.value}`,
         'Content-Type': 'application/json'
       }
     });
