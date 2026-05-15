@@ -1,0 +1,31 @@
+---
+// Componente para mostrar contenido solo a usuarios con roles específicos
+// Uso: <CanEdit allowedRoles={['editor', 'admin']}><button>Editar</button></CanEdit>
+
+interface Props {
+  allowedRoles: string[];
+  user: any;
+  fallback?: string;
+}
+
+const { allowedRoles, user, fallback = '' } = Astro.props;
+
+const hasPermission = () => {
+  if (!user?.role?.name) return false;
+  return allowedRoles.includes(user.role.name);
+};
+
+const canShow = hasPermission();
+---
+
+{canShow ? (
+  <slot />
+) : fallback ? (
+  <span class="permission-denied">{fallback}</span>
+) : null}
+
+<style>
+  .permission-denied {
+    display: none; /* Oculto por defecto */
+  }
+</style>

@@ -1,0 +1,38 @@
+import type { APIRoute } from 'astro';
+
+export const POST: APIRoute = async ({ cookies }) => {
+  try {
+    const sessionCookie = cookies.get('directus_session');
+    
+    // Logout en Directus
+    if (sessionCookie) {
+      await fetch('http://localhost:8055/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cookie': `directus_session=${sessionCookie.value}`
+        },
+        body: JSON.stringify({ mode: 'session' }),
+        credentials: 'include'
+      });
+    }
+
+    // Eliminar cookie local
+    cookies.delete('directus_session', { path: '/' });
+
+    return new Response(
+      JSON.stringify({ success: true }),
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('API Logout error:', error);
+    return new Response(
+      JSON.stringify({ error: 'Error al cerrar sesión' }),
+      { 
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+  }
+};

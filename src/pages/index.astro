@@ -2,6 +2,7 @@
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
+import LoginModal from '../components/LoginModal.astro';
 
 // obtener data de homebuttons desde directus, BOTONES PRINCIPALES
 const homebtns = await directus.request(
@@ -45,7 +46,6 @@ const archivoUrl = archivoId
   ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}`
   : null;
 ---
-
 <IntranetLayout title="Intranet - Home">
   <Fragment slot="page-header">
     <header class="page-header">
