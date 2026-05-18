@@ -2,7 +2,6 @@
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
-import LoginModal from '../components/LoginModal.astro';
 
 // obtener data de homebuttons desde directus, BOTONES PRINCIPALES
 const homebtns = await directus.request(
@@ -22,13 +21,13 @@ const subhombtns = await directus.request(
 
 // obtener data de anuncios desde directus
 const anuncios = await directus.request(
-  readItems('Anuncios', { // la colección se llama "Anuncios"
+  readItems('Anuncios', {
     filter: {
       activo: {_eq: true} // solo se mostrarán los anuncios que estén activos
     },
     sort: ['fecha_inicio'], // ordenar por fecha de inicio, el anuncio más reciente aparecerá primero
     limit: 1, // solo se mostrara el anuncio mas reciente que este activo
-    fields: ['*', 'archivo'] // traer todos los campos del anuncio, incluido el archivo relacionado (si existe)
+    fields: ['*', 'archivo'] // trae los campos del anuncio, incluido el archivo si existe
   })
 );
 

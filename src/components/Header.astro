@@ -240,7 +240,7 @@ const userInitial = userName.charAt(0).toUpperCase();
                 </li>
                 <li>
                   <button type="button" class="dropdown-action logout-action" id="logout-btn">
-                    🔐 Cerrar Sesión
+                    Cerrar Sesión
                   </button>
                 </li>
               </>
@@ -263,89 +263,6 @@ const userInitial = userName.charAt(0).toUpperCase();
     </nav>
   </div>
 </header>
-
-<style>
-  /* === User Menu Styles (agrega esto a tus estilos) === */
-  .user-menu-item {
-    position: relative;
-    margin-left: 0.5rem;
-    list-style: none;
-  }
-  
-  .user-menu-toggle {
-    background: transparent;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    color: inherit;
-    transition: all 0.2s;
-  }
-  
-  .user-menu-toggle:hover {
-    background: rgba(255,255,255,0.1);
-  }
-  
-  .user-icon { display: block; }
-  
-  .user-dropdown {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    min-width: 220px;
-    background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-    padding: 0.5rem 0;
-    z-index: 1000;
-    display: none;
-    margin-top: 0.5rem;
-    list-style: none;
-  }
-  
-  .user-dropdown.active { display: block; }
-  
-  .user-info-item {
-    padding: 0.75rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    border-bottom: 1px solid #eee;
-    margin-bottom: 0.5rem;
-  }
-  
-  .user-avatar {
-    width: 32px; height: 32px;
-    background: linear-gradient(135deg, #0066cc, #00a8e8);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: white; font-weight: 700; font-size: 0.9rem;
-  }
-  
-  .user-name { font-weight: 600; color: #1a1a1a; font-size: 0.9rem; }
-  .user-role { font-size: 0.75rem; color: #666; margin-left: auto; }
-  
-  .dropdown-action {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    background: none;
-    border: none;
-    text-align: left;
-    cursor: pointer;
-    font-size: 0.9rem;
-    color: #333;
-    transition: background 0.2s;
-  }
-  
-  .dropdown-action:hover { background: #f5f5f5; }
-  .logout-action { color: #dc3545; }
-  .login-action { color: #0066cc; font-weight: 500; }
-</style>
 
 <script>
   // === Dropdown del Usuario ===
