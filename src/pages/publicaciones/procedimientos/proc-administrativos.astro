@@ -1,8 +1,26 @@
 ---
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://localhost:8055';
+
+// Variables para los datos
+let documentos: any[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems('procedimientos_administrativos', {
+      sort: ['-fecha_subida'],
+      fields: ['id', 'titulo_documento', 'descripcion', 'archivo', 'fecha_subida', 'anexos']
+    })
+  );
+} catch (error) {
+  console.error('Error cargando procedimientos:', error);
+}
 ---
 
-<IntranetLayout title="procedimientos Administrativos">
+<IntranetLayout title="Procedimientos Administrativos">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
@@ -10,4 +28,136 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <div class="proc-content">
+    <div class="container">
+      
+      <!--Imagen-->
+      <div class="proc-image-wrapper">
+        <img 
+          src="http://localhost:8055/assets/f736dba1-1451-4cb8-958f-359e2e427c08" 
+          alt="Imagen referencial de procedimientos"
+        />
+      </div>
+
+      <!--Tabla de Documentos -->
+      {documentos.length > 0 ? (
+        <table class="proc-table">
+          <thead>
+            <tr>
+              <th>DOCUMENTO</th>
+              <th>TEMA</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documentos.map((doc) => {
+              const fileUrl = doc.archivo 
+                ? `${DIRECTUS_BASE}/assets/${doc.archivo}` 
+                : '#';
+              
+              return (
+                <tr>
+                  <td>
+                    {fileUrl !== '#' ? (
+                      <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                        {doc.titulo_documento}
+                      </a>
+                    ) : (
+                      <span class="no-link">{doc.titulo_documento} (Archivo no disponible)</span>
+                    )}
+                  </td>
+                  <td>{doc.descripcion}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <div class="no-docs">
+          <p>No hay documentos disponibles en este momento.</p>
+        </div>
+      )}
+    </div>
+  </div>
 </IntranetLayout>
+
+<style> /* Mover a global.css */
+  .proc-content {
+    padding: 3rem 0 5rem;
+    background: #fff;
+  }
+
+  /* Estilos de la Imagen */
+  .proc-image-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 3rem;
+  }
+
+  .proc-image-wrapper img {
+    max-width: 300px; 
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  /* Estilos de la Tabla*/
+  .proc-table {
+    width: 100%;
+    max-width: 900px; 
+    margin: 0 auto;
+    border-collapse: collapse;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    font-size: 0.95rem;
+  }
+
+  .proc-table th {
+    background: #e2e8f0;
+    color: #1e293b;
+    padding: 1rem;
+    text-align: left;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+
+  .proc-table td {
+    padding: 1rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+
+  .proc-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  /* Links */
+  .proc-table td a {
+    color: #0066cc;
+    text-decoration: none;
+    font-weight: 600;
+    display: block;
+  }
+  
+  .proc-table td a:hover {
+    text-decoration: underline;
+  }
+
+  .no-link {
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  .no-docs {
+    text-align: center;
+    padding: 3rem;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 8px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+</style>
