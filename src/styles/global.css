@@ -445,9 +445,38 @@ a {
 }
 .news-filter-bar a:hover { color: #ef4444; }
 
-/* =========================
-   MODALS (Login & Anuncios)
-   ========================= */
+
+/*===============
+  ORDEN DEL DIA
+  ===============*/
+.orden-dia-content { padding: 2rem 0 4rem; }
+.clear-filter { margin-left: auto; color: #64748b; text-decoration: none; font-size: 0.9rem; }
+.clear-filter:hover { color: #ef4444; }
+.orden-dia-section { margin-bottom: 3rem; }
+.year-title { font-size: 1.5rem; font-weight: 700; color: #1e293b; margin: 0 0 1.5rem 0; padding-bottom: 0.75rem; border-bottom: 3px solid #47acff; }
+.orden-dia-table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); border-radius: 8px; overflow: hidden; table-layout: fixed; }
+.orden-dia-table th:nth-child(1),
+.orden-dia-table td:nth-child(1) {
+  width: 70%; /* Documento ocupa 70% */
+}
+.orden-dia-table th:nth-child(2),
+.orden-dia-table td:nth-child(2) {
+  width: 30%; /* Fecha ocupa 30% */
+}
+.orden-dia-table thead { background: #f1f5f9; }
+.orden-dia-table th { width: auto; padding: 1rem; text-align: left; font-weight: 700; color: #334155; border-bottom: 2px solid #e2e8f0; }
+.orden-dia-table td { padding: 1rem; border-bottom: 1px solid #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.orden-dia-table tbody tr:hover { background: #f8fafc; }
+.orden-dia-table a { color: #0066cc; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+.orden-dia-table a:hover { text-decoration: underline; }
+.fecha-cell { color: #64748b; white-space: nowrap; }
+.no-docs { padding: 2rem; text-align: center; background: #f8fafc; border-radius: 8px; color: #64748b; }
+.no-documentos { text-align: center; padding: 4rem 2rem; background: #f8fafc; border-radius: 12px; color: #64748b; font-size: 1.1rem; }
+.missing-file { color: #94a3b8; font-style: italic; }
+
+/*=========================
+  MODALS (Login & Anuncios)
+  =========================*/
 
 /* Login Modal */
 .login-modal-overlay {

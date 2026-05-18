@@ -6,8 +6,136 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">Procedimientos Hospital</h1>
+        <h1 class="entry-title">PROCEDIMIENTOS HOSPITAL</h1>
       </div>
     </header>
   </Fragment>
+
+  <div class="procedimientos-container">
+    <div class="container">
+      <div class="procedimientos-content">
+        <!-- Lista de secciones (izquierda) -->
+        <div class="secciones-list">
+          <ul>
+            <li>
+              <a href="/publicaciones/procedimientos/proc-administrativos">
+                PROCEDIMIENTOS ADMINISTRATIVOS
+              </a>
+            </li>
+            <li>
+              <a href="/publicaciones/procedimientos/proc-logisticos">
+                PROCEDIMIENTOS LOGÍSTICOS
+              </a>
+            </li>
+            <li>
+              <a href="/publicaciones/procedimientos/proc-operacionales">
+                PROCEDIMIENTOS OPERACIONALES
+              </a>
+            </li>
+            <li>
+              <a href="/publicaciones/procedimientos/instructivos">
+                INSTRUCTIVOS
+              </a>
+            </li>
+            <li>
+              <a href="/publicaciones/procedimientos/proc-seguridad-militar">
+                PROCEDIMIENTOS SEGURIDAD MILITAR
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="imagen-referencial">
+          <img 
+            src="/images/procedimientos-referencial.jpg" 
+            alt="Imagen referencial de procedimientos"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
 </IntranetLayout>
+
+<style>
+  .procedimientos-container {
+    padding: 3rem 0;
+  }
+
+  .procedimientos-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .secciones-list ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .secciones-list li {
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+    position: relative;
+  }
+
+  .secciones-list li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: #47acff;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .secciones-list a {
+    color: #0066cc;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 1.05rem;
+    transition: color 0.2s;
+    display: block;
+    padding: 0.5rem 0;
+  }
+
+  .secciones-list a:hover {
+    color: #0052a3;
+    text-decoration: underline;
+  }
+
+  .imagen-referencial {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 2px solid #e2e8f0;
+    min-height: 300px;
+  }
+
+  .imagen-referencial img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .procedimientos-content {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    .imagen-referencial {
+      order: -1;
+      min-height: 200px;
+    }
+
+    .secciones-list li {
+      padding-left: 1rem;
+    }
+  }
+</style>

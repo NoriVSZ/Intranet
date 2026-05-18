@@ -1,13 +1,95 @@
 ---
 import IntranetLayout from "../../layouts/IntranetLayout.astro";
+
+// 1. Configuración de la conexión a Directus
+const DIRECTUS_URL = 'http://localhost:8055'; // Cambia esto si tu producción tiene otra URL
+
+// 2. Variables para los datos
+let imageUrl = null;
+
+try {
+  const response = await fetch(`${DIRECTUS_URL}/items/organigrama?fields=*&limit=1`);
+  const json = await response.json();
+
+  if (json.data && json.data.length > 0) {
+    const item = json.data[0];
+    
+    if (item.organigrama_img) {
+      imageUrl = `${DIRECTUS_URL}/assets/${item.organigrama_img}`;
+    }
+  }
+} catch (error) {
+  console.error('Error cargando organigrama:', error);
+}
 ---
 
 <IntranetLayout title="Organigrama">
-    <Fragment slot="page-header">
-        <header class="page-header">
-            <div class="container">
-                <h1 class="entry-title">Organigrama</h1>
-            </div>
-        </header>
-    </Fragment>
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">Organigrama</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <div class="organigrama-content">
+    <div class="container">
+      {imageUrl ? (
+        <div class="organigrama-wrapper">
+          <img 
+            src={imageUrl} 
+            alt="Organigrama Institucional" 
+            class="organigrama-img"
+            width="1200" 
+            height="auto"
+          />
+        </div>
+      ) : (
+        <div class="organigrama-empty">
+          <p>No se ha cargado la imagen del organigrama aún.</p>
+        </div>
+      )}
+    </div>
+  </div>
 </IntranetLayout>
+
+<style>
+  .organigrama-content {
+    padding: 3rem 0;
+    min-height: 50vh; /* Mantiene un alto mínimo */
+    background: #fff;
+  }
+
+  .organigrama-wrapper {
+    display: flex;
+    justify-content: center;
+    background: #f8fafc; /* Fondo gris muy suave para resaltar el organigrama */
+    padding: 2rem;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  }
+
+  .organigrama-img {
+    max-width: 100%; /* Responsive: no se sale del contenedor */
+    height: auto;    /* Mantiene la proporción */
+    display: block;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* Sombra elegante */
+  }
+
+  .organigrama-empty {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 2px dashed #e2e8f0;
+  }
+
+  .organigrama-empty .sub-text {
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+    opacity: 0.8;
+  }
+</style>

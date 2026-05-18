@@ -1,13 +1,190 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+// Base URL dinámico para Directus (usa variable de entorno si está disponible)
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://localhost:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole= null;
+let canCreate= false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== OBTENER AÑO DESDE URL ===
+const urlParams = Astro.url.searchParams;
+const selectedYear: string | null = urlParams.get('year');
+
+//=== CONSULTAR CON SDK ===
+// 👇 TIPOS EXPLÍCITOS PARA ELIMINAR ERRORES DE TS
+let documentos: any[] = [];
+let documentosPorAño: { year: number; items: any[] }[] = [];
+let years: number[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems('orden_del_dia', {
+      sort: ['-fecha_subida'],
+      fields: ['id', 'nombre_del_documento', 'archivo', 'fecha_subida']
+    })
+  );
+  
+  if (documentos.length > 0) {
+    years = [...new Set(
+      documentos
+        .map(doc => new Date(doc.fecha_subida).getFullYear())
+        .filter((year): year is number => !isNaN(year))
+    )].sort((a, b) => b - a);
+    
+    if (selectedYear) {
+      const yearNum = parseInt(selectedYear);
+      const itemsFiltrados = documentos.filter(
+        doc => new Date(doc.fecha_subida).getFullYear() === yearNum
+      );
+      documentosPorAño = [{ year: yearNum, items: itemsFiltrados }];
+    } else {
+      documentosPorAño = years.map(year => ({
+        year,
+        items: documentos.filter(
+          doc => new Date(doc.fecha_subida).getFullYear() === year
+        )
+      }));
+    }
+  }
+} catch (error) {
+  console.error('Error cargando orden del día:', error);
+}
+
+function formatDate(fechaString: string): string {
+  return new Intl.DateTimeFormat('es-CL', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date(fechaString));
+}
 ---
 
 <IntranetLayout title="Orden del Día">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
-        <h1 class="entry-title">Orden del Día</h1>
+      <div class="container header-flex">
+        <h1 class="entry-title">ORDEN DEL DÍA</h1>
+        
+        {canCreate && (
+          <a 
+            href={`${DIRECTUS_BASE}/admin/content/orden_del_dia`} 
+            target="_blank" 
+            class="btn btn-primary btn-create"
+          >
+            Subir Orden del Día
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
+
+  <div class="orden-dia-content">
+    <div class="container">
+      
+      <div class="news-filter-bar">
+        <label for="year-filter">Filtrar por año:</label>
+        <select 
+          id="year-filter"
+          onchange="window.location.href = this.value"
+        >
+          <option value="/publicaciones/orden-dia" selected={selectedYear === null}>
+            Todos los años
+          </option>
+          {years.map(year => (
+            <option 
+              value={`/publicaciones/orden-dia?year=${year}`} 
+              selected={selectedYear === year.toString()}
+            >
+              {year}
+            </option>
+          ))}
+        </select>
+        
+        {selectedYear && (
+          <a href="/publicaciones/orden-dia" class="clear-filter">✕ Limpiar</a>
+        )}
+      </div>
+
+      {documentosPorAño.length > 0 ? (
+        documentosPorAño.map(({ year, items }) => (
+          <section class="orden-dia-section">
+            <h2 class="year-title">Orden del día año {year}</h2>
+            
+            {items.length > 0 ? (
+              <table class="orden-dia-table">
+                <thead>
+                  <tr>
+                    <th>Documento</th>
+                    <th>Fecha de Subida</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((doc: any) => {
+                    // Manejar distintos formatos retornados por Directus para el campo archivo
+                    let fileId: string | null = null;
+                    if (doc.archivo) {
+                      if (typeof doc.archivo === 'string') fileId = doc.archivo;
+                      else if (doc.archivo?.id) fileId = doc.archivo.id;
+                      else if (doc.archivo?.data?.id) fileId = doc.archivo.data.id;
+                    }
+
+                    const url = fileId ? `${DIRECTUS_BASE}/assets/${fileId}` : '#';
+
+                    return (
+                      <tr>
+                        <td>
+                          {url !== '#' ? (
+                            <a href={url} target="_blank" rel="noopener noreferrer">
+                              {doc.nombre_del_documento || 'Sin nombre'}
+                            </a>
+                          ) : (
+                            <span class="missing-file">{doc.nombre_del_documento || 'Sin nombre'} (archivo no disponible)</span>
+                          )}
+                        </td>
+                        <td class="fecha-cell">{formatDate(doc.fecha_subida)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : (
+              <p class="no-docs">No hay documentos disponibles para {year}.</p>
+            )}
+          </section>
+        ))
+      ) : (
+        <div class="no-documentos">
+          <p>No hay documentos de orden del día disponibles.</p>
+        </div>
+      )}
+    </div>
+  </div>
 </IntranetLayout>
