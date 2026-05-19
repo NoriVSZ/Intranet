@@ -1,5 +1,8 @@
 ---
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { getAssetUrl } from '../../lib/directus';
+
+const IMAGEN_REFERENCIAL_ID = '10fa5ada-85c7-402c-b791-8bdbd274f6dc'
 ---
 
 <IntranetLayout title="Procedimientos Hospital">
@@ -47,7 +50,7 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 
         <div class="imagen-referencial">
           <img 
-            src="http://localhost:8055/assets/10fa5ada-85c7-402c-b791-8bdbd274f6dc" 
+            src={getAssetUrl(IMAGEN_REFERENCIAL_ID)}
             alt="Imagen referencial de procedimientos"
           />
         </div>

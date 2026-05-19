@@ -1,5 +1,15 @@
 ---
 import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../lib/directus';
+import { readItems } from '@directus/sdk';
+
+// Obtiene los documentos de 'ges', ordenados por el campo 'orden'
+const documentos = await directus.request(
+  readItems('ges', {
+    sort: ['orden'],
+    fields: ['id', 'titulo', 'archivo']
+  })
+);
 ---
 
 <IntranetLayout title="GES">
@@ -25,18 +35,19 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
     <div class="ges-docs">
       <h3>Documentos Disponibles:</h3>
       <ul>
-        <li>
-          <a href="http://localhost:8055/assets/20961cfa-506e-4185-9057-65552566dfd6" target="_blank">Formulario GES</a>
-        </li>
-        <li>
-          <a href="http://localhost:8055/assets/0e021859-3e2a-4045-a697-0ca5004eda93" target="_blank">TRÍPTICO GES</a>
-        </li>
-        <li>
-          <a href="http://localhost:8055/assets/271ff049-3fe7-4c04-885c-f4138ddf33da" target="_blank">Protocolo de notificación para pacientes con diagnóstico de patologías GES en COFACH en el Hospital de la Fuerza Aérea</a>
-        </li>
-        <li>
-          <a href="http://localhost:8055/assets/d7d3be66-ec97-460c-b2e9-16f3d2c96fc8" target="_blank">Protocolo de notificación para pacientes con diagnóstico de patologías GES en el Hospital de la Fuerza Aérea</a>
-        </li>
+        {documentos.map((doc) => {
+          const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+          const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+          const titulo = doc.titulo || 'Documento sin título';
+
+          return (
+            <li>
+              <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                {titulo}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </div>
   </div>

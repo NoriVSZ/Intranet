@@ -10,6 +10,17 @@ export const createAuthClient = () => {
   .with(rest());
 };
 
+// assets (imagenes, archivos)
+export const getAssetUrl = (assetId: string) => {
+  return `${directusUrl}/assets/${assetId}`;
+}
+
+// rutas del panel del admin de Directus
+export const getAdminUrl = (path: string) => {
+  const cleanPath = path.replace(/^\/+/, '');
+  return `${directusUrl}/admin/${cleanPath}`;
+}
+
 // tipos
 export interface DirectusUser {
   id: string;

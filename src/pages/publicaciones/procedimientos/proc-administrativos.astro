@@ -1,9 +1,9 @@
 ---
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
-import { directus } from '../../../lib/directus';
 import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../lib/directus';
 
-const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://localhost:8055';
+const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
 
 // Variables para los datos
 let documentos: any[] = [];
@@ -35,7 +35,7 @@ try {
       <!--Imagen-->
       <div class="proc-image-wrapper">
         <img 
-          src="http://localhost:8055/assets/f736dba1-1451-4cb8-958f-359e2e427c08" 
+          src={getAssetUrl(IMG_REF)} 
           alt="Imagen referencial de procedimientos"
         />
       </div>
@@ -52,7 +52,7 @@ try {
           <tbody>
             {documentos.map((doc) => {
               const fileUrl = doc.archivo 
-                ? `${DIRECTUS_BASE}/assets/${doc.archivo}` 
+                ? getAssetUrl(doc.archivo) 
                 : '#';
               
               return (
