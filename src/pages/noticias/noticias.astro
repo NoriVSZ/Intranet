@@ -80,22 +80,22 @@ function formatDate(fecha: string) {
 
 <IntranetLayout title="Noticias">
   <Fragment slot="page-header">
-  <header class="page-header">
-    <div class="container header-flex">
-      <h1 class="entry-title">NOTICIAS</h1>
-      
-      <!-- /*Botón solo visible para roles permitidos */ -->
-      {canCreate && (
-        <a 
-          href="http://localhost:8055/admin/content/Noticias" 
-          target="_blank" 
-          class="btn btn-primary btn-create"
-        >
-          Crear noticia
-        </a>
-      )}
-    </div>
-</header>
+    <header class="page-header">
+      <div class="container header-flex">
+        <h1 class="entry-title">NOTICIAS</h1>
+        
+        <!-- /*Botón solo visible para roles permitidos */ -->
+        {canCreate && (
+          <a 
+            href="http://localhost:8055/admin/content/Noticias" 
+            target="_blank" 
+            class="btn btn-primary btn-create"
+          >
+            Crear noticia
+          </a>
+        )}
+      </div>
+    </header>
   </Fragment>
 
   <section class="noticias-section">
