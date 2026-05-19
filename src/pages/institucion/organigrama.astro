@@ -1,21 +1,31 @@
 ---
 import IntranetLayout from "../../layouts/IntranetLayout.astro";
+import {directus, getAssetUrl} from "../../lib/directus"
+import { readItems } from '@directus/sdk'
 
 //Configuración de la conexión a Directus
-const DIRECTUS_URL = 'http://localhost:8055';
 
-//Variables para los datos
 let imageUrl = null;
 
 try {
-  const response = await fetch(`${DIRECTUS_URL}/items/organigrama?fields=*&limit=1`);
-  const json = await response.json();
+  const data = await directus.request(
+    readItems('organigrama' , {
+      limit: 1,
+      fields: ['id', 'organigrama_img']
+    })
+  );
 
-  if (json.data && json.data.length > 0) {
-    const item = json.data[0];
-    
+  if (data && data.length > 0 ) {
+    const item = data[0];
+
     if (item.organigrama_img) {
-      imageUrl = `${DIRECTUS_URL}/assets/${item.organigrama_img}`;
+      const fileId = typeof item.organigrama_img === 'string'
+        ? item.organigrama_img
+        : item.organigrama_img?.id;
+
+      if (fileId){
+        imageUrl = getAssetUrl(fileId);
+      }
     }
   }
 } catch (error) {
