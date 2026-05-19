@@ -14,64 +14,76 @@ const ORDEN = {
 const datos = await directus.request(readItems('menu_detalle'));
 const porTipoDia = Object.groupBy(datos, d => `${d.tipo_comida}|${d.dia_semana}`);
 
-// muestra correctamente el nombre del día
+// Muestra correctamente el nombre del día
 const br = (t?: string) => t?.replace(/\n/g, '<br>');
-const label = (d: string) => ({ lunes: 'LUNES', martes: 'MARTES', miercoles: 'MIÉRCOLES', jueves: 'JUEVES', viernes: 'VIERNES', sabado: 'SÁBADO', domingo: 'DOMINGO' 
+const label = (d: string) => ({ 
+  lunes: 'LUNES', 
+  martes: 'MARTES', 
+  miercoles: 'MIÉRCOLES', 
+  jueves: 'JUEVES', 
+  viernes: 'VIERNES', 
+  sabado: 'SÁBADO', 
+  domingo: 'DOMINGO' 
 }[d] || d.slice(0,3).toUpperCase());
 ---
 
 <IntranetLayout title="Menú Semanal">
   <Fragment slot="page-header">
-    <header class="page-header"><div class="container">
-      <h1 class="entry-title">MENÚ SEMANAL</h1>
-    </div></header>
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">MENÚ SEMANAL</h1>
+      </div>
+    </header>
   </Fragment>
 
-  <section class="menu-section"><div class="container">
-    {ORDEN.tipos.map(tipo => {
-      const esComplejo = tipo === 'almuerzo' || tipo === 'cena';
-      
-      return (
-        <article class={`menu-card menu-${tipo}`}>
-          
-          {/* Header menu */}
-          <header class="menu-header">
-            <h2 class="menu-title">{
-              tipo === 'almuerzo' ? 'MENÚ DE ALMUERZO' :
-              tipo === 'once' ? 'MENÚ DE ONCE' :
-              tipo === 'cena' ? 'MENÚ DE CENA' : 'MENÚ DE DESAYUNO'
-            }</h2>
-          </header>
+  <section class="menu-section">
+    <div class="container">
+      {ORDEN.tipos.map(tipo => {
+        const esComplejo = tipo === 'almuerzo' || tipo === 'cena';
+        
+        return (
+          <article class={`menu-card menu-${tipo}`}>
+            
+            {/* Header menu */}
+            <header class="menu-header">
+              <h2 class="menu-title">{
+                tipo === 'almuerzo' ? 'MENÚ DE ALMUERZO' :
+                tipo === 'once' ? 'MENÚ DE ONCE' :
+                tipo === 'cena' ? 'MENÚ DE CENA' : 'MENÚ DE DESAYUNO'
+              }</h2>
+            </header>
 
-          {tipo === 'almuerzo' && (
-            <p class="aviso-estatico">
-              <strong class="strong-aviso">SE REITREA A TODO EL PERSONAL INSTITUCIONAL</strong>
-              QUE AL INGRESAR A <strong>COMEDORES E.E.C.C Y P.C.P,</strong> USTED DEBE SIEMPRE PORTAR SU CREDENCIAL DEL HOSPITAL, NO OLVIDAR QUE EN CADA AREA DEL HOSPITAL USTED DEBE INGRESAR CON ELLA, POR LO QUE COMEDORES NO QUEDAN EXENTOS.<br>
-              <br>
-              - RECORDAR QUE EL <strong>FUNCIONAMIENTO DE CASINO E.E.C.C ES DE 12:00 A 14:00 HRS.</strong> DE LUNES A JUEVES Y LOS VIERNES DE 12:00 A 13:30 HRS. GRACIAS POR SU COMPRENSION.
-            </p>
-          )}
-          
-          {/* Tabla responsive */}
-          <div class="menu-scroll">
-            <table class="menu-table">
-              <thead><tr>{ORDEN.dias.map(d => <th>{label(d)}</th>)}</tr></thead>
-              <tbody>
-                {esComplejo ? (
-                  <>
-                    <tr class="row-salad">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.salad_bar)}/>)}</tr>
-                    <tr class="row-plato">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.plato_fondo)}/>)}</tr>
-                    <tr class="row-postre">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.postre)}/>)}</tr>
-                  </>
-                ) : (
-                  <tr class="row-simple">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.contenido_simple)}/>)}</tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          
-        </article>
-      );
-    })}
-  </div></section>
+            {tipo === 'almuerzo' && (
+              <p class="aviso-estatico">
+                <strong class="strong-aviso">SE REITERA A TODO EL PERSONAL INSTITUCIONAL</strong>
+                QUE AL INGRESAR A <strong>COMEDORES E.E.C.C Y P.C.P,</strong> USTED DEBE SIEMPRE PORTAR SU CREDENCIAL DEL HOSPITAL, NO OLVIDAR QUE EN CADA ÁREA DEL HOSPITAL USTED DEBE INGRESAR CON ELLA, POR LO QUE COMEDORES NO QUEDAN EXENTOS.<br>
+                <br>
+                - RECORDAR QUE EL <strong>FUNCIONAMIENTO DE CASINO E.E.C.C ES DE 12:00 A 14:00 HRS.</strong> DE LUNES A JUEVES Y LOS VIERNES DE 12:00 A 13:30 HRS. GRACIAS POR SU COMPRENSIÓN.
+              </p>
+            )}
+            
+            {/* Tabla responsive */}
+            <div class="menu-scroll">
+              <table class="menu-table">
+                <thead>
+                  <tr>{ORDEN.dias.map(d => <th>{label(d)}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {esComplejo ? (
+                    <>
+                      <tr class="row-salad">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.salad_bar)}/>)}</tr>
+                      <tr class="row-plato">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.plato_fondo)}/>)}</tr>
+                      <tr class="row-postre">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.postre)}/>)}</tr>
+                    </>
+                  ) : (
+                    <tr class="row-simple">{ORDEN.dias.map(d => <td set:html={br(porTipoDia[`${tipo}|${d}`]?.[0]?.contenido_simple)}/>)}</tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
 </IntranetLayout>

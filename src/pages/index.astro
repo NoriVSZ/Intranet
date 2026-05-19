@@ -149,43 +149,4 @@ const archivoUrl = archivoId
   </section>
 </IntranetLayout>
 
-<script> /* Separar en script aparte, igual que el loginmodal.js*/
-  // logica del modal de anuncio
-  document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('anuncio-modal');
-    const closeBtn = document.querySelector('.anuncio-close-btn');
-    
-    if (!modal) return;
-
-    // Verificar si ya fue cerrado (de manera local)
-    const anuncioCerrado = localStorage.getItem('anuncio_cerrado');
-    const anuncioId = modal.dataset.anuncioId; // Opcional: para saber cuál anuncio cerró
-    
-    if (anuncioCerrado === anuncioId) {
-      modal.hidden = true;
-    }
-
-    // Cerrar con botón X
-    closeBtn?.addEventListener('click', () => {
-      modal.hidden = true;
-      // Guardar en localStorage que el usuario lo cerró
-      localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
-    });
-
-    // Cerrar al hacer clic fuera del modal
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        modal.hidden = true;
-        localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
-      }
-    });
-
-    // Cerrar con tecla Escape
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.hidden) {
-        modal.hidden = true;
-        localStorage.setItem('anuncio_cerrado', anuncioId || 'true');
-      }
-    });
-  });
-</script>
+<script src = "/scripts/anuncio-modal.js" type="module"></script>
