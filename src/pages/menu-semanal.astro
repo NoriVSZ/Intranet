@@ -4,6 +4,35 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
 
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['casino'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
+
 // Configuración fija
 const ORDEN = {
   tipos: ['almuerzo', 'once', 'cena', 'desayuno'] as const,
@@ -14,24 +43,45 @@ const ORDEN = {
 const datos = await directus.request(readItems('menu_detalle'));
 const porTipoDia = Object.groupBy(datos, d => `${d.tipo_comida}|${d.dia_semana}`);
 
+const formatDate = (fechaStr?: string) => {
+  if (!fechaStr) return ' ';
+  const date = new Date(fechaStr);
+  return date.toLocaleDateString('es-Es', {day: 'numeric', month: 'long'});
+}
+
+const br = (t?: string) => t ? t.replace(/\n/g, '<br>') : '';
+
 // Muestra correctamente el nombre del día
-const br = (t?: string) => t?.replace(/\n/g, '<br>');
-const label = (d: string) => ({ 
-  lunes: 'LUNES', 
-  martes: 'MARTES', 
-  miercoles: 'MIÉRCOLES', 
-  jueves: 'JUEVES', 
-  viernes: 'VIERNES', 
-  sabado: 'SÁBADO', 
-  domingo: 'DOMINGO' 
-}[d] || d.slice(0,3).toUpperCase());
+const getDiaHeader = (d: string, fechaStr?: string) => {
+  const diaLabel = { 
+    lunes: 'LUNES', 
+    martes: 'MARTES', 
+    miercoles: 'MIÉRCOLES', 
+    jueves: 'JUEVES', 
+    viernes: 'VIERNES', 
+    sabado: 'SÁBADO', 
+    domingo: 'DOMINGO' 
+  }[d] || d.slice(0,3).toUpperCase();
+  
+  const fecha = formatDate(fechaStr);
+  return fecha ? `${diaLabel} ${fecha}` : diaLabel;
+};
 ---
 
 <IntranetLayout title="Menú Semanal">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
+      <div class="container header-flex">
         <h1 class="entry-title">MENÚ SEMANAL</h1>
+        {canCreate && (
+          <a 
+            href="http://localhost:8055/admin/content/menu_detalle" 
+            target="_blank" 
+            class="btn btn-primary btn-create"
+          >
+            Actualizar Menu Semanal
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
@@ -66,7 +116,23 @@ const label = (d: string) => ({
             <div class="menu-scroll">
               <table class="menu-table">
                 <thead>
-                  <tr>{ORDEN.dias.map(d => <th>{label(d)}</th>)}</tr>
+                  <tr>
+                    {ORDEN.dias.map(d => {
+                      const item = porTipoDia[`${tipo}|${d}`]?.[0];
+                      const diaLabel = { 
+                        lunes: 'LUNES', martes: 'MARTES', miercoles: 'MIÉRCOLES', 
+                        jueves: 'JUEVES', viernes: 'VIERNES', sabado: 'SÁBADO', domingo: 'DOMINGO' 
+                      }[d] || d.slice(0,3).toUpperCase();
+                      const fecha = formatDate(item?.fecha);
+                      
+                      return (
+                        <th>
+                          <span class="dia-nombre">{diaLabel}</span>
+                          {fecha && <span class="dia-fecha">{fecha}</span>}
+                        </th>
+                      );
+                    })}
+                  </tr>
                 </thead>
                 <tbody>
                   {esComplejo ? (
