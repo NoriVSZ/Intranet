@@ -15,7 +15,7 @@ const noticia = await directus.request(
   })
 );
 
-// si la noticia no existe muestra error 404 o redirige a listado
+// si la noticia no existe redirige a listado
 if (!noticia) {
   return Astro.redirect('/noticias');
 }

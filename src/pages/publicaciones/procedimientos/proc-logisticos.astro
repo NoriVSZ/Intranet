@@ -3,7 +3,7 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
 
-const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
+const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08' // cambiar con id de imagen nueva de galeria
 
 // Variables para los datos
 let documentos: any[] = [];
@@ -32,7 +32,7 @@ try {
   <div class="proc-content">
     <div class="container">
       
-      <!--Imagen cambiarla despues con la imagen que se agregue a la biblioteca-->
+      <!--Imagen, se obtiene de IMG_REF de arriba-->
       <div class="proc-image-wrapper"> 
         <img 
           src={getAssetUrl(IMG_REF)}
