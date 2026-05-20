@@ -399,12 +399,15 @@ a {
 .menu-scroll { overflow-x: auto; padding: 1rem; }
 .menu-table { width: 100%; border-collapse: collapse; min-width: 650px; font-size: 0.95rem; }
 .menu-table th, .menu-table td { padding: 0.65rem 0.4rem; border: 1px solid #e2e8f0; text-align: center; }
-.menu-table th { background: #e2e8f0; font-weight: 700; color: #1e293b; text-align: center; min-width: 90px; }
+.menu-table th { background: #e2e8f0; font-weight: 700; color: #1e293b; text-align: center; min-width: 90px; vertical-align: middle; padding: 0.75rem 0.4rem; }
+.menu-table th::after { content: ''; display: block; height: 2px; margin: 0.5rem auto 0; width: 60%; }
 .row-salad td, .row-postre td { background: #f8fafc; font-weight: 600; }
 .row-plato td { font-weight: 600; }
 .row-simple td { text-align: center; font-weight: 600; color: #202020; vertical-align: middle !important; }
 .menu-table td span { display: block; line-height: 1.4; }
 .menu-empty { text-align: center; padding: 3rem; color: #64748b; background: #f8fafc; border-radius: 12px; margin: 2rem 0; }
+.dia-nombre { display: block; font-weight: 700; color: #1e293b; margin-bottom: 0.25rem;}
+.dia-fecha { display: block; font-size: 0.85rem; font-weight: 500; color: #64748b; margin-top: 0.25rem; }
 
 /* ========
    NOTICIAS
