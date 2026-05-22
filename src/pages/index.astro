@@ -3,48 +3,69 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems} from '@directus/sdk';
 import { directus } from '../lib/directus';
 
-// obtener data de homebuttons desde directus, BOTONES PRINCIPALES
+// obtener data de homebuttons
 const homebtns = await directus.request(
   readItems('HomeButtons', {
     sort: ['id'],
     fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
   })
-)
+);
 
-// obtener data de subhomebuttons desde directus, BOTONES SECUNDARIOS DE ACCESO RAPIDO
+// obtener data de subhomebuttons
 const subhombtns = await directus.request(
   readItems('SubHomeButtons', {
     sort: ['id'],
     fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton']
   })
-)
+);
 
-// obtener data de anuncios desde directus
+// 🔹 Obtener anuncios con filtros de fecha
+const now = new Date().toISOString();
+
 const anuncios = await directus.request(
   readItems('Anuncios', {
     filter: {
-      activo: {_eq: true} // solo se mostrarán los anuncios que estén activos
+      _and: [
+        { activo: { _eq: true } },
+        { fecha_inicio: { _lte: now } },
+        { _or: [
+          { fecha_fin: { _gte: now } },
+          { fecha_fin: { _null: true } }
+        ]}
+      ]
     },
-    sort: ['-fecha_inicio'], // ordenar por fecha de inicio, el anuncio más reciente aparecerá primero
-    limit: 1, // solo se mostrara el anuncio mas reciente que este activo
-    fields: ['*', 'archivo'] // trae los campos del anuncio, incluido el archivo si existe
+    sort: ['-fecha_inicio', 'orden_carousel'],
+    fields: ['*', 'archivo']
   })
 );
 
-const anuncioactivo = anuncios.length > 0 ? anuncios[0] : null; // si hay anuncios activos, mostrar el mas actual, sino null
+// 🔹 Lógica de selección de anuncios
+const anunciosActivos = anuncios.filter(a => a.activo);
+const modoVisualizacion = anunciosActivos[0]?.modo_visualizacion || 'unico';
 
-const getFileId = (file: any) => {
-  if (!file) return null;
-  if (typeof file === 'string') return file; // si el campo es un string
-  if (typeof file === 'object' && file.id) return file.id; // si el campo es un objeto con id
-  return null; // si no se puede determinar el ID del archivo
+let anunciosParaMostrar = [];
+
+if (anunciosActivos.length === 1) {
+  // Solo 1 anuncio activo
+  anunciosParaMostrar = [anunciosActivos[0]];
+} else if (modoVisualizacion === 'aleatorio') {
+  // 🔧 CORRECCIÓN 2: Modo aleatorio → elegir 1 al azar CADA VEZ
+  const randomIndex = Math.floor(Math.random() * anunciosActivos.length);
+  anunciosParaMostrar = [anunciosActivos[randomIndex]];
+} else {
+  // Modo carousel o único con múltiples → mostrar todos ordenados
+  anunciosParaMostrar = anunciosActivos;
 }
 
-const archivoId = getFileId(anuncioactivo?.archivo);
-const archivoUrl = archivoId
-  ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}`
-  : null;
+// 🔹 Helper para URLs
+const getFileId = (file: { id: any; }) => {
+  if (!file) return null;
+  if (typeof file === 'string') return file;
+  if (typeof file === 'object' && file.id) return file.id;
+  return null;
+};
 ---
+
 <IntranetLayout title="Intranet - Home">
   <Fragment slot="page-header">
     <header class="page-header">
@@ -54,70 +75,151 @@ const archivoUrl = archivoId
     </header>
   </Fragment>
 
-  <!-- modal de los anuncion -->
-  {anuncioactivo && (
-    <div id="anuncio-modal" class="anuncio-modal-overlay">
+  {/* Modal de anuncios */}
+  {anunciosParaMostrar.length > 0 && (
+    <div 
+      id="anuncio-modal" 
+      class="anuncio-modal-overlay" 
+      data-anuncio-count={anunciosParaMostrar.length}
+      data-modo={modoVisualizacion}
+    >
       <div class="anuncio-modal-content">
         <button class="anuncio-close-btn" aria-label="Cerrar anuncio">&times;</button>
 
-        <div class="anuncio-header"> 
-          <h2 class="anuncio-titulo">{anuncioactivo.titulo}</h2>
-        </div>
-
-        <div class="anuncio-body">
-          {anuncioactivo.tipo_contenido === 'imagen' && anuncioactivo.archivo && (
-            <img
-              src={`${archivoUrl}?width=600`}
-              alt={anuncioactivo.titulo}
-              class="anuncio-imagen"
-              loading="lazy"
-            />
-          )}
-
-          {anuncioactivo.tipo_contenido === 'pdf' && anuncioactivo.archivo &&(
-            <div class="anuncio-pdf">
-              <embed
-                src={`${archivoUrl}`}
-                type="application/pdf"
-                width="100%"
-                height="400px"
-              />
-              <a href={`${archivoUrl}`} 
-                 target="_blank" 
-                 rel="noopener noreferrer"
-                 class="anuncio-pdf-link">
-                Abrir PDF en nueva pestaña
-              </a>
+        {anunciosParaMostrar.length > 1 && modoVisualizacion === 'carousel' ? (
+          // 🎠 MODO CARRUSEL (solo si hay >1 anuncio Y modo = carousel)
+          <div class="anuncio-carousel" id="anuncio-carousel">
+            {anunciosParaMostrar.map((anuncio, index) => {
+              const archivoId = getFileId(anuncio?.archivo);
+              const archivoUrl = archivoId 
+                ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}` 
+                : null;
+              
+              return (
+                <div 
+                  class={`anuncio-slide ${index === 0 ? 'active' : ''}`} 
+                  data-anuncio-id={anuncio.id}
+                >
+                  <div class="anuncio-header"> 
+                    <h2 class="anuncio-titulo">{anuncio.titulo}</h2>
+                  </div>
+                  <div class="anuncio-body">
+                    {anuncio.tipo_contenido === 'imagen' && anuncio.archivo && (
+                      <img
+                        src={`${archivoUrl}?width=600`}
+                        alt={anuncio.titulo}
+                        class="anuncio-imagen"
+                        loading="lazy"
+                      />
+                    )}
+                    {anuncio.tipo_contenido === 'pdf' && anuncio.archivo && (
+                      <div class="anuncio-pdf">
+                        <embed
+                          src={`${archivoUrl}`}
+                          type="application/pdf"
+                          width="100%"
+                          height="400px"
+                        />
+                        <a href={`${archivoUrl}`} target="_blank" rel="noopener noreferrer" class="anuncio-pdf-link">
+                          Abrir PDF en nueva pestaña
+                        </a>
+                      </div>
+                    )}
+                    {anuncio.tipo_contenido === 'texto' && (
+                      <div class="anuncio-texto">
+                        {anuncio.contenido && <p>{anuncio.contenido}</p>}
+                      </div>
+                    )}
+                  </div>
+                  {anuncio.url_boton && (
+                    <div class="anuncio-footer">
+                      <a href={anuncio.url_boton} class="anuncio-btn">
+                        {anuncio.texto_boton || 'ver más'}
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            
+            {/* 🔧 CORRECCIÓN 1: Controles SOLO en modo carousel */}
+            <button class="carousel-prev" aria-label="Anterior">‹</button>
+            <button class="carousel-next" aria-label="Siguiente">›</button>
+            <div class="carousel-dots">
+              {anunciosParaMostrar.map((_, index) => (
+                <button 
+                  class={`carousel-dot ${index === 0 ? 'active' : ''}`}
+                  aria-label={`Ir al anuncio ${index + 1}`}
+                />
+              ))}
             </div>
-          )}
-
-          {anuncioactivo.tipo_contenido === 'texto' && (
-            <div class="anuncio-texto">
-              {anuncioactivo.contenido && <p>{anuncioactivo.contenido}</p>}
-            </div>
-          )}
-        </div>
-
-        {anuncioactivo.url_boton && (
-          <div class="anuncio-footer">
-            <a href={anuncioactivo.url_boton} class="anuncio-btn">
-              {anuncioactivo.texto_boton || 'ver más'}
-            </a>
+            <p class="carousel-counter">
+              <span class="current">1</span> / {anunciosParaMostrar.length}
+            </p>
           </div>
+        ) : (
+          // 🎯 MODO ÚNICO / ALEATORIO (1 solo anuncio)
+          (() => {
+            const anuncio = anunciosParaMostrar[0];
+            const archivoId = getFileId(anuncio?.archivo);
+            const archivoUrl = archivoId 
+              ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}` 
+              : null;
+            
+            return (
+              <>
+                <div class="anuncio-header"> 
+                  <h2 class="anuncio-titulo">{anuncio.titulo}</h2>
+                </div>
+                <div class="anuncio-body">
+                  {anuncio.tipo_contenido === 'imagen' && anuncio.archivo && (
+                    <img
+                      src={`${archivoUrl}?width=600`}
+                      alt={anuncio.titulo}
+                      class="anuncio-imagen"
+                      loading="lazy"
+                    />
+                  )}
+                  {anuncio.tipo_contenido === 'pdf' && anuncio.archivo && (
+                    <div class="anuncio-pdf">
+                      <embed
+                        src={`${archivoUrl}`}
+                        type="application/pdf"
+                        width="100%"
+                        height="400px"
+                      />
+                      <a href={`${archivoUrl}`} target="_blank" rel="noopener noreferrer" class="anuncio-pdf-link">
+                        Abrir PDF en nueva pestaña
+                      </a>
+                    </div>
+                  )}
+                  {anuncio.tipo_contenido === 'texto' && (
+                    <div class="anuncio-texto">
+                      {anuncio.contenido && <p>{anuncio.contenido}</p>}
+                    </div>
+                  )}
+                </div>
+                {anuncio.url_boton && (
+                  <div class="anuncio-footer">
+                    <a href={anuncio.url_boton} class="anuncio-btn">
+                      {anuncio.texto_boton || 'ver más'}
+                    </a>
+                  </div>
+                )}
+              </>
+            );
+          })()
         )}
       </div>
     </div>
   )}
 
- <!-- Botones del inicio -->
+  {/* Botones del inicio */}
   <section class="home-buttons-section">
     <div class="container">
       <div class="home-buttons-grid">
         {homebtns.map((btn) => (
-          <a
-            href={btn.enlace_boton}
-            class="home-button-link"
-          >
+          <a href={btn.enlace_boton} class="home-button-link">
             <img
               src={`${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${btn.icono_boton}?width=200`}
               alt={btn.titulo_boton}
@@ -130,6 +232,7 @@ const archivoUrl = archivoId
       </div>
     </div>
   </section>
+  
   <section class="sub-home-buttons-section">
     <div class="container">
       <div class="sub-home-buttons-grid">
@@ -141,7 +244,6 @@ const archivoUrl = archivoId
               class="sub-home-button-icon"
               loading="lazy"
             />
-            {/* <span class="sub-home-button-label">{btn.titulo_boton}</span> */}
           </a>
         ))}
       </div>
@@ -149,4 +251,96 @@ const archivoUrl = archivoId
   </section>
 </IntranetLayout>
 
-<script src = "/scripts/anuncio-modal.js" type="module"></script>
+<style>
+  /* Estilos para el carrusel */
+  .anuncio-carousel {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .anuncio-slide {
+    display: none;
+    animation: fadeIn 0.5s ease;
+  }
+  
+  .anuncio-slide.active {
+    display: block;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .carousel-prev,
+  .carousel-next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    font-size: 1.5rem;
+    cursor: pointer;
+    border-radius: 50%;
+    z-index: 10;
+    transition: all 0.2s;
+  }
+  
+  .carousel-prev:hover,
+  .carousel-next:hover {
+    background: rgba(0,0,0,0.9);
+    transform: translateY(-50%) scale(1.1);
+  }
+  
+  .carousel-prev { left: 1rem; }
+  .carousel-next { right: 1rem; }
+  
+  .carousel-dots {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.5rem;
+    z-index: 10;
+  }
+  
+  .carousel-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.5);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 0;
+  }
+  
+  .carousel-dot:hover {
+    background: rgba(255,255,255,0.8);
+  }
+  
+  .carousel-dot.active {
+    background: #fff;
+    border-color: #47acff;
+    transform: scale(1.2);
+  }
+  
+  .carousel-counter {
+    position: absolute;
+    bottom: 1rem;
+    right: 1rem;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    z-index: 10;
+  }
+</style>
+
+<script src="/scripts/anuncio-modal.js" type="module"></script>
