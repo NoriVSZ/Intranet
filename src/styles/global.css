@@ -477,6 +477,44 @@ a {
 .no-documentos { text-align: center; padding: 4rem 2rem; background: #f8fafc; border-radius: 12px; color: #64748b; font-size: 1.1rem; }
 .missing-file { color: #94a3b8; font-style: italic; }
 
+/*=========
+  CONTACTOS
+  =========*/
+
+/* === CONTACTOS === */
+.phone-section { padding: 2rem 0 4rem; }
+.header-group { margin-bottom: 3rem; padding: 2rem; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+.header-title { margin: 0 0 2rem; font-size: 1.75rem; color: #1e293b; padding-bottom: 1rem; border-bottom: 3px solid #47acff; text-align: center; }
+.sectors-grid { display: grid; grid-template-columns: repeat(1, 1fr); gap: 4.75rem; }
+.sector-table-wrapper { background: #f8fafc; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; }
+.sector-title { margin: 0; padding: 1rem; background: #e2e8f0; color: #1e293b; font-size: 1.25rem; font-weight: 700; text-align: center; border-bottom: 2px solid #cbd5e1; }
+.phone-table { width: 100%; border-collapse: collapse; background: #fff; table-layout: fixed; }
+.phone-table th, .phone-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-table th { background: #f1f5f9; font-weight: 700; color: #334155; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.phone-table tbody tr:hover { background: #eff6ff; }
+.phone-table tbody tr:last-child td { border-bottom: none; }
+.phone-table th:nth-child(1),
+.phone-table td:nth-child(1) { width: 25%; min-width: 150px; white-space: normal; overflow: visible; text-overflow: clip; vertical-align: top; }
+.phone-table th:nth-child(2),
+.phone-table td:nth-child(2) { width: 55%; min-width: 250px; }
+.phone-table th:nth-child(3),
+.phone-table td:nth-child(3) { width: 20%; min-width: 100px;text-align: center; }
+.no-data { text-align: center; padding: 3rem; color: #64748b; font-size: 1.1rem; background: #f8fafc; border-radius: 8px; }
+.phone-table td:hover::after {
+  content: attr(data-full-text);
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background: #1e293b;
+  color: #fff;
+  padding: 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
 /*=========================
   MODALS (Login & Anuncios)
   =========================*/
@@ -638,6 +676,8 @@ a {
 @media (max-width: 968px) {
   .home-buttons-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
   .sub-home-buttons-grid { grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .sectors-grid { grid-template-columns: 1fr }
+  .header-group { padding: 1.5rem 1rem; }
 }
 
 /* Mobile Landscape / Small Tablet */
@@ -669,6 +709,9 @@ a {
 
 /* Mobile Portrait */
 @media (max-width: 640px) {
+  .header-title { font-size: 1.5rem; }
+
+  .sector-title { font-size: 1.1rem; }
   .phone-table { font-size: 0.95rem; }
   .phone-table th, .phone-table td { padding: 0.65rem; }
   
