@@ -1,5 +1,44 @@
+---
+let userRole = null;
+let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['CTI admin'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
+---
+
 <header class="page-header">
-  <div class="container">
+  <div class="container header-flex">
     <h1 class="entry-title">SUBDIRECCIÓN TI</h1>
+    {canCreate && (
+          <a 
+            href="/unidades/direccion-apoyo/sistemas-cti" 
+            class="btn btn-primary btn-create"
+          >
+            Sistemas
+          </a>
+        )}
   </div>
 </header>
