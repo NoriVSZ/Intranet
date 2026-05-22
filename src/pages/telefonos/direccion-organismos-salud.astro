@@ -5,22 +5,51 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-// 🔹 Definir tipo para los contactos
+let userRole = null;
+let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
+
 interface ContactoOrganismo {
   titulo_header: string;
   sector: string;
   cargo: string;
   persona: string;
   anexo?: string;
-  telefono?: string;
-  orden?: number;
+  orden_sector?: number;
+  orden_personal?: number;
 }
 
 // Obtener datos desde Directus
 const contactos = await directus.request<ContactoOrganismo[]>(
   readItems('direccion_org_salud', {
-    sort: ['titulo_header', 'orden', 'sector'],
-    fields: ['titulo_header', 'sector', 'cargo', 'persona', 'anexo', 'orden']
+    // Primero por header, luego por orden de sector, luego por sector, luego por orden de personal
+    sort: ['titulo_header', 'orden_sector', 'sector', 'orden_personal'],
+    fields: ['titulo_header', 'sector', 'cargo', 'persona', 'anexo', 'orden_sector', 'orden_personal']
   })
 );
 
@@ -32,42 +61,71 @@ const gruposPorHeader = contactos.reduce((acc: Record<string, ContactoOrganismo[
   return acc;
 }, {});
 
-// Ordenar sectores dentro de cada header (con tipos explícitos)
+// Para cada header:
 Object.keys(gruposPorHeader).forEach(header => {
-  gruposPorHeader[header].sort((a: ContactoOrganismo, b: ContactoOrganismo) => 
-    (a.orden || 0) - (b.orden || 0)
-  );
+  const items = gruposPorHeader[header];
+  
+  // Ordenar SECTORES (tablas) por orden_sector
+  const sectoresOrdenados = [...new Set(items.map(i => i.sector))].sort((a, b) => {
+    const ordenA = items.find(i => i.sector === a)?.orden_sector ?? 999;
+    const ordenB = items.find(i => i.sector === b)?.orden_sector ?? 999;
+    return ordenA - ordenB;
+  });
+  
+  //Para cada sector, ordenar FILAS por orden_personal
+  sectoresOrdenados.forEach(sector => {
+    const sectorItems = items.filter(i => i.sector === sector);
+    sectorItems.sort((a: ContactoOrganismo, b: ContactoOrganismo) => 
+      (a.orden_personal ?? 999) - (b.orden_personal ?? 999)
+    );
+  });
+  
+  (gruposPorHeader[header] as any)._sectoresOrdenados = sectoresOrdenados;
 });
 
 // Obtener headers únicos ordenados
 const headersOrdenados = Object.keys(gruposPorHeader).sort();
 ---
 
-<IntranetLayout title="Anexos - División Organismos de Salud">
+<IntranetLayout title="Anexos - División organismos de salud">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container"> <!-- añadir header-flex para agregar boton pero ver que no rompa el <p/> -->
-        <h1 class="entry-title">DIVISIÓN ORGANISMOS DE LA SALUD</h1>
-        <p class="sub-title">Contactos y anexos de la División Organismos de Salud.</p>
+      <div class="container header-flex">
+        <div>
+        <h1 class="entry-title">DIVISIÓN ORGANISMOS DE SALUD</h1>
+        <p class="sub-title">Contactos y anexos de la división organismos de salud.</p>
       </div>
+      {canCreate && (
+          <a 
+            href="http://localhost:8055/admin/content/direccion_org_salud" 
+            target="_blank" 
+            class="btn btn-primary btn-create"
+          >
+            Actualizar Teléfonos
+          </a>
+        )}
+      </div>
+      
     </header>
   </Fragment>
+
 
   <section class="phone-section">
     <div class="container">
       
       {headersOrdenados.map((header) => {
         const items = gruposPorHeader[header];
-        
-        // Agrupar por sector dentro del header
-        const sectoresUnicos = [...new Set(items.map((item: ContactoOrganismo) => item.sector))];
+        // Usar los sectores ya ordenados
+        const sectoresUnicos = (items as any)._sectoresOrdenados || 
+          [...new Set(items.map((item: ContactoOrganismo) => item.sector))];
         
         return (
           <div class="header-group">
             <h2 class="header-title">{header}</h2>
             
             <div class="sectors-grid">
-              {sectoresUnicos.map((sector) => {
+              {sectoresUnicos.map((sector: unknown) => {
+                // Las filas ya vienen ordenadas por orden_fila
                 const sectorItems = items.filter((item: ContactoOrganismo) => item.sector === sector);
                 
                 return (
@@ -82,7 +140,7 @@ const headersOrdenados = Object.keys(gruposPorHeader).sort();
                         </tr>
                       </thead>
                       <tbody>
-                        {sectorItems.map((item: ContactoOrganismo, index: number) => (
+                        {sectorItems.map((item: ContactoOrganismo) => (
                           <tr>
                             <td>{item.cargo}</td>
                             <td>{item.persona}</td>
@@ -106,114 +164,3 @@ const headersOrdenados = Object.keys(gruposPorHeader).sort();
     </div>
   </section>
 </IntranetLayout>
-
-<style> /*mover css a global.css despues*/
-  .phone-section { padding: 2rem 0 4rem; }
-  
-  .header-group {
-    margin-bottom: 3rem;
-    padding: 2rem;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    border: 1px solid #e2e8f0;
-  }
-  
-  .header-title {
-    margin: 0 0 2rem;
-    font-size: 1.75rem;
-    color: #1e293b;
-    padding-bottom: 1rem;
-    border-bottom: 3px solid #47acff;
-    text-align: center;
-  }
-  
-  .sectors-grid {
-    display: grid;
-    grid-template-columns: repeat(1, 1fr);
-    gap: 4.75rem;
-  }
-  
-  .sector-table-wrapper {
-    background: #f8fafc;
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid #e2e8f0;
-  }
-  
-  .sector-title {
-    margin: 0;
-    padding: 1rem;
-    background: #e2e8f0;
-    color: #1e293b;
-    font-size: 1.25rem;
-    font-weight: 700;
-    text-align: center;
-    border-bottom: 2px solid #cbd5e1;
-  }
-  
-  .phone-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: #fff;
-  }
-  
-  .phone-table th,
-  .phone-table td {
-    padding: 0.85rem 1rem;
-    text-align: left;
-    border-bottom: 1px solid #e2e8f0;
-  }
-  
-  .phone-table th {
-    background: #f1f5f9;
-    font-weight: 700;
-    color: #334155;
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  
-  .phone-table tbody tr:hover {
-    background: #eff6ff;
-  }
-  
-  .phone-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-  
-  .no-data {
-    text-align: center;
-    padding: 3rem;
-    color: #64748b;
-    font-size: 1.1rem;
-    background: #f8fafc;
-    border-radius: 8px;
-  }
-  
-  @media (max-width: 968px) {
-    .sectors-grid {
-      grid-template-columns: 1fr;
-    }
-    
-    .header-group {
-      padding: 1.5rem 1rem;
-    }
-  }
-  
-  @media (max-width: 640px) {
-    .phone-table th,
-    .phone-table td {
-      padding: 0.65rem 0.75rem;
-      font-size: 0.9rem;
-    }
-    
-    .header-title {
-      font-size: 1.5rem;
-    }
-    
-    .sector-title {
-      font-size: 1.1rem;
-    }
-  }
-</style>
