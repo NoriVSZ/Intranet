@@ -4,12 +4,6 @@ const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http:localhost:8055'
 
 export const directus = createDirectus(directusUrl).with(rest());
 
-export const createAuthClient = () => {
-  return createDirectus(directusUrl)
-  .with(authentication())
-  .with(rest());
-};
-
 // assets (imagenes, archivos)
 export const getAssetUrl = (assetId: string) => {
   return `${directusUrl}/assets/${assetId}`;
