@@ -5,14 +5,34 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-let userRole = null;
-let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+// Colecciones a consultar (5+ datamodels)
+const COLECCIONES = [
+  { key: 'division_salud', collection: 'direccion_org_salud', title: 'DIVISIÓN ORGANISMOS DE SALUD' },
+  { key: 'auditoria_administrativa', collection: 'auditoria_administrativa', title: 'AUDITORÍA ADMINISTRATIVA' },
+  { key: 'auditoria_juridica', collection: 'auditoria_juridica', title: 'AUDITORÍA JURÍDICA' },
+  { key: 'relaciones_publicas', collection: 'relaciones_publicas', title: 'RELACIONES PÚBLICAS' },
+  { key: 'comite_etico', collection: 'comite_etico_ca', title: 'COMITÉ ÉTICO CIENTÍFICO Y ASISTENCIAL' }
+] as const;
+
+// agregar mas roles mediante se agregan usuarios
+const ROLES_CON_BOTON = ['CTI admin', 'editor'];
+
+interface Contacto {
+  id: string;
+  cargo: string;
+  persona: string;
+  anexo?: string;
+  orden_personal?: number;
+}
+
+let canCreate = false;
+const contactosPorSector: Record<string, Contacto[]> = {};
 
 try {
+
   const session = Astro.cookies.get('directus_session_token');
   
   if (session?.value) {
-    // Consultar el rol del usuario actual
     const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -22,69 +42,37 @@ try {
     
     if (userRes.ok) {
       const userData = await userRes.json();
-      userRole = userData.data?.role?.name;
-      
-      //Definir qué roles pueden ver el botón
-      const allowedRoles = ['CTI admin', 'editor'];
-      canCreate = allowedRoles.includes(userRole);
+      const userRole = userData.data?.role?.name;
+      canCreate = ROLES_CON_BOTON.includes(userRole);
     }
   }
+
+  const fetchPromises = COLECCIONES.map(async ({ collection, key }) => {
+    try {
+      const items = await directus.request<Contacto[]>(
+        readItems(collection, {
+          sort: ['orden_personal'],
+          fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+        })
+      );
+      return { key, items };
+    } catch (error) {
+      console.error(`Error cargando ${collection}:`, error);
+      return { key, items: [] };
+    }
+  });
+
+  // Esperar todas las consultas en paralelo
+  const results = await Promise.all(fetchPromises);
+  
+  // Organizar por key para usar en el template
+  results.forEach(({ key, items }) => {
+    contactosPorSector[key] = items;
+  });
+
 } catch (error) {
-  console.error('Error verificando rol:', error);
-  // Si hay error, canCreate permanece false (fail-safe)
+  console.error('Error general:', error);
 }
-
-interface ContactoOrganismo {
-  titulo_header: string;
-  sector: string;
-  cargo: string;
-  persona: string;
-  anexo?: string;
-  orden_sector?: number;
-  orden_personal?: number;
-}
-
-// Obtener datos desde Directus
-const contactos = await directus.request<ContactoOrganismo[]>(
-  readItems('direccion_org_salud', {
-    // Primero por header, luego por orden de sector, luego por sector, luego por orden de personal
-    sort: ['titulo_header', 'orden_sector', 'sector', 'orden_personal'],
-    fields: ['titulo_header', 'sector', 'cargo', 'persona', 'anexo', 'orden_sector', 'orden_personal']
-  })
-);
-
-// Agrupar por titulo_header
-const gruposPorHeader = contactos.reduce((acc: Record<string, ContactoOrganismo[]>, item) => {
-  const header = item.titulo_header || 'Sin título';
-  if (!acc[header]) acc[header] = [];
-  acc[header].push(item);
-  return acc;
-}, {});
-
-// Para cada header:
-Object.keys(gruposPorHeader).forEach(header => {
-  const items = gruposPorHeader[header];
-  
-  // Ordenar SECTORES (tablas) por orden_sector
-  const sectoresOrdenados = [...new Set(items.map(i => i.sector))].sort((a, b) => {
-    const ordenA = items.find(i => i.sector === a)?.orden_sector ?? 999;
-    const ordenB = items.find(i => i.sector === b)?.orden_sector ?? 999;
-    return ordenA - ordenB;
-  });
-  
-  //Para cada sector, ordenar FILAS por orden_personal
-  sectoresOrdenados.forEach(sector => {
-    const sectorItems = items.filter(i => i.sector === sector);
-    sectorItems.sort((a: ContactoOrganismo, b: ContactoOrganismo) => 
-      (a.orden_personal ?? 999) - (b.orden_personal ?? 999)
-    );
-  });
-  
-  (gruposPorHeader[header] as any)._sectoresOrdenados = sectoresOrdenados;
-});
-
-// Obtener headers únicos ordenados
-const headersOrdenados = Object.keys(gruposPorHeader).sort();
 ---
 
 <IntranetLayout title="Anexos - División organismos de salud">
@@ -92,75 +80,80 @@ const headersOrdenados = Object.keys(gruposPorHeader).sort();
     <header class="page-header">
       <div class="container header-flex">
         <div>
-        <h1 class="entry-title">DIVISIÓN ORGANISMOS DE SALUD</h1>
-        <p class="sub-title">Contactos y anexos de la división organismos de salud.</p>
-      </div>
-      {canCreate && (
+          <h1 class="entry-title">DIVISIÓN ORGANISMOS DE SALUD</h1>
+          <p class="sub-title">Contactos y anexos de la división organismos de salud.</p>
+        </div>
+        
+        {canCreate && (
           <a 
-            href="http://localhost:8055/admin/content/direccion_org_salud" 
+            href="http://localhost:8055/admin/content" 
             target="_blank" 
             class="btn btn-primary btn-create"
           >
-            Actualizar Teléfonos
+            Gestionar Contactos
           </a>
         )}
       </div>
-      
     </header>
   </Fragment>
-
 
   <section class="phone-section">
     <div class="container">
       
-      {headersOrdenados.map((header) => {
-        const items = gruposPorHeader[header];
-        // Usar los sectores ya ordenados
-        const sectoresUnicos = (items as any)._sectoresOrdenados || 
-          [...new Set(items.map((item: ContactoOrganismo) => item.sector))];
+      {COLECCIONES.map(({ key, title }) => {
+        const items = contactosPorSector[key] || [];
         
         return (
           <div class="header-group">
-            <h2 class="header-title">{header}</h2>
+            <h2 class="header-title">ANEXOS - {title}</h2>
             
             <div class="sectors-grid">
-              {sectoresUnicos.map((sector: unknown) => {
-                // Las filas ya vienen ordenadas por orden_fila
-                const sectorItems = items.filter((item: ContactoOrganismo) => item.sector === sector);
-                
-                return (
-                  <div class="sector-table-wrapper">
-                    <h3 class="sector-title">{sector}</h3>
-                    <table class="phone-table">
-                      <thead>
+              <div class="sector-table-wrapper">
+                <table class="phone-table">
+                  <thead>
+                    <tr>
+                      <th>Cargo</th>
+                      <th>Responsable</th>
+                      <th>Anexo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length > 0 ? (
+                      items.map((item) => (
                         <tr>
-                          <th>Cargo</th>
-                          <th>Responsable</th>
-                          <th>Anexo</th>
+                          <td class="cargo">{item.cargo}</td>
+                          <td class="persona">{item.persona}</td>
+                          <td class="anexo">{item.anexo || '-'}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {sectorItems.map((item: ContactoOrganismo) => (
-                          <tr>
-                            <td>{item.cargo}</td>
-                            <td>{item.persona}</td>
-                            <td>{item.anexo}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })}
+                      ))
+                    ) : (
+                      <tr>
+                        <td colspan="3" class="no-data">
+                          No hay contactos registrados
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         );
       })}
       
-      {contactos.length === 0 && (
-        <p class="no-data">No hay contactos disponibles aún.</p>
-      )}
-      
     </div>
   </section>
 </IntranetLayout>
+
+<style>
+  .cargo {
+    text-transform: uppercase;
+    font-weight: bold;
+  }
+  .persona {
+    text-transform: uppercase;
+  }
+  .anexo {
+    text-transform: uppercase;
+    font-weight: bold;
+  }
