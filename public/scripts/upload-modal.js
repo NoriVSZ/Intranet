@@ -158,12 +158,12 @@ function initUploadModalLogic() {
         closeUploadModal();
         form.reset();
         if (fileInfo) fileInfo.textContent = '';
-      }, 1500);
+        location.reload();
+      }, 1000)
 
     } catch (error) {
         console.error('Error detallado:', error);
     
-        // Si es error de respuesta HTTP, muestra el status
         if (error.response) {
             console.error('Status:', error.response.status);
             console.error('Data:', await error.response.json());
