@@ -1,0 +1,179 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { getAssetUrl } from '../../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+
+
+
+const session = Astro.cookies.get('directus_session_token');
+
+if (session?.value) {
+  try {
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+
+      if (userRole !== 'CTI admin') {
+        return Astro.redirect('/404');
+      }
+    }else {
+      return Astro.redirect('/404');
+    }
+  } catch (error) {
+    console.error('Error verificando permisos', error);
+    return Astro.redirect('/404');
+  }
+}else {
+  return Astro.redirect('/404');
+}
+
+let userRole = 'CTI admin';
+let canCreate = true;
+let documentos: any [] = [];
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // 🔹 Crear cliente temporal con el token
+    const { createDirectus, rest } = await import('@directus/sdk');
+    const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+    
+    const authClient = createDirectus(directusUrl, {
+      globals: {
+        fetch: (url, options = {}) => {
+          return fetch(url, {
+            ...options,
+            headers: {
+              ...options.headers,
+              'Authorization': `Bearer ${session.value}`,
+              'Content-Type': 'application/json'
+            }
+          });
+        }
+      }
+    }).with(rest());
+    
+    // 🔹 Usar el cliente autenticado
+    documentos = await authClient.request(
+      readItems('sistemas_cti', {
+        sort: ['-fecha_subida'],
+        fields: ['id', 'titulo_documento','archivo', 'descripcion', 'fecha_subida']
+      })
+    );
+  }
+} catch (error) {
+  console.error('Error cargando documentos:', error);
+}
+
+// 🔹 Formatear fecha (con tipo)
+const formatDate = (fecha: string | null): string => {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+};
+---
+
+<IntranetLayout title="Sistemas internos - CTI">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">SISTEMAS INTERNOS - CTI</h1>
+          <p class="sub-title">Gestión de documentos de sistemas</p>
+        </div>
+        
+        {canCreate && (
+          <button 
+            class="btn btn-primary btn-create"
+            onclick="openUploadModal('sistemas_cti')"
+            aria-label="Subir nuevo documento"
+          >
+            Subir Documento
+          </button>
+        )}
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="content-section">
+    <div class="container">
+      <div class="welcome-message">
+      </div>
+
+      {/* Tabla de documentos */}
+      <div class="documents-table-wrapper">
+        <table class="documents-table">
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Descripción</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documentos.map((doc) => {
+              const fileUrl = doc.archivo 
+                ? getAssetUrl(doc.archivo) 
+                : '#';
+              
+              return (
+                <tr>
+                  <td>
+                    {fileUrl !== '#' ? (
+                      <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                        {doc.titulo_documento}
+                      </a>
+                    ) : (
+                      <span class="no-link">{doc.titulo_documento} (Archivo no disponible)</span>
+                    )}
+                  </td>
+                  <td>{doc.descripcion}</td>
+                  <td>{formatDate(doc.fecha_subida)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<!-- Cargar script externo -->
+<script src="/scripts/upload-modal.js" type="module"></script>
+
+<style>
+  .documents-table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  .documents-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.95rem; }
+  .documents-table th, .documents-table td { padding: 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  .documents-table th { background: #f1f5f9; font-weight: 700; color: #334155; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
+  .documents-table tbody tr:hover { background: #f8fafc; }
+  
+  .doc-title { font-weight: 600; color: #1e293b; min-width: 250px; }
+  .doc-desc { color: #64748b; max-width: 400px; white-space: normal; line-height: 1.4; }
+  .no-desc { font-style: italic; color: #94a3b8; }
+  .doc-date { color: #475569; white-space: nowrap; min-width: 120px; }
+  
+  .no-docs { text-align: center; padding: 3rem; color: #64748b; font-style: italic; }
+  
+  @media (max-width: 640px) {
+    .header-flex { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    .btn-create { width: 100%; }
+    .documents-table th, .documents-table td { padding: 0.75rem 0.5rem; font-size: 0.9rem; }
+    .doc-desc { display: none; }
+  }
+</style>
