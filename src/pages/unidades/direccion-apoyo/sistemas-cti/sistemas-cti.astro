@@ -119,9 +119,9 @@ const formatDate = (fecha: string | null): string => {
         <table class="documents-table">
           <thead>
             <tr>
-              <th>Documento</th>
-              <th>Descripción</th>
-              <th>Fecha</th>
+              <th class="col-documento">Documento</th>
+              <th class="col-descripcion">Descripción</th>
+              <th class="col-fecha">Fecha</th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +138,7 @@ const formatDate = (fecha: string | null): string => {
                         {doc.titulo_documento}
                       </a>
                     ) : (
-                      <span class="no-link">{doc.titulo_documento} (Archivo no disponible)</span>
+                      <span>{doc.titulo_documento} (Archivo no disponible)</span>
                     )}
                   </td>
                   <td>{doc.descripcion}</td>
@@ -157,19 +157,15 @@ const formatDate = (fecha: string | null): string => {
 <script src="/scripts/upload-modal.js" type="module"></script>
 
 <style>
+  .documents-table th.col-documento, .documents-table td.col-documento { width: 40%; }
+  .documents-table th.col-descripcion, .documents-table td.col-descripcion { width: 40%; }
+  .documents-table th.col-fecha, .documents-table td.col-fecha { width: 20%; }
   .documents-table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
   .documents-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.95rem; }
   .documents-table th, .documents-table td { padding: 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
   .documents-table th { background: #f1f5f9; font-weight: 700; color: #334155; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
   .documents-table tbody tr:hover { background: #f8fafc; }
-  
-  .doc-title { font-weight: 600; color: #1e293b; min-width: 250px; }
-  .doc-desc { color: #64748b; max-width: 400px; white-space: normal; line-height: 1.4; }
-  .no-desc { font-style: italic; color: #94a3b8; }
-  .doc-date { color: #475569; white-space: nowrap; min-width: 120px; }
-  
-  .no-docs { text-align: center; padding: 3rem; color: #64748b; font-style: italic; }
-  
+
   @media (max-width: 640px) {
     .header-flex { flex-direction: column; align-items: flex-start; gap: 1rem; }
     .btn-create { width: 100%; }

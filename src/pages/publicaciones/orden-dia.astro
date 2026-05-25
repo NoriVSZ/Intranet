@@ -5,7 +5,6 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 
-// Base URL dinámico para Directus (usa variable de entorno si está disponible)
 const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://localhost:8055';
 
 //=== VERIFICAR SESIÓN Y ROL ===
