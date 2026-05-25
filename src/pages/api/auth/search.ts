@@ -1,0 +1,1 @@
+/* para realizar cuadro de busqueda global */
