@@ -3,12 +3,12 @@ const reason = Astro.url.searchParams.get('reason');
 
 // Mensajes según el tipo de error
 const title = reason === 'restricted' 
-  ? 'Pagina no encontrada' 
-  : 'Acceso Restringido';
+  ? 'Acceso Restringido' 
+  : 'Pagina no encontrada';
 
 const message = reason === 'restricted'
-  ? 'Esta página no existe o a sido movida'
-  : 'Esta página es solo para personal autorizado del área de CTI.';
+  ? 'Esta página es solo para personal autorizado del área de CTI.'
+  : 'Esta página no existe o a sido movida';
 
 const showHomeButton = true; // boton "Volver al inicio"
 ---
