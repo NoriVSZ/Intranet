@@ -1,0 +1,206 @@
+---
+const reason = Astro.url.searchParams.get('reason');
+
+// Mensajes según el tipo de error
+const title = reason === 'restricted' 
+  ? 'Pagina no encontrada' 
+  : 'Acceso Restringido';
+
+const message = reason === 'restricted'
+  ? 'Esta página no existe o a sido movida'
+  : 'Esta página es solo para personal autorizado del área de CTI.';
+
+const showHomeButton = true; // boton "Volver al inicio"
+---
+
+<!DOCTYPE html>
+<html lang="es-CL">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Intranet Hospital Clínico</title>
+  </head>
+  <body class="error-page">
+    <div class="error-container">
+        <!-- <div class="error-logo"> descomentar para agregar logo
+            <img 
+                src="http://localhost:8055/assets/id del logo" 
+                alt="Hospital Clínico" 
+                width="120"
+                height="auto"
+            />
+        </div> -->
+      
+      {/* Icono ilustrativo */}
+      <div class="error-icon">
+        {reason === 'restricted' ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            <line x1="12" y1="16" x2="12" y2="16"/>
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        )}
+      </div>
+
+      {/* Código de error */}
+      <div class="error-code">
+        {reason === 'restricted' ? '404' : '403'}
+      </div>
+
+      {/* Título y mensaje */}
+      <h1 class="error-title">{title}</h1>
+      <p class="error-message">{message}</p>
+
+      {/* Botón de acción */}
+      {showHomeButton && (
+        <a href="/" class="btn-home">
+          Volver al inicio
+        </a>
+      )}
+    </div>
+  </body>
+</html>
+
+<style>
+  /* Reset básico para esta página */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: #334155;
+  }
+
+  .error-logo {
+    margin-bottom: 2rem;
+    }
+  .error-logo img {
+    max-width: 120px;
+    height: auto;
+    opacity: 0.9;
+    }
+  .error-container {
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    background: #fff;
+    padding: 3rem 2rem;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Icono */
+  .error-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 1.5rem;
+    color: #68b3f0;
+    opacity: 0.9;
+  }
+  
+  .error-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Código de error (403 / 404) */
+  .error-code {
+    font-size: 4rem;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+    letter-spacing: -2px;
+  }
+
+  /* Título */
+  .error-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 1rem;
+  }
+
+  /* Mensaje */
+  .error-message {
+    font-size: 1rem;
+    color: #64748b;
+    line-height: 1.6;
+    margin: 0 0 2rem;
+  }
+
+  /* Botón Home */
+  .btn-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 2rem;
+    background: #68b3f0;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  .btn-home:hover {
+    background: #68b3f0;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(71, 172, 255, 0.3);
+  }
+
+  /* Enlace de ayuda */
+  .error-help {
+    font-size: 0.9rem;
+    color: #94a3b8;
+  }
+
+  .error-help a {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .error-help a:hover {
+    text-decoration: underline;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .error-container {
+      padding: 2rem 1.5rem;
+    }
+    
+    .error-code {
+      font-size: 3rem;
+    }
+    
+    .error-title {
+      font-size: 1.25rem;
+    }
+    
+    .btn-home {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
