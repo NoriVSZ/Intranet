@@ -5,8 +5,36 @@ import { directus, getAssetUrl } from '../../../lib/directus';
 
 const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
 
-// Variables para los datos
-let documentos: any[] = [];
+let userRole = null;
+let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+let documentos: any[] = []; // Variables para los datos
+
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
 
 try {
   documentos = await directus.request(
@@ -23,8 +51,18 @@ try {
 <IntranetLayout title="Procedimientos Administrativos">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
+      <div class="container header-flex">
         <h1 class="entry-title">PROCEDIMIENTOS ADMINISTRATIVOS</h1>
+
+        {canCreate && (
+          <a 
+            href="http://localhost:8055/admin/content/procedimientos_administrativos" 
+            target="_blank" 
+            class="btn btn-primary btn-create"
+          >
+            Subir documento
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
@@ -80,84 +118,3 @@ try {
     </div>
   </div>
 </IntranetLayout>
-
-<style> /* Mover a global.css */
-  .proc-content {
-    padding: 3rem 0 5rem;
-    background: #fff;
-  }
-
-  /* Estilos de la Imagen */
-  .proc-image-wrapper {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 3rem;
-  }
-
-  .proc-image-wrapper img {
-    max-width: 300px; 
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
-  }
-
-  /* Estilos de la Tabla*/
-  .proc-table {
-    width: 100%;
-    max-width: 900px; 
-    margin: 0 auto;
-    border-collapse: collapse;
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    font-size: 0.95rem;
-  }
-
-  .proc-table th {
-    background: #e2e8f0;
-    color: #1e293b;
-    padding: 1rem;
-    text-align: left;
-    font-weight: 700;
-    border: 1px solid #cbd5e1;
-    text-transform: uppercase;
-    font-size: 0.85rem;
-    letter-spacing: 0.05em;
-  }
-
-  .proc-table td {
-    padding: 1rem;
-    border: 1px solid #e2e8f0;
-    vertical-align: middle;
-  }
-
-  .proc-table tbody tr:hover {
-    background: #f8fafc;
-  }
-
-  /* Links */
-  .proc-table td a {
-    color: #0066cc;
-    text-decoration: none;
-    font-weight: 600;
-    display: block;
-  }
-  
-  .proc-table td a:hover {
-    text-decoration: underline;
-  }
-
-  .no-link {
-    color: #94a3b8;
-    font-style: italic;
-  }
-
-  .no-docs {
-    text-align: center;
-    padding: 3rem;
-    color: #64748b;
-    background: #f8fafc;
-    border-radius: 8px;
-    max-width: 600px;
-    margin: 0 auto;
-  }
-</style>
