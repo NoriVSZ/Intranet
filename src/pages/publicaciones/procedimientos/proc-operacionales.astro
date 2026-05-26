@@ -6,8 +6,8 @@ import { directus, getAssetUrl } from '../../../lib/directus';
 const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08' // cambiar a id de la imagen nueva
 
 let userRole = null;
-let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
-let documentos: any[] = []; // Variables para los datos
+let canCreate = false;
+let documentos: any[] = [];
 
 try {
   const session = Astro.cookies.get('directus_session_token');
@@ -39,7 +39,7 @@ try {
   documentos = await directus.request(
     readItems('procedimientos_operacionales', {
       sort: ['-fecha_subida'],
-      fields: ['id', 'titulo_archivo', 'descripcion', 'archivo', 'fecha_subida'] // crear la tabla y sus campos
+      fields: ['id', 'titulo_archivo', 'descripcion', 'archivo', 'fecha_subida']
     })
   );
 } catch (error) {

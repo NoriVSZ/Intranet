@@ -37,8 +37,6 @@ try {
 const urlParams = Astro.url.searchParams;
 const selectedYear: string | null = urlParams.get('year');
 
-//=== CONSULTAR CON SDK ===
-// 👇 TIPOS EXPLÍCITOS PARA ELIMINAR ERRORES DE TS
 let documentos: any[] = [];
 let documentosPorAño: { year: number; items: any[] }[] = [];
 let years: number[] = [];
