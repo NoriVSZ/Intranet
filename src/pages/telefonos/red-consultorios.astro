@@ -1,47 +1,138 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const COLECCIONES = [
+  {key: 'tbl1', collection: 'plana_mayor', title: 'PLANA MAYOR'},
+  {key: 'tbl2', collection: 'enfermeria_baeb', title: 'ENFERMERÍA BAEB'},
+  {key: 'tbl3', collection: 'centro_tantauco', title: 'CENTRO DE REHABILITACIÓN TANTAUCO'},
+  {key: 'tbl4', collection: 'cons_tantauco', title: 'CONS. TANTAUCO'},
+  {key: 'tbl5', collection: 'cons_stgo_centro', title: 'CONS. STGO CENTRO'},
+  {key: 'tbl6', collection: 'cons_juanita_aguirre', title: 'CONS. JUANITA AGUIRRE'},
+] as const;
+
+const ROLES_CON_BOTON = ['CTI admin']
+
+interface Contacto {
+  id: string;
+  cargo: string;
+  persona: string;
+  anexo?: string;
+  orden_personal?: string;
+}
+
+let canCreate = false;
+const contactoPorSector: Record<string, Contacto[]> = {};
+
+try {
+
+  const session = Astro.cookies.get('directus_session_token');
+
+  if (session?.value) {
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+      canCreate = ROLES_CON_BOTON.includes(userRole);
+    }
+  }
+
+  const fetchPromises = COLECCIONES.map(async ({ collection, key }) => {
+    try {
+      const items = await directus.request<Contacto[]>(
+        readItems(collection, {
+          sort: ['orden_personal'],
+          fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+        })
+      );
+      return { key, items };
+    } catch (error) {
+      console.error(`Error cargando ${collection}:`, error);
+      return { key, items: [] };
+    }
+  });
+
+  const results = await Promise.all(fetchPromises);
+
+  results.forEach(({ key, items}) => {
+    contactoPorSector[key] = items;
+  });
+} catch (error) {
+  console.error('Error general:', error);
+}
 ---
 
 <IntranetLayout title="Teléfonos - Red de Consultorios">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
-        <h1 class="entry-title">RED DE CONSULTORIOS</h1>
-        <p class="sub-title">Contactos y anexos de la Red de Consultorios.</p>
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">RED DE CONSULTORIOS</h1>
+          <p class="sub-title">Contactos y anexos de la Red de Consultorios.</p>
+        </div>
+        {canCreate && (
+          <a
+            href="http://localhost:8055/admin/content"
+            target="_blank"
+            class="btn btn-primary btn-create"
+          >
+            Gestionar Contactos
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
 
   <section class="phone-section">
-    <table class="phone-table">
-      <thead>
-        <tr>
-          <th>Departamento</th>
-          <th>Responsable</th>
-          <th>Anexo</th>
-          <th>Teléfono</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Dirección Médica</td>
-          <td>Dr. Juan Pérez</td>
-          <td>1234</td>
-          <td>(56) 2 2345 6789</td>
-        </tr>
-        <tr>
-          <td>Secretaría Médica</td>
-          <td>Claudia Rojas</td>
-          <td>1235</td>
-          <td>(56) 2 2345 6790</td>
-        </tr>
-        <tr>
-          <td>Coordinación Clínica</td>
-          <td>Mónica Castro</td>
-          <td>1236</td>
-          <td>(56) 2 2345 6791</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="container">
+      {COLECCIONES.map(({ key, title }) => {
+        const items = contactoPorSector[key] || [];
+
+        return (
+          <div class="header-group">
+            <h2 class="header-title">{title}</h2>
+            <div class= "sector-grid">
+              <div class="sector-table-wrapper">
+                <table class="phone-table">
+                  <thead>
+                    <tr>
+                      <th>Cargo</th>
+                      <th>Responsable</th>
+                      <th>Anexo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length > 0 ? (
+                      items.map((item) => (
+                        <tr>
+                          <td class="cargo">{item.cargo || '-'}</td>
+                          <td class="persona">{item.persona || '-'}</td>
+                          <td class="anexo">{item.anexo || '-'}</td>
+                        </tr>
+                      ))
+                    ) : (
+                        <tr>
+                          <td colspan="3" class="no-data">
+                            No hay contactos registrados
+                          </td>
+                        </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )
+      } )}
+    </div>
   </section>
 </IntranetLayout>

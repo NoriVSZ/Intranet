@@ -1,47 +1,124 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const COLECCIONES = [
+  {key: 'tbl1', collection: 'imalab', title: 'IMALAB'},
+] as const;
+
+const ROLES_CON_BOTON = ['CTI admin']
+
+interface Contacto {
+  id: string;
+  servicio: string;
+  informacion: string;
+  telefono?: string;
+  orden?: string;
+}
+
+let canCreate = false;
+const contactoPorSector: Record<string, Contacto[]> = {};
+
+try {
+
+  const session = Astro.cookies.get('directus_session_token');
+
+  if (session?.value) {
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+      canCreate = ROLES_CON_BOTON.includes(userRole);
+    }
+  }
+
+  const fetchPromises = COLECCIONES.map(async ({ collection, key }) => {
+    try {
+      const items = await directus.request<Contacto[]>(
+        readItems(collection, {
+          sort: ['orden'],
+          fields: ['id', 'servicio', 'informacion', 'telefono']
+        })
+      );
+      return { key, items };
+    } catch (error) {
+      console.error(`Error cargando ${collection}:`, error);
+      return { key, items: [] };
+    }
+  });
+
+  const results = await Promise.all(fetchPromises);
+
+  results.forEach(({ key, items}) => {
+    contactoPorSector[key] = items;
+  });
+} catch (error) {
+  console.error('Error general:', error);
+}
 ---
 
 <IntranetLayout title="Teléfonos - IMALAB">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
-        <h1 class="entry-title">IMALAB</h1>
-        <p class="sub-title">Contactos y anexos IMALAB</p>
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">IMALAB</h1>
+          <p class="sub-title">Contactos y anexos IMALAB</p>
+        </div>
       </div>
     </header>
   </Fragment>
 
   <section class="phone-section">
-    <table class="phone-table">
-      <thead>
-        <tr>
-          <th>Departamento IMALAB</th>
-          <th>Responsable</th>
-          <th>Anexo</th>
-          <th>Teléfono</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Dirección IMALAB</td>
-          <td>Dr. Juan Pérez</td>
-          <td>1234</td>
-          <td>(56) 2 2345 6789</td>
-        </tr>
-        <tr>
-          <td>Secretaría IMALAB</td>
-          <td>Claudia Rojas</td>
-          <td>1235</td>
-          <td>(56) 2 2345 6790</td>
-        </tr>
-        <tr>
-          <td>Coordinación IMALAB</td>
-          <td>Mónica Castro</td>
-          <td>1236</td>
-          <td>(56) 2 2345 6791</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="container">
+      {COLECCIONES.map(({ key, title }) => {
+        const items = contactoPorSector[key] || [];
+
+        return (
+          <div class="header-group">
+            <h2 class="header-title">{title}</h2>
+            <div class= "sector-grid">
+              <div class="sector-table-wrapper">
+                <table class="phone-table">
+                  <thead>
+                    <tr>
+                      <th>Servicio</th>
+                      <th>Informacion</th>
+                      <th>Telefono</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length > 0 ? (
+                      items.map((item) => (
+                        <tr>
+                          <td class="cargo">{item.servicio || '-'}</td>
+                          <td class="persona">{item.informacion || '-'}</td>
+                          <td class="anexo">{item.telefono || '-'}</td>
+                        </tr>
+                      ))
+                    ) : (
+                        <tr>
+                          <td colspan="3" class="no-data">
+                            No hay informacion registrada
+                          </td>
+                        </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )
+      } )}
+    </div>
   </section>
 </IntranetLayout>

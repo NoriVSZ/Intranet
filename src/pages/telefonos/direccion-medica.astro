@@ -1,47 +1,166 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+// colecciones a consultar
+const COLECCIONES = [
+  { key: 'tabla1', collection: 'jefatura', title: 'JEFATURA' },
+  { key: 'tabla2', collection: 'medicina_reproductiva', title: 'MEDICINA REPRODUCTIVA' },
+  { key: 'tabla3', collection: 'depto_lista_de_espera', title: 'DEPTO. LISTA DE ESPERA' },
+  { key: 'tabla4', collection: 'depto_contratos_imalab', title: 'DEPTO. ADMINISTRACIÓN DE CONTRATOS IMALAB' },
+  { key: 'tabla5', collection: 'central_camilleros', title: 'CENTRAL CAMILLEROS' },
+  { key: 'tabla6', collection: 'call_center', title: 'CALL CENTER' },
+  { key: 'tabla7', collection: 'agendas_medicas', title: 'AGENDAS MEDICAS' },
+  { key: 'tabla8', collection: 'some', title: 'SOME' },
+  { key: 'tabla9', collection: 'departamento_clinico_ambulatorio', title: 'DEPTO. CLINICO DE ATENCIÓN AMBULATORIA' },
+  { key: 'tabla10', collection: 'consultorio_pediatrico', title: 'CONSULTORIO PEDIÁTRICO' },
+  { key: 'tabla11', collection: 'depto_clinico_medicina_fisica', title: 'DEPTO. CLINICO MEDICINA FÍSICA Y REHABILITACIÓN' },
+  { key: 'tabla12', collection: 'medicina_preventiva', title: 'MEDICINA PREVENTIVA' },
+  { key: 'tabla13', collection: 'pensionado_4_y_5_piso', title: 'PENSIONADO 4° Y 5° PISO' },
+  { key: 'tabla14', collection: 'departamento_paciente_critico', title: 'DEPTO. CLINICO PACIENTE CRITICO (CRPC: UCI,UCO.TIM,SIQ)' },
+  { key: 'tabla15', collection: 'departamento_gineco_obstetricia', title: 'DEPTO. GINECO-OBSTETRICIA' },
+  { key: 'tabla16', collection: 'depto_clinico_pediatria_hospitalizados', title: 'DEPTO. CLINICO PEDIATRIA (HOSPITALIZADOS)' },
+  { key: 'tabla17', collection: 'unidad_geriatria', title: 'UNIDAD DE GERIATRIA' },
+  { key: 'tabla18', collection: 'subd_de_enfermeria', title: 'SUBDIRECCIÓN DE ENFERMERIA' },
+  { key: 'tabla19', collection: 'jefe_iaas', title: 'JEFE IAAS' },
+  { key: 'tabla20', collection: 'depto_clinico_urgencia', title: 'DEPTO. CLINICO URGENCIA' },
+  { key: 'tabla21', collection: 'cdt', title: 'CDT' },
+  { key: 'tabla22', collection: 'medicina_hiperbarica', title: 'MEDICINA HIPERBARICA' },
+  { key: 'tabla23', collection: 'unidad_hemato_oncologia', title: 'UNIDAD DE HEMATO-ONCOLOGIA' },
+  { key: 'tabla24', collection: 'centro_medico', title: 'CENTRO MÉDICO' },
+  { key: 'tabla25', collection: 'salud_mental', title: 'SALUD MENTAL' },
+  { key: 'tabla26', collection: 'depto_clinico_pabellon_quirurgico', title: 'DEPTO. CLÍNICO PABELLONES QUIRÚRGICOS' },
+  { key: 'tabla27', collection: 'depto_clinico_cardio', title: 'DEPTO. CLÍNICO CARDIOLOGIA' },
+  { key: 'tabla28', collection: 'depto_clinico_quirurgico', title: 'DEPTO. CLÍNICO QUIRÚRGICO' },
+  { key: 'tabla29', collection: 'depto_clinico_medicina', title: 'DEPTO. CLÍNICO MEDICINA' },
+  { key: 'tabla30', collection: 'ersam', title: 'ERSAM' },
+] as const;
+
+// aqui se agregan los ROLES que pueden editar alguna tabla
+const ROLES_CON_BOTON = ['CTI admin']
+
+interface Contacto {
+  id: string;
+  cargo: string;
+  persona: string;
+  anexo?: string;
+  orden_personal?: number;
+}
+
+let canCreate = false;
+const contactosPorSector: Record<string, Contacto[]> = {};
+
+try {
+
+  const session = Astro.cookies.get('directus_session_token');
+
+  if (session?.value) {
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+      canCreate = ROLES_CON_BOTON.includes(userRole);
+    }
+  }
+
+  const fetchPromises = COLECCIONES.map(async ({ collection, key }) => {
+    try {
+      const items = await directus.request<Contacto[]>(
+        readItems(collection, {
+          sort: ['orden_personal'],
+          fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+        })
+      );
+      return { key, items };
+    } catch (error) {
+      console.error(`Error cargando ${collection}:`, error);
+      return { key, items: [] };
+    }
+  });
+
+  const results = await Promise.all(fetchPromises);
+
+  results.forEach(({ key, items }) => {
+    contactosPorSector[key] = items;
+  });
+
+} catch (error) {
+  console.error('Error general:', error);
+}
 ---
 
 <IntranetLayout title="Teléfonos - Dirección Médica">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
-        <h1 class="entry-title">DIRECCIÓN MEDICA</h1>
-        <p class="sub-title">Contactos y anexos de la Dirección Médica.</p>
+      <div  class="container header-flex">
+        <div>
+          <h1 class="entry-title">DIRECCIÓN MEDICA</h1>
+          <p class="sub-title">Contactos y anexos de la Dirección Médica.</p>
+        </div>
+        {canCreate && (
+          <a
+            href="http://localhost:8055/admin/content"
+            target="_blank"
+            class="btn btn-primary btn-create"
+          >
+            Gestionar Contactos
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
 
-  <section class="phone-section">
-    <table class="phone-table">
-      <thead>
-        <tr>
-          <th>Departamento</th>
-          <th>Responsable</th>
-          <th>Anexo</th>
-          <th>Teléfono</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Dirección Médica</td>
-          <td>Dr. Juan Pérez</td>
-          <td>1234</td>
-          <td>(56) 2 2345 6789</td>
-        </tr>
-        <tr>
-          <td>Secretaría Médica</td>
-          <td>Claudia Rojas</td>
-          <td>1235</td>
-          <td>(56) 2 2345 6790</td>
-        </tr>
-        <tr>
-          <td>Coordinación Clínica</td>
-          <td>Mónica Castro</td>
-          <td>1236</td>
-          <td>(56) 2 2345 6791</td>
-        </tr>
-      </tbody>
-    </table>
+  <section class="phone-section"> {/* agregar "celular de turno nutricion: 979593228"  */}
+    <div class="container">
+      {COLECCIONES.map(({ key, title }) => {
+        const items = contactosPorSector[key] || [];
+
+        return (
+          <div class="header-group">
+            <h2 class="header-title">{title}</h2>
+
+            <div class="sectors-grid">
+              <div class="sector-table-wrapper">
+                <table class="phone-table">
+                  <thead>
+                    <tr>
+                      <th>Cargo</th>
+                      <th>Responsable</th>
+                      <th>Anexo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.length > 0 ? (
+                      items.map((item) => (
+                        <tr>
+                          <td class="cargo">{item.cargo || '-'}</td>
+                          <td class="persona">{item.persona || '-'}</td>
+                          <td class="anexo">{item.anexo || '-'}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colspan="3" class="no-data">
+                          No hay contactos registrados
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   </section>
 </IntranetLayout>
