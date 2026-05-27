@@ -122,7 +122,7 @@ try {
             <div class="items-list">
               {cat.items.length > 0 ? (
                 cat.items.map((item: any) => (
-                  <a href={`/unidades/direccion-apoyo/subdireccion-ti/${cat.slug}/${item.slug}`} class="item-link">
+                  <a href={`/unidades/direccion-apoyo/sistemas-cti/${cat.slug}/${item.slug}`} class="item-link">
                     {item.titulo}
                   </a>
                 ))
@@ -143,6 +143,9 @@ try {
     </div>
   </section>
 </IntranetLayout>
+
+<div id="categorias-data" data-json={categoriasJson} style="display: none;"></div>
+<script is:inline src="/scripts/create-modal.js"></script>
 
 <style>
   /* Grid para las columnas dinámicas */
