@@ -4,7 +4,7 @@
  */
 
 // Función principal para abrir el modal
-function openUploadModal(collectionName = 'sistemas_cti') {
+function openUploadModal(collectionName = 'documentos-items', itemRelacionado = null) {
   // Verificar si ya existe
   if (document.querySelector('[data-upload-modal]')) {
     document.querySelector('[data-upload-modal]').classList.add('open');
@@ -14,7 +14,7 @@ function openUploadModal(collectionName = 'sistemas_cti') {
 
   // Crea modal dinámicamente
   const modalHTML = `
-    <div class="upload-modal open" data-upload-modal data-collection="${collectionName}">
+    <div class="upload-modal open" data-upload-modal data-collection="${collectionName}" data-item-relacionado="${itemRelacionado || ''}">
       <div class="modal-overlay" onclick="closeUploadModal()"></div>
       <div class="modal-content">
         <button class="modal-close" onclick="closeUploadModal()" aria-label="Cerrar">✕</button>
@@ -143,6 +143,11 @@ function initUploadModalLogic() {
         fecha_subida: new Date().toISOString()
       };
 
+      const relatedItem = modalEl?.getAttribute('data-item-relacionado');
+      if (relatedItem) {
+        itemData.item_relacionado = relatedItem;
+      }
+
       const itemResponse = await fetch(`http://localhost:8055/items/${collection}`, {
         method: 'POST',
         credentials: 'include',
@@ -169,7 +174,7 @@ function initUploadModalLogic() {
             console.error('Data:', await error.response.json());
         }
         
-        showStatus(`❌ Error: ${error.message}`, 'error');
+        showStatus(`Error: ${error.message}`, 'error');
     }
   });
 

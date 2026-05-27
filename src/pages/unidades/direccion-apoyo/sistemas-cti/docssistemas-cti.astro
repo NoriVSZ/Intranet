@@ -6,8 +6,6 @@ import { getAssetUrl } from '../../../../lib/directus';
 import { readItems } from '@directus/sdk';
 
 
-
-
 const session = Astro.cookies.get('directus_session_token');
 
 if (session?.value) {
@@ -45,7 +43,7 @@ try {
   const session = Astro.cookies.get('directus_session_token');
   
   if (session?.value) {
-    // 🔹 Crear cliente temporal con el token
+    // Crear cliente temporal con el token
     const { createDirectus, rest } = await import('@directus/sdk');
     const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
     
@@ -64,7 +62,7 @@ try {
       }
     }).with(rest());
     
-    // 🔹 Usar el cliente autenticado
+    // Usar el cliente autenticado
     documentos = await authClient.request(
       readItems('sistemas_cti', {
         sort: ['-fecha_subida'],
@@ -76,7 +74,7 @@ try {
   console.error('Error cargando documentos:', error);
 }
 
-// 🔹 Formatear fecha (con tipo)
+// Formatear fecha (con tipo)
 const formatDate = (fecha: string | null): string => {
   if (!fecha) return '';
   return new Date(fecha).toLocaleDateString('es-ES', {

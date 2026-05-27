@@ -1,0 +1,422 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { directus } from '../../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const session = Astro.cookies.get('directus_session_token');
+
+if (session?.value) {
+    try {
+        const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+            headers: {
+                'Cookie': `directus_session_token=${session.value}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (userRes.ok) {
+            const userData = await userRes.json();
+            const userRole = userData.data?.role?.name;
+
+            if (userRole !== 'CTI admin') {
+                return Astro.redirect('/404');
+            }
+        } else {
+            return Astro.redirect('/404');
+        }
+    } catch (error) {
+        console.error('Error verificando permisos', error);
+        return Astro.redirect('/404');
+    }
+} else {
+    return Astro.redirect('/404')
+}
+
+let userRole = 'CTI admin';
+let categoriasConItems: any[] = [];
+let categoriasJson = '[]';
+
+try {
+    const session = Astro.cookies.get('directus_session_token');
+
+    if (session?.value) {
+        const { createDirectus, rest } = await import('@directus/sdk');
+        const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+
+        const authClient = createDirectus(directusUrl, {
+            globals: {
+                fetch: (url, options = {}) => {
+                    return fetch(url, {
+                        ...options,
+                        headers: {
+                            ...options.headers,
+                            'Authorization': `Bearer ${session.value}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                }
+            }
+        }).with(rest());
+
+        const categorias = await authClient.request(
+            readItems('categorias_subdireccion', {
+                sort: ['orden'],
+                fields: ['id', 'nombre', 'slug', 'orden']
+            })
+        );
+
+        categoriasConItems = await Promise.all(categorias.map(async (cat: any) => {
+            const items = await authClient.request(
+                readItems('items_subdireccion', {
+                    filter: {categoria: { _eq: cat.id } },
+                    sort: ['titulo'],
+                    fields: ['id', 'titulo', 'slug']
+                })
+            );
+            return { ...cat, items };
+        }));
+
+        const categoriasList = categorias.map((cat: any) => ({
+          id: cat.id,
+          nombre: cat.nombre,
+          slug: cat.slug
+        }));
+        categoriasJson = JSON.stringify(categoriasList);
+        
+    }
+} catch (error) {
+    console.error('Error cargando datos:', error);
+}
+---
+
+<IntranetLayout title="Subdirección TI - Página Interna">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">PÁGINA INTERNA - SUBTI</h1>
+          <p class="sub-title">Gestión de sistemas, contratos y documentos</p>
+        </div>
+        
+        {/* Botón que activará el modal*/}
+        <button class="btn btn-primary btn-create" onclick="openModal()">
+          Crear Campo
+        </button>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="content-section">
+    <div class="container">
+      
+      {/* Grid de Columnas Dinámicas */}
+      <div class="dynamic-columns-grid">
+        {categoriasConItems.map((cat) => (
+          <div class="column-card">
+            <div class="column-header">
+              <h3>{cat.nombre}</h3>
+            </div>
+            
+            <div class="items-list">
+              {cat.items.length > 0 ? (
+                cat.items.map((item: any) => (
+                  <a href={`/unidades/direccion-apoyo/subdireccion-ti/${cat.slug}/${item.slug}`} class="item-link">
+                    {item.titulo}
+                  </a>
+                ))
+              ) : (
+                <p class="empty-msg">Sin registros aún</p>
+              )}
+            </div>
+          </div>
+        ))}
+        
+        {/* Mensaje si no hay categorías */}
+        {categoriasConItems.length === 0 && (
+          <div class="no-data">
+            No hay categorías creadas. Configura primero en Directus.
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<style>
+  /* Grid para las columnas dinámicas */
+  .dynamic-columns-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* Tarjeta de cada columna */
+  .column-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .column-header {
+    background: #f8fafc;
+    padding: 1rem;
+    border-bottom: 2px solid #47acff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .column-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #1e293b;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  /* Lista de items */
+  .items-list {
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 100px;
+  }
+
+  .item-link {
+    padding: 0.75rem;
+    background: #f1f5f9;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #334155;
+    font-weight: 500;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+
+  .item-link:hover {
+    background: #e0f2fe;
+    color: #0284c7;
+    border-left-color: #47acff;
+    transform: translateX(4px);
+  }
+
+  .empty-msg {
+    color: #94a3b8;
+    font-style: italic;
+    text-align: center;
+    margin: auto;
+  }
+
+  .no-data {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem;
+    background: #f8fafc;
+    border-radius: 12px;
+    color: #64748b;
+  }
+  /* 🔹 Modal Create - Estructura idéntica a upload-modal */
+
+/* Wrapper principal */
+    .create-modal {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 9998;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    }
+
+    .create-modal.open {
+    opacity: 1 !important;
+    pointer-events: auto;
+    z-index: 9998 !important;
+    }
+
+    /* Overlay oscuro (hermano de modal-content) */
+    .create-modal .modal-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 1 !important;
+    }
+
+    /* Contenido blanco */
+    .create-modal .modal-content {
+    position: relative;
+    background: #fff;
+    width: 90%;
+    max-width: 500px;
+    padding: 2rem;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    z-index: 9999;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(20px);
+    transition: transform 0.3s;
+    z-index: 2 !important;
+    }
+
+    .create-modal.open .modal-content {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    z-index: 9999 !important;
+    position: relative !important;
+    }
+
+    /* Botón cerrar */
+    .create-modal .modal-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #94a3b8;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+    }
+    .create-modal .modal-close:hover { color: #334155; }
+
+    /* Header */
+    .create-modal .modal-header h2 {
+    margin: 0 0 0.5rem;
+    color: #1e293b;
+    font-size: 1.5rem;
+    }
+    .create-modal .modal-header p {
+    margin: 0 0 1.5rem;
+    color: #64748b;
+    font-size: 0.9rem;
+    }
+
+    /* Formulario */
+    .create-modal .form-group { margin-bottom: 1.25rem; }
+    .create-modal .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #334155;
+    font-size: 0.9rem;
+    }
+    .create-modal .form-group input,
+    .create-modal .form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    box-sizing: border-box;
+    }
+    .create-modal .form-group input:focus,
+    .create-modal .form-group select:focus {
+    outline: none;
+    border-color: #47acff;
+    box-shadow: 0 0 0 3px rgba(71,172,255,0.1);
+    }
+    .create-modal .help-text {
+    display: block;
+    margin-top: 0.4rem;
+    color: #94a3b8;
+    font-size: 0.8rem;
+    }
+
+    /* Preview de slug */
+    .create-modal .slug-preview {
+    background: #f8fafc;
+    padding: 0.75rem;
+    border-radius: 6px;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+    color: #475569;
+    font-family: monospace;
+    }
+
+    /* Estado */
+    .create-modal .upload-status {
+    display: none;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    }
+    .create-modal .upload-status.show.success {
+    display: block;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    }
+    .create-modal .upload-status.show.error {
+    display: block;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    }
+
+    /* Botones */
+    .create-modal .form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    }
+    .create-modal .btn-cancel {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    color: #334155;
+    }
+    .create-modal .btn-cancel:hover { background: #f1f5f9; }
+
+    .create-modal .btn-submit {
+    padding: 0.75rem 1.5rem;
+    background: #47acff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    }
+    .create-modal .btn-submit:hover { background: #358fd4; }
+    .create-modal .btn-submit:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+    }
+
+    .create-modal .btn-loading {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    }
+    .create-modal .spinner {
+    width: 1rem; height: 1rem;
+    border: 2px solid #fff;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+    to { transform: rotate(360deg); }
+    }
+</style>
+<div id="categorias-data" data-json='{categoriasJson}' style="display: none;"></div>
+<script type="module" src="/scripts/create-modal.js"></script>

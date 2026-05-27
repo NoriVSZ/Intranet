@@ -1,0 +1,179 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../../layouts/IntranetLayout.astro';
+import { getAssetUrl } from '../../../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+//Obtener parámetros de la URL
+const { categoria, slug } = Astro.params;
+
+//Verificación de permisos (igual que antes)
+const session = Astro.cookies.get('directus_session_token');
+
+if (!session?.value) {
+  return Astro.redirect('/404');
+}
+
+try {
+  const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+    headers: {
+      'Cookie': `directus_session_token=${session.value}`,
+      'Content-Type': 'application/json'
+    }
+  });
+
+  if (userRes.ok) {
+    const userData = await userRes.json();
+    const userRole = userData.data?.role?.name;
+    
+    if (userRole !== 'CTI admin') {
+      return Astro.redirect('/404');
+    }
+  } else {
+    return Astro.redirect('/404');
+  }
+} catch (error) {
+  return Astro.redirect('/404');
+}
+
+//Variables
+let itemTitulo = 'Cargando...';
+let itemId = '';
+let documentos: any[] = [];
+
+try {
+  // Obtener el item para validar que existe y obtener su ID
+  const itemRes = await fetch(
+    `http://localhost:8055/items/items_subdireccion?filter[slug][_eq]=${slug}&filter[categoria][slug][_eq]=${categoria}&fields=id,titulo`,
+    {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    }
+  );
+
+  if (!itemRes.ok) throw new Error('Item no encontrado');
+  
+  const itemData = await itemRes.json();
+  const item = itemData.data?.[0];
+  
+  if (!item) {
+    return Astro.redirect('/404');
+  }
+  
+  itemTitulo = item.titulo;
+  itemId = item.id;
+
+  // Crear cliente autenticado para consultar documentos
+  const { createDirectus, rest } = await import('@directus/sdk');
+  const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+  
+  const authClient = createDirectus(directusUrl, {
+    globals: {
+      fetch: (url: string, options: any = {}) => {
+        return fetch(url, {
+          ...options,
+          headers: {
+            ...options.headers,
+            'Authorization': `Bearer ${session.value}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      }
+    }
+  }).with(rest());
+
+  // Obtener documentos filtrados por item_relacionado
+  documentos = await authClient.request(
+    readItems('documentos_items', {
+      filter: { item_relacionado: { _eq: itemId } },
+      sort: ['-fecha_subida'],
+      fields: ['id', 'titulo_documento', 'archivo', 'descripcion', 'fecha_subida']
+    })
+  );
+
+} catch (error) {
+  console.error('Error cargando página:', error);
+}
+
+// Helpers
+const formatDate = (fecha: string | null): string => {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-ES', {
+    day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+};
+---
+
+<IntranetLayout title={itemTitulo}>
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">{itemTitulo.toUpperCase()}</h1>
+          <p class="sub-title">Gestión de documentos</p>
+        </div>
+        
+        <button 
+          class="btn btn-primary btn-create"
+          onclick={`openUploadModal('documentos_items', '${itemId}')`}
+          aria-label="Subir nuevo documento"
+        >
+          Subir Documento
+        </button>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="content-section">
+    <div class="container">
+      <div class="documents-table-wrapper">
+        <table class="documents-table">
+          <thead>
+            <tr>
+              <th class="col-documento">Documento</th>
+              <th class="col-descripcion">Descripción</th>
+              <th class="col-fecha">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documentos.map((doc) => {
+              const fileUrl = doc.archivo 
+                ? getAssetUrl(doc.archivo) 
+                : '#';
+              
+              return (
+                <tr>
+                  <td class="doc-title">
+                    {fileUrl !== '#' ? (
+                      <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                        {doc.titulo_documento}
+                      </a>
+                    ) : (
+                      <span>{doc.titulo_documento} (Archivo no disponible)</span>
+                    )}
+                  </td>
+                  <td>{doc.descripcion}</td>
+                  <td class="doc-date">{formatDate(doc.fecha_subida)}</td>
+                </tr>
+              );
+            })}
+            
+            {documentos.length === 0 && (
+              <tr>
+                <td colspan="3" class="no-docs">
+                  No hay documentos subidos aún.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<!-- Cargar script upload-modal.js -->
+<script src="/scripts/upload-modal.js" type="module"></script>
