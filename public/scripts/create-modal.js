@@ -1,39 +1,52 @@
 /**
  * create-modal.js
- * Modal para crear nuevos items (sistemas, contratos, etc.)
- * Estructura idéntica a upload-modal.js
+ * Modal para crear items (sistemas, contratos, etc.)
+ * Ahora acepta ID de categoría para auto-selección
  */
 
-// Función principal para abrir el modal
-function openModal() {
-  console.log('🔵 openModal llamado');
+function openModal(categoriaId = null, categoriaNombre = null) {
+  console.log('🔵 openModal llamado', { categoriaId, categoriaNombre });
   
-  // Verificar si ya existe
   if (document.querySelector('[data-create-modal]')) {
     document.querySelector('[data-create-modal]').classList.add('open');
     document.body.style.overflow = 'hidden';
     return;
   }
 
-  // Obtener categorías
-  const dataEl = document.getElementById('categorias-data');
-  let categorias = [];
+  // Generar HTML del dropdown o badge
+  let dropdownHTML = '';
   
-  if (dataEl && dataEl.dataset.json) {
-    try {
-      categorias = JSON.parse(dataEl.dataset.json);
-      console.log('Categorías cargadas:', categorias);
-    } catch (e) {
-      console.error('Error parsing JSON:', e);
+  if (!categoriaId) {
+    // Modo normal: mostrar dropdown
+    const dataEl = document.getElementById('categorias-data');
+    let categorias = [];
+    if (dataEl && dataEl.dataset.json) {
+      try { categorias = JSON.parse(dataEl.dataset.json); } catch (e) {}
     }
+    const optionsHTML = categorias.map(cat => 
+      `<option value="${cat.id}" data-slug="${cat.slug}">${cat.nombre}</option>`
+    ).join('');
+    
+    dropdownHTML = `
+      <div class="form-group">
+        <label for="categoria-select">Categoría *</label>
+        <select id="categoria-select" required>
+          <option value="" disabled selected>Selecciona una opción...</option>
+          ${optionsHTML}
+        </select>
+      </div>
+    `;
+  } else {
+    // Modo directo: mostrar badge
+    dropdownHTML = `
+      <div class="form-group">
+        <label>Categoría Seleccionada</label>
+        <div class="category-badge">${categoriaNombre || 'Categoría'}</div>
+        <input type="hidden" id="categoria-select" value="${categoriaId}" />
+      </div>
+    `;
   }
 
-  // Generar opciones del dropdown
-  const optionsHTML = categorias.map(cat => 
-    `<option value="${cat.id}" data-slug="${cat.slug}">${cat.nombre}</option>`
-  ).join('');
-
-  // Crear modal dinámicamente
   const modalHTML = `
     <div class="create-modal open" data-create-modal>
       <div class="modal-overlay" onclick="closeModal()"></div>
@@ -41,27 +54,20 @@ function openModal() {
         <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">✕</button>
         
         <div class="modal-header">
-          <h2>Crear Nuevo Campo</h2>
-          <p>Selecciona una categoría y asigna un nombre.</p>
+          <h2>${categoriaId ? 'Nuevo Campo en ' + categoriaNombre : 'Crear Nuevo Campo'}</h2>
+          <p>Asigna un nombre para generar la URL.</p>
         </div>
 
         <form id="create-form" class="create-form">
-          <div class="form-group">
-            <label for="categoria-select">Categoría *</label>
-            <select id="categoria-select" required>
-              <option value="" disabled selected>Selecciona una opción...</option>
-              ${optionsHTML}
-            </select>
-          </div>
+          ${dropdownHTML}
 
           <div class="form-group">
             <label for="titulo-input">Nombre del Campo *</label>
             <input type="text" id="titulo-input" required placeholder="Ej: Sistema de Gestión..." />
-            <small class="help-text">Se generará automáticamente una URL amigable.</small>
           </div>
 
           <div class="slug-preview">
-            URL sugerida: <span id="slug-preview-text">/.../sistemas/nombre-sistema</span>
+            URL sugerida: <span id="slug-preview-text">/.../categoria/nombre-sistema</span>
           </div>
 
           <div class="upload-status" id="create-status"></div>
@@ -81,11 +87,9 @@ function openModal() {
   document.body.insertAdjacentHTML('beforeend', modalHTML);
   document.body.style.overflow = 'hidden';
   
-  // Inicializar lógica
-  initCreateModalLogic();
+  initCreateModalLogic(categoriaId);
 }
 
-// Cerrar modal
 function closeModal() {
   const modal = document.querySelector('[data-create-modal]');
   if (modal) {
@@ -97,8 +101,7 @@ function closeModal() {
   }
 }
 
-// Lógica del modal
-function initCreateModalLogic() {
+function initCreateModalLogic(fixedCategoryId = null) {
   const form = document.getElementById('create-form');
   const tituloInput = document.getElementById('titulo-input');
   const categoriaSelect = document.getElementById('categoria-select');
@@ -108,37 +111,51 @@ function initCreateModalLogic() {
   const btnText = btnSubmit?.querySelector('.btn-text');
   const btnLoading = btnSubmit?.querySelector('.btn-loading');
 
-  if (!form) return;
+  if (!form) {
+    console.error('No se encontró el formulario');
+    return;
+  }
 
-  // Generar slug preview en tiempo real
+  // Actualizar preview de slug
   function updateSlugPreview() {
     const titulo = tituloInput.value;
-    const catSlug = categoriaSelect.options[categoriaSelect.selectedIndex]?.dataset.slug || 'categoria';
+    let catSlug = 'categoria';
+    
+    if (fixedCategoryId) {
+      catSlug = 'sistema'; // Placeholder
+    } else if (categoriaSelect && categoriaSelect.options[categoriaSelect.selectedIndex]) {
+      const opt = categoriaSelect.options[categoriaSelect.selectedIndex];
+      if (opt && opt.dataset.slug) catSlug = opt.dataset.slug;
+    }
     
     const slug = titulo
       .toLowerCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")  // Quitar tildes
-      .replace(/[^\w\s-]/g, '')                            // Quitar caracteres especiales
-      .replace(/\s+/g, '-')                                // Espacios a guiones
-      .replace(/-+/g, '-');                                // Guiones múltiples a uno solo
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-');
 
-    slugPreview.textContent = titulo && slug 
-      ? `/.../${catSlug}/${slug}` 
-      : '/.../sistemas/nombre-sistema';
+    slugPreview.textContent = titulo && slug ? `/.../${catSlug}/${slug}` : '/.../categoria/nombre-sistema';
   }
 
   tituloInput.addEventListener('input', updateSlugPreview);
-  categoriaSelect.addEventListener('change', updateSlugPreview);
+  if (!fixedCategoryId && categoriaSelect) {
+    categoriaSelect.addEventListener('change', updateSlugPreview);
+  }
 
-  // Manejar submit del formulario
+  // SUBMIT DEL FORMULARIO
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
+    console.log('Iniciando creación...');
+    
     const titulo = tituloInput.value.trim();
-    const categoriaId = categoriaSelect.value;
+    const categoriaId = categoriaSelect ? categoriaSelect.value : fixedCategoryId;
+    
+    console.log('📦 Datos:', { titulo, categoriaId });
     
     if (!titulo || !categoriaId) {
-      showStatus('Por favor completa todos los campos', 'error');
+      showStatus('Por favor completa el nombre', 'error');
       return;
     }
 
@@ -146,7 +163,6 @@ function initCreateModalLogic() {
     showStatus('Creando campo...', 'success');
 
     try {
-      // Generar slug final
       const finalSlug = titulo
         .toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -154,13 +170,12 @@ function initCreateModalLogic() {
         .replace(/\s+/g, '-')
         .replace(/-+/g, '-');
 
-      // Crear registro en items_subdireccion
+      console.log('📡 Enviando a Directus...', { titulo, categoria: categoriaId, slug: finalSlug });
+
       const response = await fetch('http://localhost:8055/items/items_subdireccion', {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           titulo: titulo,
           categoria: categoriaId,
@@ -168,15 +183,19 @@ function initCreateModalLogic() {
         })
       });
 
+      console.log('📥 Respuesta:', response.status);
+
       if (!response.ok) {
         const errorData = await response.json();
+        console.error('Error de Directus:', errorData);
         throw new Error(errorData.errors?.[0]?.message || 'Error al crear el campo');
       }
 
+      console.log('Campo creado exitosamente');
       showStatus('Campo creado correctamente', 'success');
       
-      // Recargar después de 1 segundo para mostrar el nuevo item
       setTimeout(() => {
+        console.log('Cerrando modal y recargando...');
         closeModal();
         window.location.reload();
       }, 1000);
@@ -188,7 +207,7 @@ function initCreateModalLogic() {
     }
   });
 
-  // Helpers
+  // Funciones auxiliares
   function showStatus(message, type) {
     if (statusEl) {
       statusEl.textContent = message;
@@ -214,7 +233,6 @@ function initCreateModalLogic() {
   }, { once: true });
 }
 
-// Hacer funciones globales para onclick
 window.openModal = openModal;
 window.closeModal = closeModal;
 

@@ -19,7 +19,7 @@ if (session?.value) {
         if (userRes.ok) {
             const userData = await userRes.json();
             const userRole = userData.data?.role?.name;
-
+            // usuario/os con permiso
             if (userRole !== 'CTI admin') {
                 return Astro.redirect('/404');
             }
@@ -99,24 +99,28 @@ try {
           <h1 class="entry-title">PÁGINA INTERNA - SUBTI</h1>
           <p class="sub-title">Gestión de sistemas, contratos y documentos</p>
         </div>
-        
-        {/* Botón que activará el modal*/}
-        <button class="btn btn-primary btn-create" onclick="openModal()">
-          Crear Campo
-        </button>
+          <button class="btn btn-primary btn-create" onclick="openCategoryModal()">
+            Crear Categoria
+          </button>
       </div>
     </header>
   </Fragment>
 
   <section class="content-section">
     <div class="container">
-      
       {/* Grid de Columnas Dinámicas */}
       <div class="dynamic-columns-grid">
         {categoriasConItems.map((cat) => (
           <div class="column-card">
             <div class="column-header">
               <h3>{cat.nombre}</h3>
+              <button
+                class="btn-add-field"
+                onclick={`openModal('${cat.id}', '${cat.nombre}')`}
+                title="Agregar campo a esta categoria"
+              >
+                +
+              </button>
             </div>
             
             <div class="items-list">
@@ -146,6 +150,7 @@ try {
 
 <div id="categorias-data" data-json={categoriasJson} style="display: none;"></div>
 <script is:inline src="/scripts/create-modal.js"></script>
+<script  is:inline src="/scripts/create-category-modal.js"></script>
 
 <style>
   /* Grid para las columnas dinámicas */
