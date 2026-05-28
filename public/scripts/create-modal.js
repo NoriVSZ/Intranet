@@ -15,16 +15,16 @@ function openModal() {
     return;
   }
 
-  // Obtener categorías desde el data attribute
+  // Obtener categorías
   const dataEl = document.getElementById('categorias-data');
   let categorias = [];
   
   if (dataEl && dataEl.dataset.json) {
     try {
       categorias = JSON.parse(dataEl.dataset.json);
-      console.log('📂 Categorías cargadas:', categorias);
+      console.log('Categorías cargadas:', categorias);
     } catch (e) {
-      console.error('❌ Error parsing JSON:', e);
+      console.error('Error parsing JSON:', e);
     }
   }
 
@@ -33,7 +33,7 @@ function openModal() {
     `<option value="${cat.id}" data-slug="${cat.slug}">${cat.nombre}</option>`
   ).join('');
 
-  // Crear modal dinámicamente (MISMA ESTRUCTURA que upload-modal.js)
+  // Crear modal dinámicamente
   const modalHTML = `
     <div class="create-modal open" data-create-modal>
       <div class="modal-overlay" onclick="closeModal()"></div>

@@ -15,6 +15,31 @@ if (!session?.value) {
   return Astro.redirect('/404');
 }
 
+let usuarioActual = {
+  nombre: 'Usuario CTI',
+  email: ''
+};
+
+try {
+  const userRes = await fetch('http://localhost:8055/users/me?fields=id,first_name,last_name,email', {
+    headers: {
+      'Cookie': `directus_session_token=${session.value}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  
+  if (userRes.ok) {
+    const userData = await userRes.json();
+    const user = userData.data;
+    const firstName = user.first_name || '';
+    const lastName = user.last_name || '';
+    usuarioActual.nombre = `${firstName} ${lastName}`.trim() || user.email || 'Usuario CTI';
+    usuarioActual.email = user.email || '';
+  }
+} catch (error) {
+  console.error('Error obteniendo usuario:', error);
+}
+
 try {
   const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
     headers: {
@@ -40,12 +65,16 @@ try {
 //Variables
 let itemTitulo = 'Cargando...';
 let itemId = '';
+let categoriaEstructura: string[] = [];
+let tieneEstructura = false;
 let documentos: any[] = [];
+let documentosPorTipo: Record<string, any> = {};
+let anotaciones: any[] = [];
 
 try {
-  // Obtener el item para validar que existe y obtener su ID
+  // Obtener el item con su categoría y estructura
   const itemRes = await fetch(
-    `http://localhost:8055/items/items_subdireccion?filter[slug][_eq]=${slug}&filter[categoria][slug][_eq]=${categoria}&fields=id,titulo`,
+    `http://localhost:8055/items/items_subdireccion?filter[slug][_eq]=${slug}&filter[categoria][slug][_eq]=${categoria}&fields=id,titulo,categoria.estructura,categoria.tiene_estructura`,
     {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -65,6 +94,12 @@ try {
   
   itemTitulo = item.titulo;
   itemId = item.id;
+  
+  // Obtener estructura de la categoría
+  if (item.categoria) {
+    tieneEstructura = item.categoria.tiene_estructura || false;
+    categoriaEstructura = item.categoria.estructura || [];
+  }
 
   // Crear cliente autenticado para consultar documentos
   const { createDirectus, rest } = await import('@directus/sdk');
@@ -90,9 +125,32 @@ try {
     readItems('documentos_items', {
       filter: { item_relacionado: { _eq: itemId } },
       sort: ['-fecha_subida'],
-      fields: ['id', 'titulo_documento', 'archivo', 'descripcion', 'fecha_subida']
+      fields: ['id', 'titulo_documento', 'archivo', 'descripcion', 'fecha_subida', 'tipo_documento']
     })
   );
+
+  // Organizar documentos por tipo
+  documentos.forEach((doc) => {
+    if (doc.tipo_documento) {
+      documentosPorTipo[doc.tipo_documento] = doc;
+    }
+  });
+  
+  // Obtener anotaciones
+  const notasRes = await fetch(
+    `http://localhost:8055/items/anotaciones_items?filter[item_relacionado][_eq]=${itemId}&sort=-fecha&fields=autor,mensaje,fecha`,
+    {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    }
+  );
+  
+  if (notasRes.ok) {
+    const notasData = await notasRes.json();
+    anotaciones = notasData.data || [];
+  }
 
 } catch (error) {
   console.error('Error cargando página:', error);
@@ -101,8 +159,16 @@ try {
 // Helpers
 const formatDate = (fecha: string | null): string => {
   if (!fecha) return '';
-  return new Date(fecha).toLocaleDateString('es-ES', {
-    day: '2-digit', month: '2-digit', year: 'numeric'
+  const fechaUTC = fecha.endsWith('Z') ? fecha : `${fecha}Z`;
+  
+  return new Date(fechaUTC).toLocaleString('es-CL', {
+    timeZone: 'America/Santiago',
+    day: '2-digit', 
+    month: '2-digit', 
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
   });
 };
 ---
@@ -115,61 +181,171 @@ const formatDate = (fecha: string | null): string => {
           <h1 class="entry-title">{itemTitulo.toUpperCase()}</h1>
           <p class="sub-title">Gestión de documentos</p>
         </div>
+        {!tieneEstructura && (
+          <button 
+            class="btn btn-primary btn-create"
+            onclick={`openUploadModal('documentos_items', '${itemId}')`}
+            aria-label="Subir nuevo documento"
+          >
+            Subir Documento
+          </button>
+        )}
         
-        <button 
-          class="btn btn-primary btn-create"
-          onclick={`openUploadModal('documentos_items', '${itemId}')`}
-          aria-label="Subir nuevo documento"
-        >
-          Subir Documento
-        </button>
       </div>
     </header>
   </Fragment>
 
   <section class="content-section">
     <div class="container">
-      <div class="documents-table-wrapper">
-        <table class="documents-table">
-          <thead>
-            <tr>
-              <th class="col-documento">Documento</th>
-              <th class="col-descripcion">Descripción</th>
-              <th class="col-fecha">Fecha</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documentos.map((doc) => {
-              const fileUrl = doc.archivo 
-                ? getAssetUrl(doc.archivo) 
-                : '#';
-              
-              return (
+      
+      {tieneEstructura && categoriaEstructura.length > 0 ? (
+        <!-- MODO ESTRUCTURADO -->
+        <div class="structured-docs-section">
+          <h3 class="section-title">Documentos Requeridos</h3>
+          
+          <div class="documents-table-wrapper">
+            <table class="documents-table">
+              <thead>
                 <tr>
-                  <td class="doc-title">
-                    {fileUrl !== '#' ? (
-                      <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                        {doc.titulo_documento}
-                      </a>
-                    ) : (
-                      <span>{doc.titulo_documento} (Archivo no disponible)</span>
-                    )}
-                  </td>
-                  <td>{doc.descripcion}</td>
-                  <td class="doc-date">{formatDate(doc.fecha_subida)}</td>
+                  <th class="col-tipo">Tipo de Documento</th>
+                  <th>Documento</th>
+                  <th class="col-descripcion">Descripción</th>
+                  <th class="col-fecha">Fecha</th>
+                  <th class="col-accion">Acción</th>
                 </tr>
-              );
-            })}
-            
-            {documentos.length === 0 && (
-              <tr>
-                <td colspan="3" class="no-docs">
-                  No hay documentos subidos aún.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {categoriaEstructura.map((tipo) => {
+                  const docsDelTipo = documentos.filter(doc => doc.tipo_documento === tipo);
+                  const ultimoDoc = docsDelTipo[docsDelTipo.length - 1]
+
+                  return (
+                    <tr class={docsDelTipo.length === 0 ? 'missing-docs': ''}>
+                      <td class="doc-type-name">{tipo}</td>
+
+                      <td class="docs-column">
+                        {docsDelTipo.length > 0 ? (
+                          <div class="docs-list">
+                            {docsDelTipo.map((doc, index) => {
+                              const fileUrl = doc.archivo ? getAssetUrl(doc.archivo) : '#';
+                              return (
+                                <div class="doc-item">
+                                  <span class="doc-icon">📄</span>
+                                  <a href={fileUrl} class="doc-link" target="_blank" rel="noopener noreferrer">
+                                    {doc.titulo_documento}
+                                  </a>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span class="no-doc">Sin documento</span>
+                        )}
+                      </td>
+                      <td>{ultimoDoc?.descripcion || <span class="no-doc">-</span>}</td>
+                      <td class="doc-date">{ultimoDoc?.fecha_subida ? formatDate(ultimoDoc.fecha_subida) : '-'}</td>
+
+                      <td>
+                        <button
+                          class="btn-replace"
+                          onclick={`openUploadModal('documentos_items', '${itemId}', '${tipo}')`}
+                          title="Agregar o reemplazar documento">
+                          Subir
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <!-- MODO NORMAL (sin estructura) -->
+        <div class="normal-docs-section">
+          <h3 class="section-title">Documentos</h3>
+          
+          <div class="documents-table-wrapper">
+            <table class="documents-table">
+              <thead>
+                <tr>
+                  <th class="col-documento">Documento</th>
+                  <th class="col-descripcion">Descripción</th>
+                  <th class="col-fecha">Fecha</th>
+                </tr>
+              </thead>
+              <tbody>
+                {documentos.length > 0 ? (
+                  documentos.map((doc) => {
+                    const fileUrl = doc.archivo 
+                      ? getAssetUrl(doc.archivo) 
+                      : '#';
+                    
+                    return (
+                      <tr>
+                        <td class="doc-title">
+                          {fileUrl !== '#' ? (
+                            <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                              {doc.titulo_documento}
+                            </a>
+                          ) : (
+                            <span>{doc.titulo_documento} (Archivo no disponible)</span>
+                          )}
+                        </td>
+                        <td>{doc.descripcion}</td>
+                        <td class="doc-date">{formatDate(doc.fecha_subida)}</td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colspan="3" class="no-docs">
+                      No hay documentos subidos aún.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      <!-- SECCIÓN DE ANOTACIONES -->
+      <div 
+        class="annotations-section" 
+        id="annotations-section" 
+        data-item-id={itemId} 
+        data-user={usuarioActual.nombre}
+      >
+        <h3 class="section-title">Anotaciones</h3>
+        
+        <div class="annotations-list" id="annotations-list">
+          {anotaciones.length > 0 ? (
+            anotaciones.map((nota) => (
+              <div class="annotation-item">
+                <div class="annotation-header">
+                  <strong class="annotation-author">{nota.autor}</strong>
+                  <span class="annotation-date">{formatDate(nota.fecha)}</span>
+                </div>
+                <p class="annotation-message">{nota.mensaje}</p>
+              </div>
+            ))
+          ) : (
+            <p class="no-annotations">No hay anotaciones aún. Sé el primero en comentar.</p>
+          )}
+        </div>
+
+        <!-- Formulario para nueva anotación -->
+        <form class="annotation-form" id="annotation-form">
+          <textarea 
+            name="mensaje" 
+            placeholder="Escribe una anotación..." 
+            rows="3" 
+            required
+          ></textarea>
+          <button type="submit" class="btn-submit-annotation">
+            Agregar anotación
+          </button>
+        </form>
       </div>
     </div>
   </section>
@@ -177,3 +353,320 @@ const formatDate = (fecha: string | null): string => {
 
 <!-- Cargar script upload-modal.js -->
 <script src="/scripts/upload-modal.js" type="module"></script>
+
+<!-- Script de Anotaciones -->
+<script>
+  const section = document.getElementById('annotations-section');
+  const itemId = section?.dataset.itemId;
+  const userAutor = section?.dataset.user;
+
+  console.log('📦 Datos cargados:', { itemId, userAutor });
+
+  const form = document.getElementById('annotation-form');
+  
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const mensajeInput = form.querySelector('textarea[name="mensaje"]') as HTMLTextAreaElement;
+    const mensaje = mensajeInput?.value.trim();
+    
+    if (!mensaje || !itemId) {
+      console.error('❌ Faltan datos:', { mensaje, itemId });
+      return;
+    }
+
+    try {
+      console.log('🚀 Enviando a Directus...', { itemId, userAutor, mensaje });
+      
+      const response = await fetch('http://localhost:8055/items/anotaciones_items', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          item_relacionado: itemId,
+          autor: userAutor || 'Usuario CTI',
+          mensaje: mensaje,
+          fecha: new Date().toISOString()
+        })
+      });
+      
+      const responseData = await response.json();
+
+      if (response.ok) {
+        (form as HTMLFormElement).reset();
+        location.reload();
+      } else {
+        console.error('❌ Error:', responseData);
+        alert('Error: ' + (responseData.errors?.[0]?.message || 'Desconocido'));
+      }
+    } catch (error) {
+      console.error('❌ Error de conexión:', error);
+      alert('Error de conexión');
+    }
+  });
+</script>
+
+<style>
+  /* Secciones */
+  .structured-docs-section,
+  .normal-docs-section {
+    margin-bottom: 3rem;
+  }
+  
+  .section-title {
+    margin: 0 0 1rem;
+    font-size: 1.3rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  /* Tabla estructurada */
+  .documents-table-wrapper {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .documents-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 0.95rem;
+  }
+
+  .documents-table th,
+  .documents-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .documents-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+  }
+
+  .documents-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  .documents-table tbody tr.missing-doc {
+    background: #fffbeb;
+  }
+
+  .documents-table tbody tr.missing-doc:hover {
+    background: #fef3c7;
+  }
+
+  .col-tipo { width: 30%; }
+  .col-descripcion { width: 35%; }
+  .col-fecha { width: 15%; }
+  .col-accion { width: 20%; }
+  .col-documento { width: 40%; }
+
+  .doc-type-name {
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .no-doc {
+    color: #f59e0b;
+    font-style: italic;
+    font-size: 0.9rem;
+  }
+
+  .doc-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-view {
+    padding: 0.4rem 0.8rem;
+    background: #47acff;
+    color: #fff;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    transition: background 0.2s;
+  }
+
+  .btn-view:hover {
+    background: #358fd4;
+  }
+
+  .btn-replace {
+    padding: 0.4rem 0.8rem;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+
+  .btn-replace:hover {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+
+  .btn-upload-missing {
+    padding: 0.4rem 0.8rem;
+    background: #f59e0b;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+
+  .btn-upload-missing:hover {
+    background: #d97706;
+  }
+
+  .no-docs {
+    text-align: center;
+    padding: 3rem !important;
+    color: #64748b;
+    font-style: italic;
+  }
+
+  /* Anotaciones */
+  .annotations-section {
+    margin-top: 3rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .annotations-list {
+    max-height: 500px;
+    overflow-y: auto;
+    margin-bottom: 1.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .annotation-item {
+    padding: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    background: #fafafa;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    transition: background 0.2s;
+  }
+
+  .annotation-item:hover {
+    background: #f0f9ff;
+  }
+
+  .annotation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .annotation-author {
+    color: #1e293b;
+    font-size: 0.95rem;
+  }
+
+  .annotation-date {
+    color: #94a3b8;
+    font-size: 0.8rem;
+  }
+
+  .annotation-message {
+    margin: 0;
+    color: #475569;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .no-annotations {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+  }
+
+  .annotation-form {
+    display: flex;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .annotation-form textarea {
+    flex: 1;
+    padding: 0.75rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 0.95rem;
+    min-height: 80px;
+  }
+
+  .annotation-form textarea:focus {
+    outline: none;
+    border-color: #47acff;
+    box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+  }
+
+  .btn-submit-annotation {
+    padding: 0.75rem 1.5rem;
+    background: #47acff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.2s;
+    align-self: flex-end;
+  }
+
+  .btn-submit-annotation:hover {
+    background: #358fd4;
+  }
+  
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .annotation-form {
+      flex-direction: column;
+    }
+    
+    .btn-submit-annotation {
+      width: 100%;
+    }
+    
+    .doc-actions {
+      flex-direction: column;
+    }
+    
+    .btn-view,
+    .btn-replace,
+    .btn-upload-missing {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
