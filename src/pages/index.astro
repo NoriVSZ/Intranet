@@ -19,7 +19,7 @@ const subhombtns = await directus.request(
   })
 );
 
-// 🔹 Obtener anuncios con filtros de fecha
+// Obtener anuncios con filtros de fecha
 const now = new Date().toISOString();
 
 const anuncios = await directus.request(
@@ -39,7 +39,7 @@ const anuncios = await directus.request(
   })
 );
 
-// 🔹 Lógica de selección de anuncios
+// Lógica de selección de anuncios
 const anunciosActivos = anuncios.filter(a => a.activo);
 const modoVisualizacion = anunciosActivos[0]?.modo_visualizacion || 'unico';
 
@@ -57,7 +57,7 @@ if (anunciosActivos.length === 1) {
   anunciosParaMostrar = anunciosActivos;
 }
 
-// 🔹 Helper para URLs
+// Helper para URLs
 const getFileId = (file: { id: any; }) => {
   if (!file) return null;
   if (typeof file === 'string') return file;
@@ -87,7 +87,7 @@ const getFileId = (file: { id: any; }) => {
         <button class="anuncio-close-btn" aria-label="Cerrar anuncio">&times;</button>
 
         {anunciosParaMostrar.length > 1 && modoVisualizacion === 'carousel' ? (
-          // 🎠 MODO CARRUSEL (solo si hay >1 anuncio Y modo = carousel)
+          // MODO CARRUSEL (solo si hay >1 anuncio Y modo = carousel)
           <div class="anuncio-carousel" id="anuncio-carousel">
             {anunciosParaMostrar.map((anuncio, index) => {
               const archivoId = getFileId(anuncio?.archivo);
@@ -142,7 +142,6 @@ const getFileId = (file: { id: any; }) => {
               );
             })}
             
-            {/* 🔧 CORRECCIÓN 1: Controles SOLO en modo carousel */}
             <button class="carousel-prev" aria-label="Anterior">‹</button>
             <button class="carousel-next" aria-label="Siguiente">›</button>
             <div class="carousel-dots">
@@ -158,7 +157,7 @@ const getFileId = (file: { id: any; }) => {
             </p>
           </div>
         ) : (
-          // 🎯 MODO ÚNICO / ALEATORIO (1 solo anuncio)
+          // MODO ÚNICO / ALEATORIO (1 solo anuncio)
           (() => {
             const anuncio = anunciosParaMostrar[0];
             const archivoId = getFileId(anuncio?.archivo);

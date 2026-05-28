@@ -125,7 +125,7 @@ try {
     readItems('documentos_items', {
       filter: { item_relacionado: { _eq: itemId } },
       sort: ['-fecha_subida'],
-      fields: ['id', 'titulo_documento', 'archivo', 'descripcion', 'fecha_subida', 'tipo_documento']
+      fields: ['id', 'titulo_documento', 'archivo', 'archivo.id', 'descripcion', 'fecha_subida', 'tipo_documento', 'archivo.type', 'archivo.filename_download']
     })
   );
 
@@ -170,6 +170,29 @@ const formatDate = (fecha: string | null): string => {
     minute: '2-digit',
     hour12: false
   });
+};
+
+const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
+  if (!archivo) return 'other';
+  
+  // Prioridad 1: Usar MIME type si existe
+  const mimeType = archivo.type?.toLowerCase() || '';
+  
+  if (mimeType === 'application/pdf') return 'pdf';
+  if (mimeType.startsWith('image/')) return 'image';
+  
+  // Office: DOCX, XLSX, PPTX
+  if (mimeType.includes('openxmlformats-officedocument')) return 'office';
+  // Office legacy
+  if (['application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint'].includes(mimeType)) return 'office';
+  
+  const filename = (archivo.filename_download || archivo.title || '').toLowerCase();
+  
+  if (filename.endsWith('.pdf')) return 'pdf';
+  if (/\.(jpg|jpeg|png|gif|webp|svg)$/.test(filename)) return 'image';
+  if (/\.(docx?|xlsx?|pptx?)$/.test(filename)) return 'office';
+  
+  return 'other';
 };
 ---
 
@@ -227,10 +250,22 @@ const formatDate = (fecha: string | null): string => {
                         {docsDelTipo.length > 0 ? (
                           <div class="docs-list">
                             {docsDelTipo.map((doc, index) => {
-                              const fileUrl = doc.archivo ? getAssetUrl(doc.archivo) : '#';
+
+                              const fileId = typeof doc.archivo === 'string'
+                                ? doc.archivo
+                                : doc.archivo?.id;
+
+                              const fileUrl = fileId
+                                ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${fileId}`
+                                : '#';
+
                               return (
-                                <div class="doc-item">
-                                  <span class="doc-icon">📄</span>
+                                <div class="doc-item" data-file-type={getFileType(doc.archivo)}>
+                                  <span class="doc-icon">
+                                    {getFileType(doc.archivo) === 'pdf' && '📄'}
+                                    {getFileType(doc.archivo) === 'image' && '🖼️'}
+                                    {getFileType(doc.archivo) === 'office' && '🔗'}
+                                  </span>
                                   <a href={fileUrl} class="doc-link" target="_blank" rel="noopener noreferrer">
                                     {doc.titulo_documento}
                                   </a>
