@@ -266,7 +266,12 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
                                     {getFileType(doc.archivo) === 'image' && '🖼️'}
                                     {getFileType(doc.archivo) === 'office' && '🔗'}
                                   </span>
-                                  <a href={fileUrl} class="doc-link" target="_blank" rel="noopener noreferrer">
+                                  <a 
+                                    href={fileUrl} 
+                                    class="doc-link"
+                                    onclick={`handleDocClick(event, '${fileUrl}', '${doc.titulo_documento}', '${getFileType(doc.archivo)}')`}
+                                    title={`Ver ${doc.titulo_documento}`}
+                                    >
                                     {doc.titulo_documento}
                                   </a>
                                 </div>
@@ -320,7 +325,11 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
                       <tr>
                         <td class="doc-title">
                           {fileUrl !== '#' ? (
-                            <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                            <a 
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              >
                               {doc.titulo_documento}
                             </a>
                           ) : (
@@ -388,9 +397,13 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
 
 <!-- Cargar script upload-modal.js -->
 <script src="/scripts/upload-modal.js" type="module"></script>
+<!-- Cargar script preview-modal.js -->
+ <script src="/scripts/preview-modal.js" type="module"></script>
 
 <!-- Script de Anotaciones -->
 <script>
+
+  declare const openPreviewModal: any;
   const section = document.getElementById('annotations-section');
   const itemId = section?.dataset.itemId;
   const userAutor = section?.dataset.user;
@@ -439,7 +452,19 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
       alert('Error de conexión');
     }
   });
+  function handleDocClick (e: Event, fileUrl: string, fileName: string, fileType: string) {
+    e.preventDefault();
+
+    if (fileType === 'pdf' || fileType === 'image') {
+      // openpreviemodal
+      openPreviewModal(fileUrl, fileName, fileType);
+    } else {
+      window.open(fileUrl, '_blank')
+    }
+  }
+  (window as any).handleDocClick = handleDocClick;
 </script>
+
 
 <style>
   /* Secciones */
