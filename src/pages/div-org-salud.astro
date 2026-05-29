@@ -1,0 +1,249 @@
+---
+export const prerender = false
+
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../lib/directus';
+
+//=== VERIFICAR SESIÓN Y ROL DEL USUARIO ===
+let userRole = null;
+let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    // Consultar el rol del usuario actual
+    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      
+      //Definir qué roles pueden ver el botón
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+  // Si hay error, canCreate permanece false (fail-safe)
+}
+
+let contenido: any[] = [];
+let boletines: any[] = [];
+let noticias: any[] = [];
+
+try {
+    const reqContenido = await directus.request(
+        readItems('contenido_div_ord_salud', {
+            fields: ['id', 'tipo', 'titulo', 'contenido', 'imagen'],
+        })
+    );
+    contenido = reqContenido || [];
+
+    const reqBoletines = await directus.request(
+        readItems('boletines_div_org_salud', {
+            fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+            sort: ['-fecha_subida'],
+            limit: 50
+        })
+    );
+    boletines = reqBoletines || [];
+
+    const reqNoticias = await directus.request(
+        readItems('noticias_div_org_salud', {
+            fields: ['id', 'titulo', 'imagen', 'slug', 'fecha_subida'],
+            sort: ['-fecha_subida'],
+            limit: 50
+        })
+    );
+    noticias = reqNoticias || [];
+} catch (error) {
+    console.error('error cargando datos de division de salud:', error);
+}
+
+// helpers para los filtros de contenido
+const introData = contenido.find(item => item.tipo === 'introduccion');
+const organigramaData = contenido.find(item => item.tipo === 'organigrama');
+
+---
+
+<IntranetLayout title="División de Organismos de Salud">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">DIVISIÓN DE ORGANISMOS DE SALUD</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="org-salud-section">
+    <div class="container">
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-tab="introduccion">INTRODUCCIÓN</button>
+            <button class="tab-btn" data-tab="organigrama">ORGANIGRAMA</button>
+            <button class="tab-btn" data-tab="boletines">INFORMATIVO-BOLETINES</button>
+            <button class="tab-btn" data-tab="noticias">NOTICIAS</button>
+        </nav>
+
+        <!-- contenedor del contenido -->
+        <div class="tab-content-wrapper">
+
+            <!-- tab de introduccion -->
+            <div id="tab-introduccion" class="tab-pane active">
+                {introData ? (
+                    <div class="intro-layout">
+                        <div class="intro-image">
+                            <img src={getAssetUrl(introData.imagen)} alt={introData.titulo} loading="lazy"/>
+                        </div>
+                        <div class="intro-text">
+                            <h2>{introData.titulo}</h2>
+                            <div class="text-content" set:html={introData.texto?.replace(/\n/g, '<br>')}></div>
+                        </div>
+                    </div>
+                ) : <p class="empty-state">No hay informacion de introducción disponible</p>}
+            </div>
+
+             <!-- tab de organigrama-->
+              <div id="tab-organigrama" class="tab-pane">
+                {organigramaData ? (
+                    <div class="organigrama-container">
+                        <h2>{organigramaData.titulo}</h2>
+                        <div class="org-image-wrapper">
+                            <img src={getAssetUrl(organigramaData.imagen)} alt="Organigrama" loading="lazy"/>
+                        </div>
+                    </div>
+                ) : <p class="empty-state">No hay organigrama disponible.</p>}
+              </div>
+
+              <!-- tab de boletines, con modal -->
+               <div id="tab-boletines" class="tab-pane">
+                <div class="section-header">
+                    <h2>Boletines Informativos</h2>
+                    {canCreate && (
+                        <button class="btn-upload" onclick="openUploadModal('boletines_div_org_salud')">
+                            Subir Boletin
+                        </button>
+                    )}
+                </div>
+
+                {boletines.length > 0 ? (
+                    <div class="grid-cards">
+                        {boletines.map((b) => {
+                            const imgUrl = getAssetUrl(b.imagen);
+                            const pdfUrl = b.archivo_pdf ? getAssetUrl(b.archivo_pdf) : null;
+
+                            const safeTitulo = b.titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+                            return (
+                                <article class="card-items"
+                                onclick={`handleBoletinClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                                role="button"
+                                tabindex="0">
+                                    <div class="card-img">
+                                        <img src={imgUrl} alt={b.titulo} loading="lazy"/>
+                                        {pdfUrl && <span class="badge-pdf">PDF</span>}
+                                    </div>
+                                    <div class="card-info">
+                                        <h3>{b.titulo}</h3>
+                                        <span class="date">{new Date(b.fecha_subida).toLocaleDateString('es-CL')}</span>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                ) : <p class="empty-state">No hay boletines publicados aún</p>}
+               </div>
+
+               <!-- tab de noticias con link a page slug -->
+                <div id="tab-noticias" class="tab-pane">
+                    <div class="section-header">
+                    <h2>Noticias Recientes</h2>
+                    {canCreate && (
+                    <button class="btn-upload"> {/* agregar modal de subida de noticia*/}
+                        Subir Noticia
+                    </button>
+                    )}
+                </div>
+          
+                {noticias.length > 0 ? (
+                    <div class="grid-cards">
+                        {noticias.map((n) => {
+                            const imgUrl = getAssetUrl(n.imagen);
+                            return (
+                            <a href={`/div-org-salud/noticias/${n.slug}`} class="card-item news-card">
+                                <div class="card-img">
+                                    <img src={imgUrl} alt={n.titulo} loading="lazy" />
+                                </div>
+                                <div class="card-info">
+                                    <h3>{n.titulo}</h3>
+                                    <span class="date">{new Date(n.fecha_subida).toLocaleDateString('es-CL')}</span>
+                                </div>
+                            </a>
+                            );
+                        })}
+                    </div>
+                ) : <p class="empty-state">No hay noticias publicadas aún.</p>}
+        </div>
+        </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<script src="/scripts/preview-modal.js" type="module"></script>
+<script src="/scripts/upload-modal.js" type="module"></script>
+
+<!-- Lógica Específica de la Página -->
+<script>
+  //  Declarar funciones globales para que TypeScript no se queje
+  declare const openPreviewModal: any;
+  declare const openUploadModal: any;
+
+  // Lógica de Tabs
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panes = document.querySelectorAll('.tab-pane');
+    
+    // Agregado tipo :string a tabId
+    function activateTab(tabId: string) {
+      tabs.forEach(t => t.classList.remove('active'));
+      panes.forEach(p => p.classList.remove('active'));
+      
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      const pane = document.getElementById(`tab-${tabId}`);
+      
+      if (btn) btn.classList.add('active');
+      if (pane) pane.classList.add('active');
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        if (target) activateTab(target);
+      });
+    });
+
+    const hash = window.location.hash.replace('#', '');
+    if (hash && ['introduccion', 'organigrama', 'boletines', 'noticias'].includes(hash)) {
+      activateTab(hash);
+    }
+  });
+
+  (window as any).handleBoletinClick = (imgUrl: string, pdfUrl: string, titulo: string) => {
+    const urlToOpen = pdfUrl ? pdfUrl : imgUrl;
+    const type = pdfUrl ? 'pdf' : 'image';
+    
+
+    if (typeof (window as any).openPreviewModal === 'function') {
+      (window as any).openPreviewModal(urlToOpen, titulo, type);
+    } else {
+      window.open(urlToOpen, '_blank');
+    }
+  };
+</script>
