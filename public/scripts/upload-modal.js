@@ -121,6 +121,8 @@ function initUploadModalLogic() {
       fileFormData.append('description', descripcion || '');
       fileFormData.append('folder', '8c7b482b-59d7-4598-bfbe-faad335a45d5')
 
+      console.log('subiendo al folder:', '8c7b482b-59d7-4598-bfbe-faad335a45d5')
+
       const fileResponse = await fetch('http://localhost:8055/files', {
         method: 'POST',
         credentials: 'include',
