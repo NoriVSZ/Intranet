@@ -46,14 +46,14 @@ const modoVisualizacion = anunciosActivos[0]?.modo_visualizacion || 'unico';
 let anunciosParaMostrar = [];
 
 if (anunciosActivos.length === 1) {
-  // Solo 1 anuncio activo
+
   anunciosParaMostrar = [anunciosActivos[0]];
 } else if (modoVisualizacion === 'aleatorio') {
-  // 🔧 CORRECCIÓN 2: Modo aleatorio → elegir 1 al azar CADA VEZ
+
   const randomIndex = Math.floor(Math.random() * anunciosActivos.length);
   anunciosParaMostrar = [anunciosActivos[randomIndex]];
 } else {
-  // Modo carousel o único con múltiples → mostrar todos ordenados
+
   anunciosParaMostrar = anunciosActivos;
 }
 
