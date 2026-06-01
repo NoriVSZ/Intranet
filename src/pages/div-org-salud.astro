@@ -104,7 +104,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                         </div>
                         <div class="intro-text">
                             <h2>{introData.titulo}</h2>
-                            <div class="text-content" set:html={introData.texto?.replace(/\n/g, '<br>')}></div>
+                            <div class="text-content" set:html={introData.contenido?.replace(/\n/g, '<br>')}></div>
                         </div>
                     </div>
                 ) : <p class="empty-state">No hay informacion de introducción disponible</p>}
