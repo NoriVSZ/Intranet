@@ -18,13 +18,15 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ENABLED: true
-      CORS_ORIGIN: http://localhost:4321,http://localhost:3001 # Puerto de Astro
+      CORS_ORIGIN: http://localhost:4321,http://localhost:3000 # Puerto de Astro
       CORS_CREDENTIALS: true
     volumes:
       - directus_uploads:/directus/uploads
     depends_on:
       database:
         condition: service_healthy
+    networks:
+      - intranet-network
 
   database:
     image: postgres:15-alpine
@@ -41,6 +43,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - intranet-network
 
   intranet:
     build:
@@ -58,10 +62,16 @@ services:
       - HOST=0.0.0.0
       - PORT=3000
     networks:
-      - default
+      - intranet-network
     depends_on:
       - directus
 
 volumes:
   directus_uploads:
+    name: directus-intranet_directus_uploads
   directus_db:
+    name: directus-intranet_directus_db
+
+networks:
+  intranet-network:
+    driver: bridge
