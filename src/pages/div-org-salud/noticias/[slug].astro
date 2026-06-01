@@ -1,0 +1,204 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus } from '../../../lib/directus';
+
+const { slug } = Astro.params;
+
+let noticia: any = null;
+
+try {
+  const response = await directus.request(
+    readItems('noticias_div_org_salud', {
+      filter: { slug: { _eq: slug } },
+      fields: ['id', 'titulo', 'contenido', 'imagen', 'fecha_subida'],
+      limit: 1
+    })
+  );
+  
+  noticia = response?.[0] || null;
+} catch (error) {
+  console.error(' Error cargando noticia:', error);
+}
+
+if (!noticia) {
+  return Astro.redirect('/404');
+}
+
+// Helper para URL de imagen
+const getAssetUrl = (file: any) => {
+  if (!file) return null;
+  const id = typeof file === 'string' ? file : file.id;
+  return `http://localhost:8055/assets/${id}`;
+};
+
+const formatDate = (fecha: string) => {
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+};
+---
+
+<IntranetLayout title={noticia.titulo}>
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">DIVISIÓN DE ORGANISMOS DE SALUD</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <article class="noticia-detalle-section">
+    <div class="container">
+      
+      <!-- Breadcrumb / Volver -->
+      <nav class="breadcrumb">
+        <a href="/div-org-salud#noticias" class="back-link">
+            Volver a Noticias
+        </a>
+      </nav>
+
+      <!-- Imagen principal -->
+      <div class="noticia-hero">
+        {getAssetUrl(noticia.imagen) && (
+          <img 
+            src={getAssetUrl(noticia.imagen)} 
+            alt={noticia.titulo}
+            class="noticia-imagen-principal"
+          />
+        )}
+      </div>
+
+      <!-- Contenido -->
+      <div class="noticia-contenido">
+        <h1 class="noticia-titulo">{noticia.titulo}</h1>
+        
+        <div class="noticia-meta">
+          <time datetime={noticia.fecha_subida}>
+            Publicado el {formatDate(noticia.fecha_subida)}
+          </time>
+        </div>
+
+        <div 
+          class="noticia-cuerpo"
+          set:html={noticia.contenido}
+        ></div>
+      </div>
+
+    </div>
+  </article>
+</IntranetLayout>
+
+<style>
+  .noticia-detalle-section {
+    padding: 3rem 0 5rem;
+  }
+
+  .breadcrumb {
+    margin-bottom: 2rem;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #64748b;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: #47acff;
+  }
+
+  .noticia-hero {
+    margin-bottom: 2.5rem;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  .noticia-imagen-principal {
+    width: 100%;
+    max-height: 500px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .noticia-contenido {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .noticia-titulo {
+    font-size: 2.25rem;
+    color: #1e293b;
+    margin: 0 0 1rem;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+
+  .noticia-meta {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .noticia-meta time {
+    color: #64748b;
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  .noticia-cuerpo {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #475569;
+  }
+
+  .noticia-cuerpo :global(p) {
+    margin-bottom: 1.5rem;
+  }
+
+  .noticia-cuerpo :global(h2),
+  .noticia-cuerpo :global(h3) {
+    color: #1e293b;
+    margin: 2rem 0 1rem;
+  }
+
+  .noticia-cuerpo :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 1.5rem 0;
+  }
+
+  .noticia-cuerpo :global(ul),
+  .noticia-cuerpo :global(ol) {
+    margin: 1rem 0;
+    padding-left: 2rem;
+  }
+
+  .noticia-cuerpo :global(li) {
+    margin-bottom: 0.5rem;
+  }
+
+  @media (max-width: 768px) {
+    .noticia-titulo {
+      font-size: 1.75rem;
+    }
+    
+    .noticia-imagen-principal {
+      max-height: 300px;
+    }
+    
+    .noticia-cuerpo {
+      font-size: 1rem;
+    }
+  }
+</style>
