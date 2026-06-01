@@ -127,7 +127,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                 <div class="section-header">
                     <h2>Boletines Informativos</h2>
                     {canCreate && (
-                        <button class="btn-upload" onclick="openUploadModal('boletines_div_org_salud')">
+                        <button class="btn-upload" onclick="openDynamicModal('boletines_div_org_salud')">
                             Subir Boletin
                         </button>
                     )}
@@ -142,7 +142,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                             const safeTitulo = b.titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
 
                             return (
-                                <article class="card-items"
+                                <article class="card-item"
                                 onclick={`handleBoletinClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
                                 role="button"
                                 tabindex="0">
@@ -166,7 +166,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                     <div class="section-header">
                     <h2>Noticias Recientes</h2>
                     {canCreate && (
-                    <button class="btn-upload"> {/* agregar modal de subida de noticia*/}
+                    <button class="btn-upload" onclick="window.open('http://localhost:8055/admin/content/noticias_div_org_salud', '_blank')">
                         Subir Noticia
                     </button>
                     )}
@@ -197,7 +197,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
 </IntranetLayout>
 
 <script src="/scripts/preview-modal.js" type="module"></script>
-<script src="/scripts/upload-modal.js" type="module"></script>
+<script src="/scripts/upload-dynamic-modal.js" type="module"></script>
 
 <!-- Lógica Específica de la Página -->
 <script>

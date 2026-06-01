@@ -1,0 +1,601 @@
+/**
+ * upload-dynamic-modal.js
+ * Modal dinámico para subir contenido a diferentes colecciones de Directus (boletines y noticias de org_salud)
+ */
+
+// Configuración por colección
+const modalConfigs = {
+  'boletines_div_org_salud': {
+    title: 'Subir Boletín',
+    collection: 'boletines_div_org_salud',
+    fields: [
+      { 
+        name: 'titulo', 
+        type: 'text', 
+        required: true, 
+        label: 'Título del Boletín',
+        placeholder: 'Ej: Boletín Informativo'
+      },
+      { 
+        name: 'imagen', 
+        type: 'file', 
+        required: true, 
+        label: 'Imagen de Portada', 
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada del boletín'
+      },
+      { 
+        name: 'archivo_pdf', 
+        type: 'file', 
+        required: false, 
+        label: 'Archivo PDF (opcional)', 
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+    ]
+  },
+  
+  'noticias_div_org_salud': {
+    title: 'Nueva Noticia',
+    collection: 'noticias_div_org_salud',
+    fields: [
+      { 
+        name: 'titulo', 
+        type: 'text', 
+        required: true, 
+        label: 'Título de la Noticia',
+        placeholder: 'Ej: Nueva campaña de vacunación',
+        class: 'slug-source' // Para auto-generar slug
+      },
+      { 
+        name: 'slug', 
+        type: 'text', 
+        required: true, 
+        label: 'URL amigable',
+        placeholder: 'ej: nueva-campana-vacunacion',
+        class: 'slug-target',
+        help: 'Se genera automáticamente desde el título'
+      },
+      { 
+        name: 'imagen', 
+        type: 'file', 
+        required: true, 
+        label: 'Imagen Principal', 
+        accept: 'image/*',
+        help: 'Imagen de portada'
+      },
+      { 
+        name: 'contenido', 
+        type: 'wysiwyg', 
+        required: true, 
+        label: 'Contenido',
+        placeholder: 'Escribe el contenido de la noticia...'
+      },
+      { 
+        name: 'galeria', 
+        type: 'multi-file', 
+        required: false, 
+        label: 'Galería de Imágenes', 
+        accept: 'image/*',
+        maxFiles: 10,
+        help: 'Imágenes adicionales (arrastra para reordenar)'
+      }
+    ],
+    features: ['auto-slug', 'gallery-drag-drop', 'wysiwyg']
+  }
+};
+
+// Función principal para abrir el modal
+function openDynamicModal(collectionKey, options = {}) {
+  const config = modalConfigs[collectionKey];
+  
+  if (!config) {
+    console.error(`Configuración no encontrada para: ${collectionKey}`);
+    return;
+  }
+
+  // Verificar si ya existe el modal
+  if (document.querySelector('[data-dynamic-modal]')) {
+    document.querySelector('[data-dynamic-modal]').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    return;
+  }
+
+  // Crear HTML del modal
+  const modalHTML = `
+    <div class="dynamic-upload-modal open" data-dynamic-modal data-collection="${collectionKey}">
+      <div class="modal-overlay" onclick="closeDynamicModal()"></div>
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeDynamicModal()" aria-label="Cerrar">✕</button>
+        
+        <div class="modal-header">
+          <h2>${config.title}</h2>
+        </div>
+
+        <form id="dynamic-upload-form" class="upload-form">
+          ${config.fields.map(field => renderField(field)).join('')}
+          
+          <div class="upload-status" id="upload-status"></div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" onclick="closeDynamicModal()">Cancelar</button>
+            <button type="submit" class="btn-upload" id="btn-submit">
+              <span class="btn-text">Publicar</span>
+              <span class="btn-loading" style="display: none;">
+                <span class="spinner"></span> Subiendo...
+              </span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  document.body.style.overflow = 'hidden';
+  
+  // Inicializar lógica
+  initDynamicModalLogic(config);
+}
+
+// Renderizar campo según tipo
+function renderField(field) {
+  const required = field.required ? '*' : '';
+  const helpText = field.help ? `<small class="help-text">${field.help}</small>` : '';
+  
+  switch(field.type) {
+    case 'text':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <input 
+            type="text" 
+            id="${field.name}" 
+            name="${field.name}" 
+            ${field.required ? 'required' : ''}
+            placeholder="${field.placeholder || ''}"
+            class="${field.class || ''}"
+          />
+          ${helpText}
+        </div>
+      `;
+      
+    case 'textarea':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <textarea 
+            id="${field.name}" 
+            name="${field.name}" 
+            rows="5"
+            ${field.required ? 'data-required="true"' : ''}
+            placeholder="${field.placeholder || ''}"
+          ></textarea>
+          ${helpText}
+        </div>
+      `;
+      
+    case 'wysiwyg':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <textarea 
+            id="${field.name}" 
+            name="${field.name}"
+            ${field.required ? 'aria-required="true"' : ''}
+          ></textarea>
+          ${helpText}
+        </div>
+      `;
+      
+    case 'file':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <div class="file-input-wrapper">
+            <input 
+              type="file" 
+              id="${field.name}" 
+              name="${field.name}" 
+              accept="${field.accept}"
+              ${field.required ? 'required' : ''}
+            />
+            <div class="file-info" id="${field.name}-info"></div>
+          </div>
+          ${helpText}
+        </div>
+      `;
+      
+    case 'multi-file':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <div class="multi-file-wrapper">
+            <input 
+              type="file" 
+              id="${field.name}" 
+              name="${field.name}" 
+              accept="${field.accept}"
+              ${field.required ? 'required' : ''}
+              multiple
+              ${field.maxFiles ? `max-files="${field.maxFiles}"` : ''}
+            />
+            <div class="gallery-preview" id="${field.name}-preview"></div>
+          </div>
+          ${helpText}
+        </div>
+      `;
+      
+    default:
+      return '';
+  }
+}
+
+// Inicializar lógica del modal
+function initDynamicModalLogic(config) {
+  const form = document.getElementById('dynamic-upload-form');
+  const btnSubmit = document.getElementById('btn-submit');
+  
+  // Inicializar TinyMCE si existe campo WYSIWYG
+  if (config.features?.includes('wysiwyg')) {
+    initTinyMCE();
+  }
+  
+  // Auto-generar slug si está configurado
+  if (config.features?.includes('auto-slug')) {
+    initAutoSlug();
+  }
+  
+  // Inicializar drag & drop para galería
+  if (config.features?.includes('gallery-drag-drop')) {
+    initGalleryDragDrop();
+  }
+  
+  // Manejar submit
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await handleSubmit(form, config, btnSubmit);
+  });
+}
+
+// Inicializar TinyMCE
+function initTinyMCE() {
+  const textarea = document.querySelector('textarea[name="contenido"]');
+  if (!textarea) return;
+  
+  // Cargar TinyMCE desde CDN si no existe
+  if (!window.tinymce) {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js';
+    script.referrerPolicy = 'origin';
+    script.onload = () => {
+      if (window.tinymce) {
+        window.tinymce.baseURL = 'https://cdn.jsdelivr.net/npm/tinymce@6';
+      }
+      initEditor();
+    };
+    script.onerror = () => console.error('No se pudo cargar TinyMCE.');
+    document.head.appendChild(script);
+  } else {
+    initEditor();
+  }
+
+  function initEditor() {
+    tinymce.init({
+      target: textarea,
+      height: 400,
+      plugins: 'lists paste',
+      toolbar: 'undo redo | bold italic | alignleft aligncenter alignright | bullist numlist | fontsizedecrease fontsizeincrease',
+      content_style: 'body { font-family: system-ui, -apple-system, sans-serif; font-size: 16px; }',
+      base_url: 'https://cdn.jsdelivr.net/npm/tinymce@6',
+      menubar: false,
+      branding: false,
+      cache_suffix: '?v=1.0.0',
+      convert_urls: false,
+      paste_data_images: true,
+      paste_as_text: false,
+      relative_urls: false,
+      remove_script_host: true,
+      setup(editor) {
+        const fontSizes = [12, 14, 16, 18, 20, 24, 28, 32];
+
+        function getClosestSize(currentSize) {
+          let closest = fontSizes[0];
+          fontSizes.forEach(size => {
+            if (Math.abs(size - currentSize) < Math.abs(closest - currentSize)) {
+              closest = size;
+            }
+          });
+          return closest;
+        }
+
+        function applySize(editor, size) {
+          const formatName = `fontsize-${size}`;
+          editor.formatter.register(formatName, {
+            inline: 'span',
+            styles: { 'font-size': `${size}px` },
+          });
+          editor.formatter.apply(formatName);
+        }
+
+        editor.ui.registry.addButton('fontsizedecrease', {
+          text: 'A-',
+          tooltip: 'Disminuir tamaño de fuente',
+          onAction() {
+            const node = editor.selection.getNode();
+            const currentSize = parseInt(editor.dom.getStyle(node, 'font-size'), 10) || 16;
+            const closest = getClosestSize(currentSize);
+            const index = Math.max(fontSizes.indexOf(closest) - 1, 0);
+            applySize(editor, fontSizes[index]);
+          },
+        });
+
+        editor.ui.registry.addButton('fontsizeincrease', {
+          text: 'A+',
+          tooltip: 'Aumentar tamaño de fuente',
+          onAction() {
+            const node = editor.selection.getNode();
+            const currentSize = parseInt(editor.dom.getStyle(node, 'font-size'), 10) || 16;
+            const closest = getClosestSize(currentSize);
+            const index = Math.min(fontSizes.indexOf(closest) + 1, fontSizes.length - 1);
+            applySize(editor, fontSizes[index]);
+          },
+        });
+      },
+    });
+  }
+}
+
+// Auto-generar slug desde título
+function initAutoSlug() {
+  const titleInput = document.querySelector('.slug-source');
+  const slugInput = document.querySelector('.slug-target');
+  
+  if (!titleInput || !slugInput) return;
+  
+  titleInput.addEventListener('input', (e) => {
+    if (slugInput.value === '' || slugInput.dataset.autoGenerated === 'true') {
+      const slug = generateSlug(e.target.value);
+      slugInput.value = slug;
+      slugInput.dataset.autoGenerated = 'true';
+    }
+  });
+  
+  slugInput.addEventListener('input', () => {
+    slugInput.dataset.autoGenerated = 'false';
+  });
+}
+
+// Generar slug desde texto
+function generateSlug(text) {
+  return text
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Remover acentos
+    .replace(/[^a-z0-9]+/g, '-') // Reemplazar no alfanuméricos con -
+    .replace(/(^-|-$)/g, ''); // Remover guiones al inicio/fin
+}
+
+// Inicializar drag & drop para galería
+function initGalleryDragDrop() {
+  const preview = document.querySelector('.gallery-preview');
+  if (!preview) return;
+  
+  let draggedItem = null;
+  
+  preview.addEventListener('dragstart', (e) => {
+    if (e.target.classList.contains('gallery-item')) {
+      draggedItem = e.target;
+      setTimeout(() => e.target.classList.add('dragging'), 0);
+    }
+  });
+  
+  preview.addEventListener('dragend', (e) => {
+    if (draggedItem) {
+      draggedItem.classList.remove('dragging');
+      draggedItem = null;
+    }
+  });
+  
+  preview.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    const afterElement = getDragAfterElement(preview, e.clientY);
+    if (draggedItem) {
+      if (afterElement == null) {
+        preview.appendChild(draggedItem);
+      } else {
+        preview.insertBefore(draggedItem, afterElement);
+      }
+    }
+  });
+}
+
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.gallery-item:not(.dragging)')];
+  
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    
+    if (offset < 0 && offset > closest.offset) {
+      return { offset: offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+// Manejar submit del formulario
+async function handleSubmit(form, config, btnSubmit) {
+    if(config.features?.includes('wysiwyg')) {
+      const editor = tinymce.get('contenido');
+      if (editor) {
+        const content = editor.getContent().trim();
+        if (content === '') {
+          showStatus('El campo Contenido no puede estar vacío.', 'error');
+          editor.focus();
+          return;
+        }
+      }
+    }
+  setLoading(true);
+  showStatus('Subiendo contenido...', 'success');
+  
+  try {
+    const formData = new FormData(form);
+    const uploadedFiles = {};
+    
+    // Subir archivos individuales
+    for (const field of config.fields) {
+      if (field.type === 'file' || field.type === 'multi-file') {
+        const input = form.querySelector(`input[name="${field.name}"]`);
+        if (input?.files?.length > 0) {
+          if (field.type === 'file') {
+            // Archivo único
+            const fileId = await uploadFile(input.files[0], field.name);
+            uploadedFiles[field.name] = fileId;
+          } else {
+            // Múltiples archivos (galería)
+            const galleryIds = [];
+            for (const file of input.files) {
+              const fileId = await uploadFile(file, field.name);
+              galleryIds.push(fileId);
+            }
+            uploadedFiles[field.name] = galleryIds;
+          }
+        }
+      }
+    }
+    
+    // Obtener contenido de TinyMCE si existe
+    if (config.features?.includes('wysiwyg')) {
+      const editor = window.tinymce?.get('contenido');
+      const editorText = editor?.getContent({ format: 'text' })?.trim();
+      if (!editorText) {
+        showStatus('El contenido es obligatorio.', 'error');
+        setLoading(false);
+        return;
+      }
+      if (editor) {
+        formData.set('contenido', editor.getContent());
+      }
+    }
+    
+    // Preparar datos para Directus
+    const itemData = {};
+    config.fields.forEach(field => {
+      if (field.type !== 'file' && field.type !== 'multi-file') {
+        itemData[field.name] = formData.get(field.name);
+      } else if (field.type === 'file') {
+        itemData[field.name] = uploadedFiles[field.name];
+      } else if (field.type === 'multi-file') {
+        const galleryIds = uploadedFiles[field.name];
+        if (galleryIds?.length) {
+          itemData[field.name] = galleryIds.map(id => ({ directus_files_id: id }));
+        }
+      }
+    });
+    
+    // Agregar fecha automática
+    itemData.fecha_subida = new Date().toISOString();
+    
+    // Crear item en Directus
+    const response = await fetch(`http://localhost:8055/items/${config.collection}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': document.cookie
+      },
+      body: JSON.stringify(itemData)
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.errors?.[0]?.message || 'Error al crear el contenido');
+    }
+    
+    showStatus('Contenido publicado correctamente', 'success');
+    
+    setTimeout(() => {
+      closeDynamicModal();
+      location.reload();
+    }, 1500);
+    
+  } catch (error) {
+    console.error('Error:', error);
+    showStatus(`Error: ${error.message}`, 'error');
+    setLoading(false);
+  }
+}
+
+// Subir archivo a Directus Files
+async function uploadFile(file, fieldName) {
+  const fileFormData = new FormData();
+  fileFormData.append('file', file);
+  fileFormData.append('title', file.name);
+  
+  console.log('Subiendo archivo:', file.name);
+  
+  const response = await fetch('http://localhost:8055/files', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 
+      'Cookie': document.cookie 
+    },
+    body: fileFormData
+  });
+  
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    console.error('Error en upload:', errorData);
+    
+    if (response.status === 403) {
+      throw new Error('Permisos insuficientes para subir archivos.');
+    }
+    throw new Error(`Error al subir ${file.name}`);
+  }
+  
+  const data = await response.json();
+  console.log('Archivo subido:', data.data?.id);
+  return data.data.id;
+}
+
+// Utilidades
+function setLoading(isLoading) {
+  const btnSubmit = document.getElementById('btn-submit');
+  const btnText = btnSubmit?.querySelector('.btn-text');
+  const btnLoading = btnSubmit?.querySelector('.btn-loading');
+  
+  if (btnSubmit) btnSubmit.disabled = isLoading;
+  if (btnText && btnLoading) {
+    btnText.style.display = isLoading ? 'none' : 'inline';
+    btnLoading.style.display = isLoading ? 'flex' : 'none';
+  }
+}
+
+function showStatus(message, type) {
+  const status = document.getElementById('upload-status');
+  if (status) {
+    status.textContent = message;
+    status.className = `upload-status show ${type}`;
+  }
+}
+
+function closeDynamicModal() {
+  const modal = document.querySelector('[data-dynamic-modal]');
+  if (modal) {
+    modal.classList.remove('open');
+    setTimeout(() => {
+      modal.remove();
+      document.body.style.overflow = '';
+      // Destruir TinyMCE si esta presente
+      if (window.tinymce) {
+        tinymce.remove();
+      }
+    }, 300);
+  }
+}
+
+// Hacer funciones globales
+window.openDynamicModal = openDynamicModal;
+window.closeDynamicModal = closeDynamicModal;
