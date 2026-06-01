@@ -1,4 +1,5 @@
 ---
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 type MenuItem = {
   label: string;
   href?: string;
@@ -148,7 +149,7 @@ let isAuthenticated = false;
 try {
   const session = Astro.cookies.get('directus_session_token');
   if (session?.value) {
-    const res = await fetch('http://localhost:8055/users/me?fields=id,email,first_name,role.name', {
+    const res = await fetch(`${DIRECTUS_URL}/users/me?fields=id,email,first_name,role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
         'Content-Type': 'application/json'

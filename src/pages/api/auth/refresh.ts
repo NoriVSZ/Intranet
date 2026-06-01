@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 export const POST: APIRoute = async ({ cookies }) => {
   try {
@@ -14,7 +15,7 @@ export const POST: APIRoute = async ({ cookies }) => {
       );
     }
 
-    const response = await fetch('http://localhost:8055/auth/refresh', {
+    const response = await fetch(`${DIRECTUS_URL}/auth/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

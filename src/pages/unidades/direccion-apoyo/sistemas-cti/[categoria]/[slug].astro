@@ -4,6 +4,7 @@ export const prerender = false;
 import IntranetLayout from '../../../../../layouts/IntranetLayout.astro';
 import { getAssetUrl } from '../../../../../lib/directus';
 import { readItems } from '@directus/sdk';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 //Obtener parámetros de la URL
 const { categoria, slug } = Astro.params;
@@ -21,7 +22,7 @@ let usuarioActual = {
 };
 
 try {
-  const userRes = await fetch('http://localhost:8055/users/me?fields=id,first_name,last_name,email', {
+  const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=id,first_name,last_name,email`, {
     headers: {
       'Cookie': `directus_session_token=${session.value}`,
       'Content-Type': 'application/json'
@@ -41,7 +42,7 @@ try {
 }
 
 try {
-  const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+  const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
     headers: {
       'Cookie': `directus_session_token=${session.value}`,
       'Content-Type': 'application/json'
@@ -74,7 +75,7 @@ let anotaciones: any[] = [];
 try {
   // Obtener el item con su categoría y estructura
   const itemRes = await fetch(
-    `http://localhost:8055/items/items_subdireccion?filter[slug][_eq]=${slug}&filter[categoria][slug][_eq]=${categoria}&fields=id,titulo,categoria.estructura,categoria.tiene_estructura`,
+    `${DIRECTUS_URL}/items/items_subdireccion?filter[slug][_eq]=${slug}&filter[categoria][slug][_eq]=${categoria}&fields=id,titulo,categoria.estructura,categoria.tiene_estructura`,
     {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -103,9 +104,8 @@ try {
 
   // Crear cliente autenticado para consultar documentos
   const { createDirectus, rest } = await import('@directus/sdk');
-  const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
   
-  const authClient = createDirectus(directusUrl, {
+  const authClient = createDirectus(DIRECTUS_URL, {
     globals: {
       fetch: (url: string, options: any = {}) => {
         return fetch(url, {
@@ -138,7 +138,7 @@ try {
   
   // Obtener anotaciones
   const notasRes = await fetch(
-    `http://localhost:8055/items/anotaciones_items?filter[item_relacionado][_eq]=${itemId}&sort=-fecha&fields=autor,mensaje,fecha`,
+    `${DIRECTUS_URL}/items/anotaciones_items?filter[item_relacionado][_eq]=${itemId}&sort=-fecha&fields=autor,mensaje,fecha`,
     {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -359,6 +359,7 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
         id="annotations-section" 
         data-item-id={itemId} 
         data-user={usuarioActual.nombre}
+        data-directus-url={DIRECTUS_URL}
       >
         <h3 class="section-title">Anotaciones</h3>
         
@@ -395,6 +396,11 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
   </section>
 </IntranetLayout>
 
+<!-- Inyectar URL de Directus para scripts de cliente -->
+<script define:vars={{ DIRECTUS_URL }}>
+  window.DIRECTUS_URL = DIRECTUS_URL;
+</script>
+
 <!-- Cargar script upload-modal.js -->
 <script src="/scripts/upload-modal.js" type="module"></script>
 <!-- Cargar script preview-modal.js -->
@@ -407,8 +413,11 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
   const section = document.getElementById('annotations-section');
   const itemId = section?.dataset.itemId;
   const userAutor = section?.dataset.user;
+  
+  // Usar variable global window.DIRECTUS_URL inyectada antes
+  const directusUrl = (window as any).DIRECTUS_URL || section?.dataset.directusUrl;
 
-  console.log('📦 Datos cargados:', { itemId, userAutor });
+  console.log('📦 Datos cargados:', { itemId, userAutor, directusUrl, windowDirectusUrl: (window as any).DIRECTUS_URL });
 
   const form = document.getElementById('annotation-form');
   
@@ -423,10 +432,16 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
       return;
     }
 
+    if (!directusUrl) {
+      console.error('❌ No se encontró DIRECTUS_URL');
+      alert('Error: URL de Directus no configurada');
+      return;
+    }
+
     try {
-      console.log('🚀 Enviando a Directus...', { itemId, userAutor, mensaje });
+      console.log('🚀 Enviando a Directus...', { itemId, userAutor, mensaje, directusUrl });
       
-      const response = await fetch('http://localhost:8055/items/anotaciones_items', {
+      const response = await fetch(`${directusUrl}/items/anotaciones_items`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -447,9 +462,16 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
         console.error('❌ Error:', responseData);
         alert('Error: ' + (responseData.errors?.[0]?.message || 'Desconocido'));
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error de conexión:', error);
-      alert('Error de conexión');
+      console.error('Detalles:', {
+        message: error?.message,
+        code: error?.code,
+        status: error?.status,
+        directusUrl,
+        itemId
+      });
+      alert('Error de conexión: ' + (error?.message || 'Desconocido'));
     }
   });
   function handleDocClick (e: Event, fileUrl: string, fileName: string, fileType: string) {

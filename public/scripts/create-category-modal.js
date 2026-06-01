@@ -167,7 +167,7 @@ function initCategoryModalLogic() {
         payload.estructura = estructura;
       }
 
-      const response = await fetch('http://localhost:8055/items/categorias_subdireccion', {
+      const response = await fetch(`${window.DIRECTUS_URL}/items/categorias_subdireccion`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

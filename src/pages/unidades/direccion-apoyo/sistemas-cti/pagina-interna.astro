@@ -4,12 +4,13 @@ export const prerender = false;
 import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
 import { directus } from '../../../../lib/directus';
 import { readItems } from '@directus/sdk';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 const session = Astro.cookies.get('directus_session_token');
 
 if (session?.value) {
     try {
-        const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+        const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
             headers: {
                 'Cookie': `directus_session_token=${session.value}`,
                 'Content-Type': 'application/json'
@@ -149,6 +150,12 @@ try {
 </IntranetLayout>
 
 <div id="categorias-data" data-json={categoriasJson} style="display: none;"></div>
+
+<!-- Inyectar URL de Directus para scripts de cliente -->
+<script define:vars={{ DIRECTUS_URL }}>
+  window.DIRECTUS_URL = DIRECTUS_URL;
+</script>
+
 <script is:inline src="/scripts/create-modal.js"></script>
 <script  is:inline src="/scripts/create-category-modal.js"></script>
 

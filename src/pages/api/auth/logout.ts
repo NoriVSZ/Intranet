@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 export const POST: APIRoute = async ({ cookies }) => {
   try {
@@ -6,7 +7,7 @@ export const POST: APIRoute = async ({ cookies }) => {
     
     // Logout en Directus
     if (sessionCookie) {
-      await fetch('http://localhost:8055/auth/logout', {
+      await fetch(`${DIRECTUS_URL}/auth/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

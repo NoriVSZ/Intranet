@@ -4,6 +4,7 @@ export const prerender = false
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../lib/directus';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 //=== VERIFICAR SESIÓN Y ROL DEL USUARIO ===
 let userRole = null;
@@ -14,7 +15,7 @@ try {
   
   if (session?.value) {
     // Consultar el rol del usuario actual
-    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
         'Content-Type': 'application/json'
@@ -197,6 +198,12 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
 </IntranetLayout>
 
 <script src="/scripts/preview-modal.js" type="module"></script>
+
+<!-- Inyectar URL de Directus para scripts de cliente -->
+<script define:vars={{ DIRECTUS_URL }}>
+  window.DIRECTUS_URL = DIRECTUS_URL;
+</script>
+
 <script src="/scripts/upload-dynamic-modal.js" type="module"></script>
 
 <!-- Lógica Específica de la Página -->

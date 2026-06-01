@@ -172,7 +172,7 @@ function initCreateModalLogic(fixedCategoryId = null) {
 
       console.log('📡 Enviando a Directus...', { titulo, categoria: categoriaId, slug: finalSlug });
 
-      const response = await fetch('http://localhost:8055/items/items_subdireccion', {
+      const response = await fetch(`${window.DIRECTUS_URL}/items/items_subdireccion`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

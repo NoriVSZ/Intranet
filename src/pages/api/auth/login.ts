@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
@@ -16,7 +17,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     // Login en Directus
-    const response = await fetch('http://localhost:8055/auth/login', {
+    const response = await fetch(`${DIRECTUS_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
@@ -61,7 +62,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     // Obtener información del usuario
-    const userResponse = await fetch('http://localhost:8055/users/me?fields=id,email,first_name,last_name,role.name', {
+    const userResponse = await fetch(`${DIRECTUS_URL}/users/me?fields=id,email,first_name,last_name,role.name`, {
       headers: {
         'Cookie': setCookieHeader || '',
       },

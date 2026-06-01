@@ -123,7 +123,7 @@ function initUploadModalLogic() {
 
       console.log('subiendo al folder:', '8c7b482b-59d7-4598-bfbe-faad335a45d5')
 
-      const fileResponse = await fetch('http://localhost:8055/files', {
+      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Cookie': document.cookie },
@@ -155,7 +155,7 @@ function initUploadModalLogic() {
         itemData.tipo_documento = tipoDoc;
       }
 
-      const itemResponse = await fetch(`http://localhost:8055/items/${collection}`, {
+      const itemResponse = await fetch(`${window.DIRECTUS_URL}/items/${collection}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'Cookie': document.cookie },

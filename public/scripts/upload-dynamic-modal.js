@@ -499,7 +499,7 @@ async function handleSubmit(form, config, btnSubmit) {
     itemData.fecha_subida = new Date().toISOString();
     
     // Crear item en Directus
-    const response = await fetch(`http://localhost:8055/items/${config.collection}`, {
+    const response = await fetch(`${window.DIRECTUS_URL}/items/${config.collection}`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -536,7 +536,7 @@ async function uploadFile(file, fieldName) {
   
   console.log('Subiendo archivo:', file.name);
   
-  const response = await fetch('http://localhost:8055/files', {
+  const response = await fetch(`${window.DIRECTUS_URL}/files`, {
     method: 'POST',
     credentials: 'include',
     headers: { 

@@ -1,12 +1,13 @@
 // src/lib/check-role.ts
 import type { AstroCookies } from 'astro';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 export async function getUserRole(cookies: AstroCookies): Promise<string | null> {
   const session = cookies.get('directus_session_token');
   if (!session?.value) return null;
   
   try {
-    const res = await fetch('http://localhost:8055/users/me?fields=role.name', {
+    const res = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
         'Content-Type': 'application/json'

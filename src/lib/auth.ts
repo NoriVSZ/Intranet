@@ -1,7 +1,6 @@
 import type { AstroCookies } from 'astro';
 import type { DirectusUser } from './directus';
-
-const DIRECTUS_URL = 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 const SESSION_DURATION = 7 * 60 * 60 * 1000; // 7 horas en milisegundos
 
 

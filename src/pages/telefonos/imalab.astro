@@ -4,6 +4,7 @@ export const prerender = false;
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 const COLECCIONES = [
   {key: 'tbl1', collection: 'imalab', title: 'IMALAB'},
@@ -27,7 +28,7 @@ try {
   const session = Astro.cookies.get('directus_session_token');
 
   if (session?.value) {
-    const userRes = await fetch('http://localhost:8055/users/me?fields=role.name', {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
         'Content-Type': 'application/json'

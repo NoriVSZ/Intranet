@@ -1,18 +1,18 @@
 import { createDirectus, rest, authentication } from '@directus/sdk';
 
-const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http:localhost:8055';
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
-export const directus = createDirectus(directusUrl).with(rest());
+export const directus = createDirectus(DIRECTUS_URL).with(rest());
 
 // assets (imagenes, archivos)
 export const getAssetUrl = (assetId: string) => {
-  return `${directusUrl}/assets/${assetId}`;
+  return `${DIRECTUS_URL}/assets/${assetId}`;
 }
 
 // rutas del panel del admin de Directus
 export const getAdminUrl = (path: string) => {
   const cleanPath = path.replace(/^\/+/, '');
-  return `${directusUrl}/admin/${cleanPath}`;
+  return `${DIRECTUS_URL}/admin/${cleanPath}`;
 }
 
 // tipos

@@ -1,4 +1,5 @@
 ---
+const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 const reason = Astro.url.searchParams.get('reason');
 
 // Mensajes según el tipo de error
