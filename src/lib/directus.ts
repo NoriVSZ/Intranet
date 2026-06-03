@@ -1,21 +1,32 @@
 import { createDirectus, rest, authentication } from '@directus/sdk';
 
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+// URL para llamadas DESDE EL SERVIDOR (SSR) → Directus
+// En Docker: 'http://directus:8055' (red interna)
+// En desarrollo local: fallback a localhost
+const DIRECTUS_INTERNAL_URL = import.meta.env.DIRECTUS_URL || 'http://localhost:8055';
 
-export const directus = createDirectus(DIRECTUS_URL).with(rest());
+// URL para llamadas DESDE EL NAVEGADOR (cliente) → Directus
+// Siempre apunta a donde el navegador puede alcanzar la API
+const DIRECTUS_PUBLIC_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
-// assets (imagenes, archivos)
+// Cliente para uso en servidor (SSR, API routes, load functions)
+export const directus = createDirectus(DIRECTUS_INTERNAL_URL).with(rest());
+
+// Cliente para uso en cliente (componentes interactivos, si lo necesitas)
+export const directusClient = createDirectus(DIRECTUS_PUBLIC_URL).with(rest());
+
+// assets (imagenes, archivos) - usa la URL pública para que el navegador las cargue
 export const getAssetUrl = (assetId: string) => {
-  return `${DIRECTUS_URL}/assets/${assetId}`;
+  return `${DIRECTUS_PUBLIC_URL}/assets/${assetId}`;
 }
 
-// rutas del panel del admin de Directus
+// rutas del panel del admin de Directus - también URL pública
 export const getAdminUrl = (path: string) => {
   const cleanPath = path.replace(/^\/+/, '');
-  return `${DIRECTUS_URL}/admin/${cleanPath}`;
+  return `${DIRECTUS_PUBLIC_URL}/admin/${cleanPath}`;
 }
 
-// tipos
+// ... el resto de tus interfaces (DirectusUser, LoginCredentials, etc.) se mantienen igual
 export interface DirectusUser {
   id: string;
   email: string;

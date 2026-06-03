@@ -8,7 +8,7 @@ export default defineConfig({
     enabled: true // astro-dev-toolbar, sirve para auditar la pagina, sea accesibilidad o rendimineto, solo corre al hacer npm dev run, no en prodccion
   },
   adapter: node({
-    mode: 'standalone'
+    mode: 'middleware'
   }),
   output: 'server',
   vite: {
