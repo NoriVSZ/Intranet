@@ -4,9 +4,9 @@ export const prerender = false;
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
-const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://localhost:8055';
+const DIRECTUS_BASE = import.meta.env.DIRECTUS_URL ?? 'http://intranet-directus:8055';
 
 //=== VERIFICAR SESIÓN Y ROL ===
 let userRole= null;

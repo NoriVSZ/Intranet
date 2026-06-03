@@ -4,7 +4,8 @@ export const prerender = false;
 import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
 import { directus } from '../../../../lib/directus';
 import { readItems } from '@directus/sdk';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 const session = Astro.cookies.get('directus_session_token');
 
@@ -44,7 +45,7 @@ try {
 
     if (session?.value) {
         const { createDirectus, rest } = await import('@directus/sdk');
-        const directusUrl = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+        const directusUrl = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
         const authClient = createDirectus(directusUrl, {
             globals: {
@@ -152,8 +153,8 @@ try {
 <div id="categorias-data" data-json={categoriasJson} style="display: none;"></div>
 
 <!-- Inyectar URL de Directus para scripts de cliente -->
-<script define:vars={{ DIRECTUS_URL }}>
-  window.DIRECTUS_URL = DIRECTUS_URL;
+<script define:vars={{ PUBLIC_DIRECTUS_URL }}>
+  window['DIRECTUS_URL'] = PUBLIC_DIRECTUS_URL;
 </script>
 
 <script is:inline src="/scripts/create-modal.js"></script>

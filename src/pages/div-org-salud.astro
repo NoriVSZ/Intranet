@@ -4,7 +4,8 @@ export const prerender = false
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../lib/directus';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 //=== VERIFICAR SESIÓN Y ROL DEL USUARIO ===
 let userRole = null;
@@ -200,8 +201,8 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
 <script src="/scripts/preview-modal.js" type="module"></script>
 
 <!-- Inyectar URL de Directus para scripts de cliente -->
-<script define:vars={{ DIRECTUS_URL }}>
-  window.DIRECTUS_URL = DIRECTUS_URL;
+<script define:vars={{ PUBLIC_DIRECTUS_URL }}>
+  window['DIRECTUS_URL'] = PUBLIC_DIRECTUS_URL;
 </script>
 
 <script src="/scripts/upload-dynamic-modal.js" type="module"></script>

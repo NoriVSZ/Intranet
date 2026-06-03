@@ -15,7 +15,7 @@ export default defineConfig({
     server: {
       proxy: {
         '/assets': {
-          target: 'http:localhost:8055',
+          target: 'http://intranet-directus:8055',
           changeOrigin: true
         }
       }

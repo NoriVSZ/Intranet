@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 export const POST: APIRoute = async ({ cookies }) => {
   try {

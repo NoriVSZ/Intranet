@@ -4,7 +4,7 @@ export const prerender = false;
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus } from '../../../lib/directus';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 const { slug } = Astro.params;
 

@@ -2,7 +2,7 @@
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08' // cambiar a id de la imagen nueva
 

@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+
+// Usar DIRECTUS_URL para llamadas del servidor (dentro de Docker)
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
@@ -16,19 +18,20 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       );
     }
 
-    // Login en Directus
+    // Login en Directus (llamada del servidor)
     const response = await fetch(`${DIRECTUS_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ 
         email, 
         password, 
-        mode: 'session' 
-      }),
-      credentials: 'include'
+        mode: 'json' // Cambiado de 'session' a 'json' para mejor manejo
+      })
     });
 
     if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Directus login error:', errorData);
       return new Response(
         JSON.stringify({ error: 'Credenciales invalidas, comunicarse con cti' }),
         { 
@@ -38,35 +41,24 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       );
     }
 
-    // Obtener cookies de respuesta de Directus
-    const setCookieHeader = response.headers.get('set-cookie');
+    const data = await response.json();
     
-    if (setCookieHeader) {
-      // establecer cookies en Astro
-      const cookies_to_set = setCookieHeader.split(',');
-      
-      for (const cookie of cookies_to_set) {
-        const [cookiePart] = cookie.trim().split(';');
-        const [name, value] = cookiePart.split('=');
-        
-        if (name && value) {
-          cookies.set(name.trim(), value.trim(), {
-            httpOnly: true,
-            secure: import.meta.env.PROD, // Solo HTTPS en producción
-            sameSite: 'lax',
-            path: '/',
-            maxAge: 7 * 60 * 60, // 7 horas
-          });
-        }
-      }
+    // Guardar el token en cookies
+    if (data.data?.access_token) {
+      cookies.set('directus_token', data.data.access_token, {
+        httpOnly: true,
+        secure: import.meta.env.PROD,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 7 * 60 * 60, // 7 horas
+      });
     }
 
-    // Obtener información del usuario
+    // Obtener información del usuario usando el token
     const userResponse = await fetch(`${DIRECTUS_URL}/users/me?fields=id,email,first_name,last_name,role.name`, {
       headers: {
-        'Cookie': setCookieHeader || '',
-      },
-      credentials: 'include'
+        'Authorization': `Bearer ${data.data.access_token}`,
+      }
     });
 
     let userData = null;

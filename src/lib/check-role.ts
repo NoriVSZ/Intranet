@@ -1,6 +1,6 @@
 // src/lib/check-role.ts
 import type { AstroCookies } from 'astro';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 export async function getUserRole(cookies: AstroCookies): Promise<string | null> {
   const session = cookies.get('directus_session_token');

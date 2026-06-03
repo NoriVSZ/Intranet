@@ -3,7 +3,7 @@ import { createDirectus, rest, authentication } from '@directus/sdk';
 // URL para llamadas DESDE EL SERVIDOR (SSR) → Directus
 // En Docker: 'http://directus:8055' (red interna)
 // En desarrollo local: fallback a localhost
-const DIRECTUS_INTERNAL_URL = import.meta.env.DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_INTERNAL_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 // URL para llamadas DESDE EL NAVEGADOR (cliente) → Directus
 // Siempre apunta a donde el navegador puede alcanzar la API

@@ -4,7 +4,8 @@ export const prerender = false;
 import IntranetLayout from '../../../../../layouts/IntranetLayout.astro';
 import { getAssetUrl } from '../../../../../lib/directus';
 import { readItems } from '@directus/sdk';
-const DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 //Obtener parámetros de la URL
 const { categoria, slug } = Astro.params;
@@ -397,8 +398,8 @@ const getFileType = (archivo: any): 'pdf' | 'image' | 'office' | 'other' => {
 </IntranetLayout>
 
 <!-- Inyectar URL de Directus para scripts de cliente -->
-<script define:vars={{ DIRECTUS_URL }}>
-  window.DIRECTUS_URL = DIRECTUS_URL;
+<script define:vars={{ PUBLIC_DIRECTUS_URL }}>
+  window['DIRECTUS_URL'] = PUBLIC_DIRECTUS_URL;
 </script>
 
 <!-- Cargar script upload-modal.js -->

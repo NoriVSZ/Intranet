@@ -18,7 +18,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ENABLED: true
-      CORS_ORIGIN: http://localhost:4321,http://localhost:3000 # Puerto de Astro
+      CORS_ORIGIN: http://localhost:4321,http://localhost:3001 # Puerto de Astro
       CORS_CREDENTIALS: true
     volumes:
       - directus_uploads:/directus/uploads
@@ -52,11 +52,11 @@ services:
       dockerfile: Dockerfile
       args:
         PUBLIC_DIRECTUS_URL: ${PUBLIC_DIRECTUS_URL:-http://localhost:8055}
-        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3001}
     container_name: intranet-app
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3001:3000"
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0
