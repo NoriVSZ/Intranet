@@ -1,4 +1,6 @@
-document.addEventListener('DOMContentLoaded', () => {
+// public/scripts/menu-toggle.js
+
+function initMenuToggle() {
   const navToggle = document.querySelector('.nav-toggle');
   const mainNavigation = document.getElementById('main-navigation');
 
@@ -21,4 +23,11 @@ document.addEventListener('DOMContentLoaded', () => {
       menuItem.classList.toggle('open');
     });
   });
-});
+}
+
+// Ejecutar cuando el DOM esté listo
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initMenuToggle);
+} else {
+  initMenuToggle();
+}

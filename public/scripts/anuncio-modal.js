@@ -3,51 +3,57 @@
  * Controla modales de anuncios: único, carousel o aleatorio
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+// Esperar a que el DOM esté completamente cargado
+function initAnuncioModal() {
   const modal = document.getElementById('anuncio-modal');
   const closeBtn = document.querySelector('.anuncio-close-btn');
   
-  if (!modal) return;
+  if (!modal) {
+    console.log('No se encontró el modal de anuncios');
+    return;
+  }
 
+  console.log('Modal encontrado, inicializando...');
+  
   const modo = modal.dataset.modo;
   const count = parseInt(modal.dataset.anuncioCount) || 1;
   const anuncioId = modal.querySelector('[data-anuncio-id]')?.dataset.anuncioId;
 
-  // 🔧 CORRECCIÓN 4: NO verificar localStorage - siempre mostrar al entrar
-  // Comentamos esta lógica para que siempre se muestre
-  /*
-  const anuncioCerrado = localStorage.getItem(`anuncio_cerrado_${anuncioId}`);
-  if (anuncioCerrado === 'true') {
-    modal.hidden = true;
-    return;
-  }
-  */
-
-  // 🔹 Función para cerrar modal
+  // Función para cerrar modal
   function closeModal() {
+    console.log('Cerrando modal...');
     modal.hidden = true;
-    // 🔧 CORRECCIÓN 4: NO guardar en localStorage - permitir que vuelva a aparecer
-    /*
-    if (anuncioId) {
-      localStorage.setItem(`anuncio_cerrado_${anuncioId}`, 'true');
-    }
-    */
   }
 
   // Event listeners para cerrar
   if (closeBtn) {
-    closeBtn.addEventListener('click', closeModal);
+    console.log('Botón cerrar encontrado');
+    closeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeModal();
+    });
+  } else {
+    console.error('No se encontró el botón de cerrar');
   }
   
+  // Click fuera del modal
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal) {
+      console.log('Click fuera detectado');
+      closeModal();
+    }
   });
   
+  // Tecla Escape
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if (e.key === 'Escape' && !modal.hidden) {
+      console.log('Escape presionado');
+      closeModal();
+    }
   });
 
-  // 🔹 Lógica de carrusel (solo si hay múltiples anuncios Y modo = carousel)
+  // Lógica de carrusel (solo si hay múltiples anuncios Y modo = carousel)
   if (count > 1 && modo === 'carousel') {
     initCarousel();
   }
@@ -88,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function startAutoPlay() {
       if (autoPlayInterval) clearInterval(autoPlayInterval);
-      autoPlayInterval = setInterval(nextSlide, 8000); // 8 segundos
+      autoPlayInterval = setInterval(nextSlide, 8000);
     }
 
     function resetAutoPlay() {
@@ -98,7 +104,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Event listeners para controles
     if (prevBtn) {
       prevBtn.addEventListener('click', () => {
         prevSlide();
@@ -120,14 +125,19 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    // Iniciar auto-play
     startAutoPlay();
 
-    // Pausar al interactuar con el modal
     modal.addEventListener('mouseenter', () => {
       if (autoPlayInterval) clearInterval(autoPlayInterval);
     });
     
     modal.addEventListener('mouseleave', startAutoPlay);
   }
-});
+}
+
+// Ejecutar cuando el DOM esté listo
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAnuncioModal);
+} else {
+  initAnuncioModal();
+}

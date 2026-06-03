@@ -21,8 +21,8 @@ window.openLoginModal = function() {
   }
 };
 
-// Lógica principal cuando el DOM carga
-document.addEventListener('DOMContentLoaded', function() {
+// Función principal
+function initLoginModal() {
   var modal = document.getElementById('login-modal');
   var form = document.getElementById('login-form');
   var errorDiv = document.getElementById('login-error');
@@ -78,7 +78,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       } else {
         window.closeLoginModal();
-        // Recargar para actualizar el Header con el nombre del usuario
         setTimeout(function() { window.location.reload(); }, 500);
       }
     })
@@ -97,4 +96,11 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   });
-});
+}
+
+// Ejecutar cuando el DOM esté listo
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initLoginModal);
+} else {
+  initLoginModal();
+}
