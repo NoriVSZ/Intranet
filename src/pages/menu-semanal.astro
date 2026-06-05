@@ -5,6 +5,8 @@ import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://intranet-directus:8055';
+
 let userRole = null;
 let canCreate = false;
 
@@ -76,7 +78,7 @@ const getDiaHeader = (d: string, fechaStr?: string) => {
         <h1 class="entry-title">MENÚ SEMANAL</h1>
         {canCreate && (
           <a 
-            href="http://localhost:8055/admin/content/menu_detalle" 
+            href={`${DIRECTUS_BASE}/admin/content/menu_detalle`} 
             target="_blank" 
             class="btn btn-primary btn-create"
           >
