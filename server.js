@@ -107,6 +107,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, host, () => {
-  console.log(`Intranet FACH corriendo en http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
-});
+server.listen(port, host);
