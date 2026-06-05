@@ -92,13 +92,13 @@ function formatDate(fechaString: string): string {
         <h1 class="entry-title">ORDEN DEL DÍA</h1>
         
         {canCreate && (
-          <a 
-            href={`${DIRECTUS_BASE}/admin/content/orden_del_dia`} 
-            target="_blank" 
+          <button
+            type="button"
+            onclick="openOrdenDiaModal()"
             class="btn btn-primary btn-create"
           >
-            Subir Orden del Día
-          </a>
+            Subir orden del día
+          </button>
         )}
       </div>
     </header>
@@ -186,3 +186,10 @@ function formatDate(fechaString: string): string {
     </div>
   </div>
 </IntranetLayout>
+
+<script is:inline>
+  window.DIRECTUS_URL = `${DIRECTUS_URL}`;
+</script>
+{canCreate && (
+  <script is:inline src="/scripts/orden-dia-modal.js" type="module"></script>
+)}
