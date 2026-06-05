@@ -4,7 +4,7 @@ services:
     container_name: intranet-directus
     restart: unless-stopped
     ports:
-      - "8055:8055"
+      - "8055:8055" # el port de la derecha es el interno del contenedor, el de la izquierda es el que expones al host
     environment:
       PUBLIC_URL: "http://intranet2.hospital.fach.cl:8055" #tambien cambie esta url
       KEY: ${DIRECTUS_KEY}
@@ -18,7 +18,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ENABLED: true
-      CORS_ORIGIN: "http://intranet2.hospital.fach.cl:3001,http://intranet2.hospital.fach.cl:3001" # Cambie las urls
+      CORS_ORIGIN: "http://intranet2.hospital.fach.cl:3001,http://localhost:4321,http://localhost:3001" # Cambie las urls
       CORS_CREDENTIALS: true
       # agregado nuevo
       COOKIE_SAME_SITE: lax
@@ -59,7 +59,7 @@ services:
     container_name: intranet-app
     restart: unless-stopped
     ports:
-      - "3001:3000"
+      - "3001:3000" # el port de la derecha es el interno del contenedor, el de la izquierda es el que expones al host
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0
