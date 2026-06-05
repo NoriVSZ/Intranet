@@ -2,6 +2,7 @@
  * orden-dia-modal.js
  * Modal para subir Orden del Día a Directus
  */
+const DIRECTUS_URL = window.DIRECTUS_URL || 'http://intranet-directus:8055';
 
 function openOrdenDiaModal() {
   // Verificar si ya existe
@@ -157,7 +158,7 @@ function initOrdenDiaModalLogic() {
       fileFormData.append('description', `Orden del Día - ${fechaSubida}`);
       fileFormData.append('folder', 'a7d0f78b-d97d-42e5-bdec-3a93334b2467');
 
-      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+      const fileResponse = await fetch(`${DIRECTUS_URL}/files`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Cookie': document.cookie },
@@ -184,7 +185,7 @@ function initOrdenDiaModalLogic() {
         fecha_subida: new Date(fechaSubida).toISOString()
       };
 
-      const itemResponse = await fetch(`${window.DIRECTUS_URL}/items/orden_del_dia`, {
+      const itemResponse = await fetch(`${DIRECTUS_URL}/items/orden_del_dia`, {
         method: 'POST',
         credentials: 'include',
         headers: { 

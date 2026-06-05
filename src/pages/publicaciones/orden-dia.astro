@@ -187,9 +187,10 @@ function formatDate(fechaString: string): string {
   </div>
 </IntranetLayout>
 
-<script is:inline>
-  window.DIRECTUS_URL = `${DIRECTUS_URL}`;
-</script>
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${DIRECTUS_BASE}";
+`}></script>
+
 {canCreate && (
   <script is:inline src="/scripts/orden-dia-modal.js" type="module"></script>
 )}
