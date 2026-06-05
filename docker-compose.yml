@@ -6,7 +6,7 @@ services:
     ports:
       - "8055:8055"
     environment:
-      PUBLIC_URL: "http://localhost:8055"
+      PUBLIC_URL: "http://intranet2.hospital.fach.cl:8055" #tambien cambie esta url
       KEY: ${DIRECTUS_KEY}
       SECRET: ${DIRECTUS_SECRET}
       ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL}
@@ -18,8 +18,11 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ENABLED: true
-      CORS_ORIGIN: http://localhost:4321,http://localhost:3001 # Puerto de Astro
+      CORS_ORIGIN: "http://intranet2.hospital.fach.cl:3001,http://intranet2.hospital.fach.cl:3001" # Cambie las urls
       CORS_CREDENTIALS: true
+      # agregado nuevo
+      COOKIE_SAME_SITE: lax
+      COOKIE_SECURE: false # Cambia a true al usar https
     volumes:
       - directus_uploads:/directus/uploads
     depends_on:

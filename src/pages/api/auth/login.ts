@@ -45,9 +45,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     
     // Guardar el token en cookies
     if (data.data?.access_token) {
-      cookies.set('directus_token', data.data.access_token, {
+      cookies.set('directus_session_token', data.data.access_token, {
         httpOnly: true,
-        secure: import.meta.env.PROD,
+        secure: false, // Cambia a true al usar HTTPS
         sameSite: 'lax',
         path: '/',
         maxAge: 7 * 60 * 60, // 7 horas
