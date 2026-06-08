@@ -1,0 +1,314 @@
+/**
+ * procedimiento-edit-modal.js
+ * Modal para modificar documentos existentes en las colecciones de procedimientos
+ */
+
+async function openProcedimientoEditModal(itemId, collection) {
+  // Verificar si ya existe
+  if (document.querySelector('[data-edit-modal]')) {
+    document.querySelector('[data-edit-modal]').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    return;
+  }
+
+  // Mostrar loading
+  const loadingHTML = `
+    <div class="upload-modal open" data-edit-modal>
+      <div class="modal-overlay" onclick="closeEditModal()"></div>
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeEditModal()" aria-label="Cerrar">✕</button>
+        <div class="modal-header">
+          <h2>Cargando documento...</h2>
+        </div>
+        <div style="text-align: center; padding: 2rem;">
+          <div class="spinner" style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #2196F3; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', loadingHTML);
+  document.body.style.overflow = 'hidden';
+
+  try {
+    // Obtener datos actuales del item
+    const response = await fetch(`${window.DIRECTUS_URL}/items/${collection}/${itemId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Cookie': document.cookie }
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al cargar los datos del documento');
+    }
+
+    const data = await response.json();
+    const item = data.data;
+
+    // Formatear fecha para el input date
+    const fechaFormateada = item.fecha_subida ? new Date(item.fecha_subida).toISOString().split('T')[0] : '';
+
+    // Obtener nombre del archivo actual
+    let nombreArchivoActual = 'Sin archivo';
+    if (item.archivo) {
+      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files/${item.archivo}`, {
+        credentials: 'include',
+        headers: { 'Cookie': document.cookie }
+      });
+      if (fileResponse.ok) {
+        const fileData = await fileResponse.json();
+        nombreArchivoActual = fileData.data?.title || 'Archivo actual';
+      }
+    }
+
+    // Reemplazar modal de loading con el formulario
+    const modal = document.querySelector('[data-edit-modal]');
+    if (modal) {
+      modal.remove();
+    }
+
+    const modalHTML = `
+      <div class="upload-modal open" data-edit-modal data-item-id="${itemId}" data-collection="${collection}">
+        <div class="modal-overlay" onclick="closeEditModal()"></div>
+        <div class="modal-content">
+          <button class="modal-close" onclick="closeEditModal()" aria-label="Cerrar">✕</button>
+          
+          <div class="modal-header">
+            <h2>Modificar Documento</h2>
+            <p>Edita los campos que deseas actualizar</p>
+          </div>
+
+          <form id="edit-form" class="upload-form">
+            <div class="form-group">
+              <label for="edit-titulo">Título del Documento *</label>
+              <input 
+                type="text" 
+                id="edit-titulo" 
+                name="titulo_documento" 
+                required 
+                value="${item.titulo_documento || ''}"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="edit-descripcion">Descripción / Tema *</label>
+              <textarea 
+                id="edit-descripcion" 
+                name="descripcion" 
+                rows="3"
+                required
+              >${item.descripcion || ''}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="edit-fecha">Fecha *</label>
+              <input 
+                type="date" 
+                id="edit-fecha" 
+                name="fecha_subida" 
+                required 
+                value="${fechaFormateada}"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Archivo Actual</label>
+              <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+                ${nombreArchivoActual}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="edit-archivo">Nuevo Archivo (opcional)</label>
+              <div class="file-input-wrapper">
+                <input 
+                  type="file" 
+                  id="edit-archivo" 
+                  name="archivo" 
+                  accept=".pdf,.doc,.docx"
+                />
+                <div class="file-info" id="edit-file-info"></div>
+              </div>
+              <small class="help-text">Deja vacío para mantener el archivo actual</small>
+            </div>
+
+            <div class="upload-status" id="edit-status"></div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancelar</button>
+              <button type="submit" class="btn-upload" id="edit-btn-submit">
+                <span class="btn-text">Guardar Cambios</span>
+                <span class="btn-loading" style="display: none;">
+                  <span class="spinner"></span> Guardando...
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    
+    initEditModalLogic(itemId, collection);
+
+  } catch (error) {
+    console.error('Error al cargar documento:', error);
+    alert(`Error: ${error.message}`);
+    closeEditModal();
+  }
+}
+
+function closeEditModal() {
+  const modal = document.querySelector('[data-edit-modal]');
+  if (modal) {
+    modal.classList.remove('open');
+    setTimeout(() => {
+      modal.remove();
+      document.body.style.overflow = '';
+    }, 300);
+  }
+}
+
+function initEditModalLogic(itemId, collection) {
+  const form = document.getElementById('edit-form');
+  const fileInput = document.getElementById('edit-archivo');
+  const fileInfo = document.getElementById('edit-file-info');
+  const status = document.getElementById('edit-status');
+  const btnSubmit = document.getElementById('edit-btn-submit');
+  const btnText = btnSubmit?.querySelector('.btn-text');
+  const btnLoading = btnSubmit?.querySelector('.btn-loading');
+
+  if (!form) return;
+
+  // Mostrar nombre del archivo seleccionado
+  if (fileInput) {
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file && fileInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        fileInfo.textContent = `${file.name} (${size} MB)`;
+      }
+    });
+  }
+
+  // Manejar submit
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(form);
+    const tituloDocumento = formData.get('titulo_documento');
+    const descripcion = formData.get('descripcion');
+    const fechaSubida = formData.get('fecha_subida');
+    const nuevoArchivo = fileInput?.files?.[0];
+    
+    // Validaciones
+    if (!tituloDocumento || !descripcion || !fechaSubida) {
+      showStatus('Por favor completa todos los campos obligatorios', 'error');
+      return;
+    }
+
+    // Validar tamaño del archivo si se sube uno nuevo
+    if (nuevoArchivo && nuevoArchivo.size > 10 * 1024 * 1024) {
+      showStatus('El archivo no debe superar los 10MB', 'error');
+      return;
+    }
+
+    setLoading(true);
+    showStatus('Guardando cambios...', 'success');
+
+    try {
+      let archivoId = null;
+
+      // Si se subió un nuevo archivo, subirlo primero
+      if (nuevoArchivo) {
+        const fileFormData = new FormData();
+        fileFormData.append('file', nuevoArchivo);
+        fileFormData.append('title', tituloDocumento);
+        fileFormData.append('description', descripcion);
+
+        const fileResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Cookie': document.cookie },
+          body: fileFormData
+        });
+
+        if (!fileResponse.ok) {
+          throw new Error('Error al subir el nuevo archivo');
+        }
+
+        const fileData = await fileResponse.json();
+        archivoId = fileData.data?.id;
+      }
+
+      // Preparar datos para actualizar
+      const updateData = {
+        titulo_documento: tituloDocumento,
+        descripcion: descripcion,
+        fecha_subida: new Date(fechaSubida).toISOString()
+      };
+
+      // Solo actualizar el archivo si se subió uno nuevo
+      if (archivoId) {
+        updateData.archivo = archivoId;
+      }
+
+      // Actualizar item en Directus
+      const updateResponse = await fetch(`${window.DIRECTUS_URL}/items/${collection}/${itemId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Cookie': document.cookie 
+        },
+        body: JSON.stringify(updateData)
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json().catch(() => ({}));
+        console.error('Error al actualizar:', errorData);
+        throw new Error('Error al actualizar el documento');
+      }
+
+      showStatus('Documento actualizado correctamente', 'success');
+      
+      setTimeout(() => {
+        closeEditModal();
+        location.reload();
+      }, 1000);
+
+    } catch (error) {
+      console.error('Error detallado:', error);
+      showStatus(`Error: ${error.message}`, 'error');
+      setLoading(false);
+    }
+  });
+
+  function showStatus(message, type) {
+    if (status) {
+      status.textContent = message;
+      status.className = `upload-status show ${type}`;
+    }
+  }
+
+  function setLoading(isLoading) {
+    if (btnSubmit) btnSubmit.disabled = isLoading;
+    if (btnText && btnLoading) {
+      btnText.style.display = isLoading ? 'none' : 'inline';
+      btnLoading.style.display = isLoading ? 'flex' : 'none';
+    }
+  }
+
+  // Cerrar con Escape
+  document.addEventListener('keydown', function handleEscape(e) {
+    if (e.key === 'Escape') {
+      closeEditModal();
+      document.removeEventListener('keydown', handleEscape);
+    }
+  }, { once: true });
+}
+
+// Hacer funciones globales
+window.openProcedimientoEditModal = openProcedimientoEditModal;
+window.closeEditModal = closeEditModal;
