@@ -1345,3 +1345,15 @@ a {
     width: 100%;
   }
 }
+
+/* Action Buttons en tablas */
+.proc-table tbody tr td:last-child {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.proc-table .action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
