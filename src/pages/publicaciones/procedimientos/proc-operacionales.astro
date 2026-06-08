@@ -2,9 +2,11 @@
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
-const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+import ActionButtons from '../../../components/ActionButtons.astro';
 
-const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08' // cambiar a id de la imagen nueva
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
 
 let userRole = null;
 let canCreate = false;
@@ -14,7 +16,6 @@ try {
   const session = Astro.cookies.get('directus_session_token');
   
   if (session?.value) {
-    // Consultar el rol del usuario actual
     const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -25,22 +26,19 @@ try {
     if (userRes.ok) {
       const userData = await userRes.json();
       userRole = userData.data?.role?.name;
-      
-      //Definir qué roles pueden ver el botón
       const allowedRoles = ['CTI admin', 'editor'];
       canCreate = allowedRoles.includes(userRole);
     }
   }
 } catch (error) {
   console.error('Error verificando rol:', error);
-  // Si hay error, canCreate permanece false (fail-safe)
 }
 
 try {
   documentos = await directus.request(
     readItems('procedimientos_operacionales', {
       sort: ['-fecha_subida'],
-      fields: ['id', 'titulo_archivo', 'descripcion', 'archivo', 'fecha_subida']
+      fields: ['id', 'titulo_documento', 'descripcion', 'archivo', 'fecha_subida']
     })
   );
 } catch (error) {
@@ -65,8 +63,8 @@ const formatDate = (fecha: string | null): string => {
 
         {canCreate && (
           <a 
-            href="http://localhost:8055/admin/content/procedimientos_operacionales" 
-            target="_blank" 
+            type="button"
+            onclick="openProcedimientoModal('procedimientos_operacionales', 'Procedimientos Operacionales')"
             class="btn btn-primary btn-create"
           >
             Subir documento
@@ -79,7 +77,6 @@ const formatDate = (fecha: string | null): string => {
   <div class="proc-content">
     <div class="container">
       
-      <!--Imagen se obtiene de IMG_REF de arriba-->
       <div class="proc-image-wrapper"> 
         <img 
           src={getAssetUrl(IMG_REF)}
@@ -87,7 +84,6 @@ const formatDate = (fecha: string | null): string => {
         />
       </div>
 
-      <!--Tabla de Documentos -->
       {documentos.length > 0 ? (
         <table class="proc-table">
           <thead>
@@ -95,6 +91,7 @@ const formatDate = (fecha: string | null): string => {
               <th>DOCUMENTO</th>
               <th>TEMA</th>
               <th>FECHA</th>
+              {canCreate && <th>ACCIONES</th>}
             </tr>
           </thead>
           <tbody>
@@ -108,14 +105,23 @@ const formatDate = (fecha: string | null): string => {
                   <td>
                     {fileUrl !== '#' ? (
                       <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                        {doc.titulo_archivo}
+                        {doc.titulo_documento}
                       </a>
                     ) : (
-                      <span class="no-link">{doc.titulo_archivo} (Archivo no disponible)</span>
+                      <span class="no-link">{doc.titulo_documento} (Archivo no disponible)</span>
                     )}
                   </td>
                   <td>{doc.descripcion}</td>
                   <td>{formatDate(doc.fecha_subida)}</td>
+                  {canCreate && (
+                    <td>
+                      <ActionButtons 
+                        itemId={doc.id} 
+                        collection="procedimientos_operacionales" 
+                        canEdit={canCreate} 
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -129,3 +135,15 @@ const formatDate = (fecha: string | null): string => {
     </div>
   </div>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${DIRECTUS_BASE}";
+`}></script>
+
+<script is:inline src="/scripts/action-buttons.v2.js"></script>
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/procedimiento-upload-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}

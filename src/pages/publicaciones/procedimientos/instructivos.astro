@@ -2,17 +2,43 @@
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
+import ActionButtons from '../../../components/ActionButtons.astro';
 
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
 
-// Variables para los datos
+let userRole = null;
+let canCreate = false;
 let documentos: any[] = [];
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor']; // Roles permitidos para ver el botón
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
 
 try {
   documentos = await directus.request(
     readItems('proc_instructivos', {
       sort: ['-fecha_subida'],
-      fields: ['id', 'titulo_documento', 'descripcion', 'archivo', 'fecha_subida'] // crear tabla y sus campos
+      fields: ['id', 'titulo_documento', 'descripcion', 'archivo', 'fecha_subida']
     })
   );
 } catch (error) {
@@ -32,8 +58,17 @@ const formatDate = (fecha: string | null): string => {
 <IntranetLayout title="Instructivos">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
+      <div class="container header-flex">
         <h1 class="entry-title">INSTRUCTIVOS</h1>
+        {canCreate && (
+          <a 
+            type="button"
+            onclick="openProcedimientoModal('proc_instructivos', 'Instructivos')"
+            class="btn btn-primary btn-create"
+          >
+            Subir documento
+          </a>
+        )}
       </div>
     </header>
   </Fragment>
@@ -41,7 +76,6 @@ const formatDate = (fecha: string | null): string => {
   <div class="proc-content">
     <div class="container">
       
-      <!--Imagen cambiarla despues con la imagen que se agregue a la biblioteca-->
       <div class="proc-image-wrapper"> 
         <img 
           src={getAssetUrl(IMG_REF)}
@@ -49,7 +83,6 @@ const formatDate = (fecha: string | null): string => {
         />
       </div>
 
-      <!--Tabla de Documentos -->
       {documentos.length > 0 ? (
         <table class="proc-table">
           <thead>
@@ -57,6 +90,7 @@ const formatDate = (fecha: string | null): string => {
               <th>DOCUMENTO</th>
               <th>TEMA</th>
               <th>FECHA</th>
+              {canCreate && <th>ACCIONES</th>}
             </tr>
           </thead>
           <tbody>
@@ -78,6 +112,15 @@ const formatDate = (fecha: string | null): string => {
                   </td>
                   <td>{doc.descripcion}</td>
                   <td>{formatDate(doc.fecha_subida)}</td>
+                  {canCreate && (
+                    <td>
+                      <ActionButtons 
+                        itemId={doc.id} 
+                        collection="proc_instructivos" 
+                        canEdit={canCreate} 
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -91,3 +134,14 @@ const formatDate = (fecha: string | null): string => {
     </div>
   </div>
 </IntranetLayout>
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${DIRECTUS_BASE}";
+`}></script>
+
+<script is:inline src="/scripts/action-buttons.v2.js"></script>
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/procedimiento-upload-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}

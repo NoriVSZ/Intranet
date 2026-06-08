@@ -2,19 +2,20 @@
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
-const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+import ActionButtons from '../../../components/ActionButtons.astro';
 
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 const IMG_REF = 'f736dba1-1451-4cb8-958f-359e2e427c08'
 
 let userRole = null;
-let canCreate = false; // ¿Puede ver el botón "Crear noticia"?
-let documentos: any[] = []; // Variables para los datos
+let canCreate = false;
+let documentos: any[] = [];
 
 try {
   const session = Astro.cookies.get('directus_session_token');
   
   if (session?.value) {
-    // Consultar el rol del usuario actual
     const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
         'Cookie': `directus_session_token=${session.value}`,
@@ -25,15 +26,12 @@ try {
     if (userRes.ok) {
       const userData = await userRes.json();
       userRole = userData.data?.role?.name;
-      
-      //Definir qué roles pueden ver el botón
       const allowedRoles = ['CTI admin', 'editor'];
       canCreate = allowedRoles.includes(userRole);
     }
   }
 } catch (error) {
   console.error('Error verificando rol:', error);
-  // Si hay error, canCreate permanece false (fail-safe)
 }
 
 try {
@@ -65,8 +63,8 @@ const formatDate = (fecha: string | null): string => {
 
         {canCreate && (
           <a 
-            href="http://localhost:8055/admin/content/proc_seguridad_militar" 
-            target="_blank" 
+            type="button"
+            onclick="openProcedimientoModal('proc_seguridad_militar', 'Procedimientos Seguridad Militar')"
             class="btn btn-primary btn-create"
           >
             Subir documento
@@ -79,7 +77,6 @@ const formatDate = (fecha: string | null): string => {
   <div class="proc-content">
     <div class="container">
       
-      <!--Imagen cambiarla despues con la imagen que se agregue a la biblioteca-->
       <div class="proc-image-wrapper"> 
         <img 
           src={getAssetUrl(IMG_REF)}
@@ -87,7 +84,6 @@ const formatDate = (fecha: string | null): string => {
         />
       </div>
 
-      <!--Tabla de Documentos -->
       {documentos.length > 0 ? (
         <table class="proc-table">
           <thead>
@@ -95,6 +91,7 @@ const formatDate = (fecha: string | null): string => {
               <th>DOCUMENTO</th>
               <th>TEMA</th>
               <th>FECHA</th>
+              {canCreate && <th>ACCIONES</th>}
             </tr>
           </thead>
           <tbody>
@@ -116,6 +113,15 @@ const formatDate = (fecha: string | null): string => {
                   </td>
                   <td>{doc.descripcion}</td>
                   <td>{formatDate(doc.fecha_subida)}</td>
+                  {canCreate && (
+                    <td>
+                      <ActionButtons 
+                        itemId={doc.id} 
+                        collection="proc_seguridad_militar" 
+                        canEdit={canCreate} 
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -130,3 +136,14 @@ const formatDate = (fecha: string | null): string => {
   </div>
 </IntranetLayout>
 
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${DIRECTUS_BASE}";
+`}></script>
+
+<script is:inline src="/scripts/action-buttons.v2.js"></script>
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/procedimiento-upload-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}
