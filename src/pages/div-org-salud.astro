@@ -168,7 +168,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                     <div class="section-header">
                     <h2>Noticias Recientes</h2>
                     {canCreate && (
-                    <button class="btn-upload" onclick="window.open('http://localhost:8055/admin/content/noticias_div_org_salud', '_blank')">
+                    <button class="btn-upload" onclick={`window.open('${PUBLIC_DIRECTUS_URL}/admin/content/noticias_div_org_salud', '_blank')`}>
                         Subir Noticia
                     </button>
                     )}
