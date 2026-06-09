@@ -1,0 +1,378 @@
+---
+export const prerender = false
+
+import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../lib/directus';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+
+//=== VERIFICAR SESIÓN Y ROL DEL USUARIO ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS DE LAS 5 COLECCIONES ===
+let boletinSisaf: any[] = [];
+let documentos: any[] = [];
+let informativo: any[] = [];
+let informacionComando: any[] = [];
+let deptoComunicacional: any[] = [];
+
+try {
+  const [
+    reqBoletinSisaf,
+    reqDocumentos,
+    reqInformativo,
+    reqInformacionComando,
+    reqDeptoComunicacional
+  ] = await Promise.all([
+    directus.request(
+      readItems('boletin_sisaf_comando_personal', {
+        fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+        sort: ['-fecha_subida'],
+        limit: 50
+      })
+    ),
+    directus.request(
+      readItems('documentos_informativos', {
+        fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+        sort: ['-fecha_subida'],
+        limit: 50
+      })
+    ),
+    directus.request(
+      readItems('informativo_institucional', {
+        fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+        sort: ['-fecha_subida'],
+        limit: 50
+      })
+    ),
+    directus.request(
+      readItems('informacion_comando_personal', {
+        fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+        sort: ['-fecha_subida'],
+        limit: 50
+      })
+    ),
+    directus.request(
+      readItems('departamento_comunicacional', {
+        fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
+        sort: ['-fecha_subida'],
+        limit: 50
+      })
+    )
+  ]);
+
+  boletinSisaf = reqBoletinSisaf || [];
+  documentos = reqDocumentos || [];
+  informativo = reqInformativo || [];
+  informacionComando = reqInformacionComando || [];
+  deptoComunicacional = reqDeptoComunicacional || [];
+
+} catch (error) {
+  console.error('Error cargando informativos institucionales:', error);
+}
+---
+
+<IntranetLayout title="Informativos Institucionales">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">INFORMATIVOS INSTITUCIONALES</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="org-salud-section">
+    <div class="container">
+      <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="boletin-sisaf">BOLETÍN SISAF - COMANDO DE PERSONAL</button>
+        <button class="tab-btn" data-tab="documentos">DOCUMENTOS</button>
+        <button class="tab-btn" data-tab="informativo">INFORMATIVO</button>
+        <button class="tab-btn" data-tab="informacion-comando">INFORMACIÓN COMANDO PERSONAL</button>
+        <button class="tab-btn" data-tab="depto-comunicacional">DEPARTAMENTO COMUNICACIONAL</button>
+      </nav>
+
+      <div class="tab-content-wrapper">
+
+        <!-- Tab 1: Boletín SISAF -->
+        <div id="tab-boletin-sisaf" class="tab-pane active">
+          <div class="section-header">
+            <h2>Boletín SISAF - Comando de Personal</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('boletin_sisaf_comando_personal')">
+                Subir Boletín
+              </button>
+            )}
+          </div>
+          
+          {boletinSisaf.length > 0 ? (
+            <div class="grid-cards">
+              {boletinSisaf.map((item) => {
+                const imgUrl = getAssetUrl(item.imagen);
+                const pdfUrl = item.archivo_pdf ? getAssetUrl(item.archivo_pdf) : null;
+                const safeTitulo = item.titulo.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                return (
+                  <article 
+                    class="card-item"
+                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="card-img">
+                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    </div>
+                    <div class="card-info">
+                      <h3>{item.titulo}</h3>
+                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p class="empty-state">No hay elementos publicados aún</p>}
+        </div>
+
+        <!-- Tab 2: Documentos -->
+        <div id="tab-documentos" class="tab-pane">
+          <div class="section-header">
+            <h2>Documentos</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('documentos_informativos')">
+                Subir Documento
+              </button>
+            )}
+          </div>
+          
+          {documentos.length > 0 ? (
+            <div class="grid-cards">
+              {documentos.map((item) => {
+                const imgUrl = getAssetUrl(item.imagen);
+                const pdfUrl = item.archivo_pdf ? getAssetUrl(item.archivo_pdf) : null;
+                const safeTitulo = item.titulo.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                return (
+                  <article 
+                    class="card-item"
+                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="card-img">
+                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    </div>
+                    <div class="card-info">
+                      <h3>{item.titulo}</h3>
+                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p class="empty-state">No hay elementos publicados aún</p>}
+        </div>
+
+        <!-- Tab 3: Informativo -->
+        <div id="tab-informativo" class="tab-pane">
+          <div class="section-header">
+            <h2>Informativo</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('informativo_institucional')">
+                Subir Informativo
+              </button>
+            )}
+          </div>
+          
+          {informativo.length > 0 ? (
+            <div class="grid-cards">
+              {informativo.map((item) => {
+                const imgUrl = getAssetUrl(item.imagen);
+                const pdfUrl = item.archivo_pdf ? getAssetUrl(item.archivo_pdf) : null;
+                const safeTitulo = item.titulo.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                return (
+                  <article 
+                    class="card-item"
+                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="card-img">
+                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    </div>
+                    <div class="card-info">
+                      <h3>{item.titulo}</h3>
+                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p class="empty-state">No hay elementos publicados aún</p>}
+        </div>
+
+        <!-- Tab 4: Información Comando Personal -->
+        <div id="tab-informacion-comando" class="tab-pane">
+          <div class="section-header">
+            <h2>Información Comando Personal</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('informacion_comando_personal')">
+                Subir Información
+              </button>
+            )}
+          </div>
+          
+          {informacionComando.length > 0 ? (
+            <div class="grid-cards">
+              {informacionComando.map((item) => {
+                const imgUrl = getAssetUrl(item.imagen);
+                const pdfUrl = item.archivo_pdf ? getAssetUrl(item.archivo_pdf) : null;
+                const safeTitulo = item.titulo.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                return (
+                  <article 
+                    class="card-item"
+                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="card-img">
+                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    </div>
+                    <div class="card-info">
+                      <h3>{item.titulo}</h3>
+                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p class="empty-state">No hay elementos publicados aún</p>}
+        </div>
+
+        <!-- Tab 5: Departamento Comunicacional -->
+        <div id="tab-depto-comunicacional" class="tab-pane">
+          <div class="section-header">
+            <h2>Departamento Comunicacional</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('departamento_comunicacional')">
+                Subir Comunicado
+              </button>
+            )}
+          </div>
+          
+          {deptoComunicacional.length > 0 ? (
+            <div class="grid-cards">
+              {deptoComunicacional.map((item) => {
+                const imgUrl = getAssetUrl(item.imagen);
+                const pdfUrl = item.archivo_pdf ? getAssetUrl(item.archivo_pdf) : null;
+                const safeTitulo = item.titulo.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                return (
+                  <article 
+                    class="card-item"
+                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="card-img">
+                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    </div>
+                    <div class="card-info">
+                      <h3>{item.titulo}</h3>
+                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p class="empty-state">No hay elementos publicados aún</p>}
+        </div>
+
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<script src="/scripts/preview-modal.js" type="module"></script>
+
+<script define:vars={{ PUBLIC_DIRECTUS_URL }}>
+  window['DIRECTUS_URL'] = PUBLIC_DIRECTUS_URL;
+</script>
+
+<script src="/scripts/upload-dynamic-modal.js" type="module"></script>
+
+<script>
+  declare const openPreviewModal: any;
+  declare const openDynamicModal: any;
+
+  // Lógica de Tabs
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panes = document.querySelectorAll('.tab-pane');
+    
+    function activateTab(tabId: string) {
+      tabs.forEach(t => t.classList.remove('active'));
+      panes.forEach(p => p.classList.remove('active'));
+      
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      const pane = document.getElementById(`tab-${tabId}`);
+      
+      if (btn) btn.classList.add('active');
+      if (pane) pane.classList.add('active');
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        if (target) activateTab(target);
+      });
+    });
+
+    const hash = window.location.hash.replace('#', '');
+    if (hash && ['boletin-sisaf', 'documentos', 'informativo', 'informacion-comando', 'depto-comunicacional'].includes(hash)) {
+      activateTab(hash);
+    }
+  });
+
+  // Handler para clicks en cards
+  (window as any).handleItemClick = (imgUrl: string, pdfUrl: string, titulo: string) => {
+    const urlToOpen = pdfUrl ? pdfUrl : imgUrl;
+    const type = pdfUrl ? 'pdf' : 'image';
+    
+    if (typeof (window as any).openPreviewModal === 'function') {
+      (window as any).openPreviewModal(urlToOpen, titulo, type);
+    } else {
+      window.open(urlToOpen, '_blank');
+    }
+  };
+</script>
