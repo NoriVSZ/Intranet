@@ -720,6 +720,7 @@ a {
   overflow-x: auto;
   -ms-overflow-style: none;
   scrollbar-width: none;
+  white-space: nowrap;
 }
 
 .tabs-nav::-webkit-scrollbar {
@@ -730,15 +731,20 @@ a {
   background: transparent !important;
   border: none !important;
   padding: 1rem 1.5rem;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: #64748b;
   cursor: pointer;
   border-bottom: 3px solid transparent;
   transition: all 0.2s;
-  white-space: nowrap;
   margin-bottom: -2px;
-  border-radius: 8px 8px 0 0;
+  border-radius: 2px 2px 0 0;
+  flex: 1;
+  text-align: center;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: break-word;
+  min-width: 0;
 }
 
 .tab-btn:hover { 
@@ -825,21 +831,24 @@ a {
   display: flex; 
   justify-content: space-between; 
   align-items: center; 
-  margin-bottom: 1.5rem; 
+  margin-bottom: 2rem; 
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .section-header h2 { 
   margin: 0; 
   color: #1e293b;
   font-size: 1.5rem;
+  font-weight: 700;
 }
 
 /* Grid Cards (Boletines & Noticias) */
 .grid-cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(1 1fr, minmax(300px, 1fr));
   gap: 1.5rem;
-  max-width: 900px;
+  margin-top: 1rem;
 }
 
 .card-item {
@@ -851,8 +860,8 @@ a {
   cursor: pointer;
   display: flex;
   flex-direction: row;
-  height: 100%;
-  gap: 1.5rem;
+  height: auto;
+  gap: 1rem;
   padding: 1rem;
   align-items: center;
 }
@@ -865,8 +874,8 @@ a {
 
 .card-img { 
   position: relative;
-  width: 250px; 
-  height: 180px; 
+  width: 120px; 
+  height: 120px; 
   flex-shrink: 0; 
   border-radius: 8px; 
   overflow: hidden; 
@@ -875,7 +884,7 @@ a {
 .card-img img { 
   width: 100%; 
   height: 100%; 
-  object-fit: fill; 
+  object-fit: cover; 
 }
 
 .card-item:hover .card-img img {
@@ -904,7 +913,7 @@ a {
 
 .card-info h3 { 
   margin: 0; 
-  font-size: 1.1rem; 
+  font-size: 1rem; 
   color: #1e293b; 
   line-height: 1.3;
   font-weight: 600;
@@ -924,7 +933,7 @@ a {
   background: #47acff; 
   color: #fff; 
   border: none; 
-  padding: 0.6rem 1.2rem;
+  padding: 0.75rem 1.5rem;
   border-radius: 8px; 
   font-weight: 600; 
   cursor: pointer; 
@@ -932,6 +941,7 @@ a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  white-space: nowrap;
 }
 
 .btn-upload:hover { 
@@ -948,6 +958,7 @@ a {
   background: #f8fafc; 
   border-radius: 12px; 
   border: 1px dashed #cbd5e1;
+  margin: 2rem 0;
 }
 
 /* DYNAMIC UPLOAD MODAL */
@@ -1239,6 +1250,12 @@ a {
   .home-buttons-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
   .sub-home-buttons-grid { grid-template-columns: repeat(3, 1fr); }
 }
+@media (max-width: 1024px) {
+  .tab-btn {
+    padding: 0.75rem 1rem;
+    font-size: 0.8rem;
+  }
+}
 
 @media (max-width: 968px) {
   .home-buttons-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
@@ -1272,7 +1289,7 @@ a {
   .btn-view, .btn-replace, .btn-upload-missing { width: 100%; justify-content: center; }
   .intro-layout { grid-template-columns: 1fr; }
   .intro-image { order: -1; margin-bottom: 1rem; }
-  .tabs-nav { gap: 0; border-bottom: none; }
+  .tabs-nav { gap: 0.25; border-bottom: none; }
   .tab-btn { flex: 1; text-align: center; font-size: 0.85rem; padding: 0.75rem; border-bottom: 2px solid transparent; }
   .tab-btn.active { border-bottom-color: #47acff; background: transparent; }
   .orden-dia-table td:last-child { width: auto; }
