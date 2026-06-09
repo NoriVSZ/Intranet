@@ -539,7 +539,7 @@ a {
   width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; cursor: pointer;
   display: flex; align-items: center; justify-content: center; transition: all 0.2s; z-index: 10;
 }
-.anuncio-close-btn:hover { background: rgba(0, 0, 0, 0.2); transform: rotate(90deg); }
+.anuncio-close-btn:hover { background: rgba(0, 0, 0, 0.2) }
 .anuncio-header { padding: 2rem 2rem 1rem; text-align: center; }
 .anuncio-titulo { margin: 0; font-size: 1.75rem; color: #1e293b; font-weight: 700; }
 .anuncio-body { padding: 0 2rem 2rem; }
