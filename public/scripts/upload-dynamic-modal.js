@@ -82,6 +82,151 @@ const modalConfigs = {
       }
     ],
     features: ['auto-slug', 'gallery-drag-drop', 'wysiwyg']
+  },
+  'boletin_sisaf_comando_personal':{
+    title: 'Subir Boletin SISAF',
+    collection: 'boletines_sisaf',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Boletín',
+        placeholder: 'Ej: Boletín Informativo'
+      },
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada del boletín'
+      },
+      {
+        name: 'archivo_pdf',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF (opcional)',
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+    ]
+  },
+  'documentos_informativos': {
+    title: 'Subir Documento',
+    collection: 'documentos_informativos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Documento',
+        placeholder: 'Ej: Documento Informativo'
+      },
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada del documento'
+      },
+      {
+        name: 'archivo_pdf',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF (opcional)',
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+    ]
+  },
+  'informativo_institucional':{
+      title: 'Subir Informativo',
+      collection: 'informativo_institucional',
+      fields: [
+        {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Informativo',
+        placeholder: 'Ej: Informativo Importante'
+      },
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada'
+      },
+      {
+        name: 'archivo_pdf',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF (opcional)',
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+      ]
+  },
+  'informacion_comando_personal':{
+    title: 'Subir Información Comando Personal',
+    collection: 'informacion_comando_personal',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título de la información',
+        placeholder: 'Ej: Información Importante'
+      },
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada'
+      },
+      {
+        name: 'archivo_pdf',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF (opcional)',
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+    ]
+  },
+  'departamento_comunicacional':{
+    title: 'Subir Comunicado',
+    collection: 'departamento_comunicacional',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Comunicado',
+        placeholder: 'Ej: Comunicado Importante'
+      },
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen que se mostrará de portada del comunicado'
+      },
+      {
+        name: 'archivo_pdf',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF (opcional)',
+        accept: '.pdf',
+        help: 'Si se sube, al hacer clic se abrirá este PDF'
+      }
+    ]
   }
 };
 
