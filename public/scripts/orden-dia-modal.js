@@ -1,32 +1,58 @@
 /**
  * orden-dia-modal.js
- * Modal para subir Orden del Día a Directus
+ * Modal genérico para subir documentos a Directus (Orden del Día, Comunicados CJ, etc.)
  */
 const DIRECTUS_URL = window.DIRECTUS_URL || 'http://intranet-directus:8055';
 
-function openOrdenDiaModal() {
+// Configuración por colección
+const modalConfigs = {
+  'orden_del_dia': {
+    title: 'Subir Orden del Día',
+    description: 'Publica una nueva orden del día para el hospital',
+    folder: 'a7d0f78b-d97d-42e5-bdec-3a93334b2467',
+    buttonText: 'Publicar Orden del Día',
+    statusMessage: 'Subiendo orden del día...',
+    successMessage: 'Orden del día publicada correctamente'
+  },
+  'comunicados_cj': {
+    title: 'Subir Comunicado CJ',
+    description: 'Publica un nuevo comunicado de la Consejería Judicial',
+    folder: 'a7d0f78b-d97d-42e5-bdec-3a93334b2467', // Cambia esto por el folder ID de comunicados
+    buttonText: 'Publicar Comunicado',
+    statusMessage: 'Subiendo comunicado...',
+    successMessage: 'Comunicado publicado correctamente'
+  }
+};
+
+function openGenericUploadModal(collectionName) {
+  const config = modalConfigs[collectionName];
+  
+  if (!config) {
+    console.error(`Configuración no encontrada para: ${collectionName}`);
+    return;
+  }
+
   // Verificar si ya existe
-  if (document.querySelector('[data-orden-dia-modal]')) {
-    document.querySelector('[data-orden-dia-modal]').classList.add('open');
+  if (document.querySelector('[data-generic-upload-modal]')) {
+    document.querySelector('[data-generic-upload-modal]').classList.add('open');
     document.body.style.overflow = 'hidden';
     return;
   }
 
-  // Fecha de hoy por defecto
   const today = new Date().toISOString().split('T')[0];
 
   const modalHTML = `
-    <div class="upload-modal open" data-orden-dia-modal>
-      <div class="modal-overlay" onclick="closeOrdenDiaModal()"></div>
+    <div class="upload-modal open" data-generic-upload-modal data-collection="${collectionName}">
+      <div class="modal-overlay" onclick="closeGenericUploadModal()"></div>
       <div class="modal-content">
-        <button class="modal-close" onclick="closeOrdenDiaModal()" aria-label="Cerrar">✕</button>
+        <button class="modal-close" onclick="closeGenericUploadModal()" aria-label="Cerrar">✕</button>
         
         <div class="modal-header">
-          <h2>Subir Orden del Día</h2>
-          <p>Publica una nueva orden del día para el hospital</p>
+          <h2>${config.title}</h2>
+          <p>${config.description}</p>
         </div>
 
-        <form id="orden-dia-form" class="upload-form">
+        <form id="generic-upload-form" class="upload-form">
           <div class="form-group">
             <label for="nombre_documento">Nombre del Documento *</label>
             <input 
@@ -34,7 +60,7 @@ function openOrdenDiaModal() {
               id="nombre_documento" 
               name="nombre_del_documento" 
               required 
-              placeholder="Ej: Orden del Día N° 123 - Mayo 2026" 
+              placeholder="Ej: ${config.title} N° 123" 
             />
             <small class="help-text">Nombre descriptivo del documento</small>
           </div>
@@ -68,9 +94,9 @@ function openOrdenDiaModal() {
           <div class="upload-status" id="upload-status"></div>
 
           <div class="form-actions">
-            <button type="button" class="btn-cancel" onclick="closeOrdenDiaModal()">Cancelar</button>
+            <button type="button" class="btn-cancel" onclick="closeGenericUploadModal()">Cancelar</button>
             <button type="submit" class="btn-upload" id="btn-submit">
-              <span class="btn-text">Publicar Orden del Día</span>
+              <span class="btn-text">${config.buttonText}</span>
               <span class="btn-loading" style="display: none;">
                 <span class="spinner"></span> Subiendo...
               </span>
@@ -84,11 +110,11 @@ function openOrdenDiaModal() {
   document.body.insertAdjacentHTML('beforeend', modalHTML);
   document.body.style.overflow = 'hidden';
   
-  initOrdenDiaModalLogic();
+  initGenericUploadModalLogic(collectionName, config);
 }
 
-function closeOrdenDiaModal() {
-  const modal = document.querySelector('[data-orden-dia-modal]');
+function closeGenericUploadModal() {
+  const modal = document.querySelector('[data-generic-upload-modal]');
   if (modal) {
     modal.classList.remove('open');
     setTimeout(() => {
@@ -98,8 +124,8 @@ function closeOrdenDiaModal() {
   }
 }
 
-function initOrdenDiaModalLogic() {
-  const form = document.getElementById('orden-dia-form');
+function initGenericUploadModalLogic(collectionName, config) {
+  const form = document.getElementById('generic-upload-form');
   const fileInput = document.getElementById('archivo');
   const fileInfo = document.getElementById('file-info');
   const uploadStatus = document.getElementById('upload-status');
@@ -115,7 +141,6 @@ function initOrdenDiaModalLogic() {
     if (file && fileInfo) {
       const size = (file.size / 1024 / 1024).toFixed(2);
       
-      // Validar que sea PDF
       if (file.type !== 'application/pdf') {
         fileInfo.textContent = `⚠️ ${file.name} (${size} MB) - Se recomienda PDF`;
         fileInfo.classList.add('warning');
@@ -135,28 +160,26 @@ function initOrdenDiaModalLogic() {
     const nombreDocumento = formData.get('nombre_del_documento');
     const fechaSubida = formData.get('fecha_subida');
     
-    // Validaciones
     if (!file || !nombreDocumento || !fechaSubida) {
       showStatus('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
 
-    // Validar tamaño del archivo (10MB max)
     if (file.size > 10 * 1024 * 1024) {
       showStatus('El archivo no debe superar los 10MB', 'error');
       return;
     }
 
     setLoading(true);
-    showStatus('Subiendo orden del día...', 'success');
+    showStatus(config.statusMessage, 'success');
 
     try {
       // Paso 1: Subir archivo a Directus Files
       const fileFormData = new FormData();
       fileFormData.append('file', file);
       fileFormData.append('title', nombreDocumento);
-      fileFormData.append('description', `Orden del Día - ${fechaSubida}`);
-      fileFormData.append('folder', 'a7d0f78b-d97d-42e5-bdec-3a93334b2467');
+      fileFormData.append('description', `${config.title} - ${fechaSubida}`);
+      fileFormData.append('folder', config.folder);
 
       const fileResponse = await fetch(`${DIRECTUS_URL}/files`, {
         method: 'POST',
@@ -178,14 +201,14 @@ function initOrdenDiaModalLogic() {
         throw new Error('No se obtuvo el ID del archivo subido');
       }
 
-      // Paso 2: Crear registro en la colección orden_del_dia
+      // Paso 2: Crear registro en la colección
       const itemData = {
         nombre_del_documento: nombreDocumento,
         archivo: fileId,
         fecha_subida: new Date(fechaSubida).toISOString()
       };
 
-      const itemResponse = await fetch(`${DIRECTUS_URL}/items/orden_del_dia`, {
+      const itemResponse = await fetch(`${DIRECTUS_URL}/items/${collectionName}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 
@@ -201,11 +224,11 @@ function initOrdenDiaModalLogic() {
         throw new Error('Error al crear el registro en Directus');
       }
 
-      showStatus('Orden del día publicada correctamente', 'success');
+      showStatus(config.successMessage, 'success');
       
       setTimeout(() => {
-        closeOrdenDiaModal();
-        location.reload(); // Recargar para mostrar el nuevo documento
+        closeGenericUploadModal();
+        location.reload();
       }, 1000);
 
     } catch (error) {
@@ -215,7 +238,6 @@ function initOrdenDiaModalLogic() {
     }
   });
 
-  // Funciones auxiliares
   function showStatus(message, type) {
     if (uploadStatus) {
       uploadStatus.textContent = message;
@@ -231,15 +253,25 @@ function initOrdenDiaModalLogic() {
     }
   }
 
-  // Cerrar con Escape
   document.addEventListener('keydown', function handleEscape(e) {
     if (e.key === 'Escape') {
-      closeOrdenDiaModal();
+      closeGenericUploadModal();
       document.removeEventListener('keydown', handleEscape);
     }
   }, { once: true });
 }
 
+// Funciones específicas para cada colección
+function openOrdenDiaModal() {
+  openGenericUploadModal('orden_del_dia');
+}
+
+function openComunicadoCJModal() {
+  openGenericUploadModal('comunicados_cj');
+}
+
 // Hacer funciones globales
+window.openGenericUploadModal = openGenericUploadModal;
+window.closeGenericUploadModal = closeGenericUploadModal;
 window.openOrdenDiaModal = openOrdenDiaModal;
-window.closeOrdenDiaModal = closeOrdenDiaModal;
+window.openComunicadoCJModal = openComunicadoCJModal;

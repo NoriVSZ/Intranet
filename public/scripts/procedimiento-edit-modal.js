@@ -1,9 +1,49 @@
 /**
  * procedimiento-edit-modal.js
- * Modal para modificar documentos existentes en las colecciones de procedimientos
+ * Modal genérico para modificar documentos en diferentes colecciones
  */
 
+// Configuración de campos por colección
+const editConfigs = {
+  'proc_instructivos': {
+    title: 'Modificar Instructivo',
+    fields: ['titulo_documento', 'descripcion', 'fecha_subida', 'archivo']
+  },
+  'procedimientos_administrativos': {
+    title: 'Modificar Procedimiento Administrativo',
+    fields: ['titulo_documento', 'descripcion', 'fecha_subida', 'archivo']
+  },
+  'procedimientos_logisticos': {
+    title: 'Modificar Procedimiento Logístico',
+    fields: ['titulo_documento', 'descripcion', 'fecha_subida', 'archivo']
+  },
+  'procedimientos_operacionales': {
+    title: 'Modificar Procedimiento Operacional',
+    fields: ['titulo_archivo', 'descripcion', 'fecha_subida', 'archivo']
+  },
+  'proc_seguridad_militar': {
+    title: 'Modificar Procedimiento de Seguridad Militar',
+    fields: ['titulo_documento', 'descripcion', 'fecha_subida', 'archivo']
+  },
+  'orden_del_dia': {
+    title: 'Modificar Orden del Día',
+    fields: ['nombre_del_documento', 'fecha_subida', 'archivo']
+  },
+  'comunicados_cj': {
+    title: 'Modificar Comunicado CJ',
+    fields: ['nombre_del_documento', 'fecha_subida', 'archivo']
+  }
+};
+
 async function openProcedimientoEditModal(itemId, collection) {
+  const config = editConfigs[collection];
+  
+  if (!config) {
+    console.error(`Configuración no encontrada para: ${collection}`);
+    alert('Error: Configuración de edición no disponible para esta colección');
+    return;
+  }
+
   // Verificar si ya existe
   if (document.querySelector('[data-edit-modal]')) {
     document.querySelector('[data-edit-modal]').classList.add('open');
@@ -61,6 +101,9 @@ async function openProcedimientoEditModal(itemId, collection) {
       }
     }
 
+    // Generar campos dinámicamente según la configuración
+    const formFields = generateFormFields(config.fields, item, fechaFormateada, nombreArchivoActual);
+
     // Reemplazar modal de loading con el formulario
     const modal = document.querySelector('[data-edit-modal]');
     if (modal) {
@@ -74,63 +117,12 @@ async function openProcedimientoEditModal(itemId, collection) {
           <button class="modal-close" onclick="closeEditModal()" aria-label="Cerrar">✕</button>
           
           <div class="modal-header">
-            <h2>Modificar Documento</h2>
+            <h2>${config.title}</h2>
             <p>Edita los campos que deseas actualizar</p>
           </div>
 
           <form id="edit-form" class="upload-form">
-            <div class="form-group">
-              <label for="edit-titulo">Título del Documento *</label>
-              <input 
-                type="text" 
-                id="edit-titulo" 
-                name="titulo_documento" 
-                required 
-                value="${item.titulo_documento || ''}"
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="edit-descripcion">Descripción / Tema *</label>
-              <textarea 
-                id="edit-descripcion" 
-                name="descripcion" 
-                rows="3"
-                required
-              >${item.descripcion || ''}</textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="edit-fecha">Fecha *</label>
-              <input 
-                type="date" 
-                id="edit-fecha" 
-                name="fecha_subida" 
-                required 
-                value="${fechaFormateada}"
-              />
-            </div>
-
-            <div class="form-group">
-              <label>Archivo Actual</label>
-              <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
-                ${nombreArchivoActual}
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="edit-archivo">Nuevo Archivo (opcional)</label>
-              <div class="file-input-wrapper">
-                <input 
-                  type="file" 
-                  id="edit-archivo" 
-                  name="archivo" 
-                  accept=".pdf,.doc,.docx"
-                />
-                <div class="file-info" id="edit-file-info"></div>
-              </div>
-              <small class="help-text">Deja vacío para mantener el archivo actual</small>
-            </div>
+            ${formFields}
 
             <div class="upload-status" id="edit-status"></div>
 
@@ -150,13 +142,122 @@ async function openProcedimientoEditModal(itemId, collection) {
 
     document.body.insertAdjacentHTML('beforeend', modalHTML);
     
-    initEditModalLogic(itemId, collection);
+    initEditModalLogic(itemId, collection, config);
 
   } catch (error) {
     console.error('Error al cargar documento:', error);
     alert(`Error: ${error.message}`);
     closeEditModal();
   }
+}
+
+function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual) {
+  let html = '';
+
+  fields.forEach(field => {
+    switch(field) {
+      case 'titulo_documento':
+        html += `
+          <div class="form-group">
+            <label for="edit-titulo">Título del Documento *</label>
+            <input 
+              type="text" 
+              id="edit-titulo" 
+              name="titulo_documento" 
+              required 
+              value="${item.titulo_documento || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'titulo_archivo':
+        html += `
+          <div class="form-group">
+            <label for="edit-titulo">Título del Documento *</label>
+            <input 
+              type="text" 
+              id="edit-titulo" 
+              name="titulo_archivo" 
+              required 
+              value="${item.titulo_archivo || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'nombre_del_documento':
+        html += `
+          <div class="form-group">
+            <label for="edit-nombre">Nombre del Documento *</label>
+            <input 
+              type="text" 
+              id="edit-nombre" 
+              name="nombre_del_documento" 
+              required 
+              value="${item.nombre_del_documento || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'descripcion':
+        html += `
+          <div class="form-group">
+            <label for="edit-descripcion">Descripción / Tema *</label>
+            <textarea 
+              id="edit-descripcion" 
+              name="descripcion" 
+              rows="3"
+              required
+            >${item.descripcion || ''}</textarea>
+          </div>
+        `;
+        break;
+
+      case 'fecha_subida':
+        html += `
+          <div class="form-group">
+            <label for="edit-fecha">Fecha *</label>
+            <input 
+              type="date" 
+              id="edit-fecha" 
+              name="fecha_subida" 
+              required 
+              value="${fechaFormateada}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'archivo':
+        html += `
+          <div class="form-group">
+            <label>Archivo Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${nombreArchivoActual}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-archivo">Nuevo Archivo (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-archivo" 
+                name="archivo" 
+                accept=".pdf,.doc,.docx"
+              />
+              <div class="file-info" id="edit-file-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener el archivo actual</small>
+          </div>
+        `;
+        break;
+    }
+  });
+
+  return html;
 }
 
 function closeEditModal() {
@@ -170,7 +271,7 @@ function closeEditModal() {
   }
 }
 
-function initEditModalLogic(itemId, collection) {
+function initEditModalLogic(itemId, collection, config) {
   const form = document.getElementById('edit-form');
   const fileInput = document.getElementById('edit-archivo');
   const fileInfo = document.getElementById('edit-file-info');
@@ -197,16 +298,55 @@ function initEditModalLogic(itemId, collection) {
     e.preventDefault();
     
     const formData = new FormData(form);
-    const tituloDocumento = formData.get('titulo_documento');
-    const descripcion = formData.get('descripcion');
-    const fechaSubida = formData.get('fecha_subida');
     const nuevoArchivo = fileInput?.files?.[0];
     
-    // Validaciones
-    if (!tituloDocumento || !descripcion || !fechaSubida) {
-      showStatus('Por favor completa todos los campos obligatorios', 'error');
-      return;
-    }
+    // Preparar datos para actualizar según los campos de la configuración
+    const updateData = {};
+
+    config.fields.forEach(field => {
+      switch(field) {
+        case 'titulo_documento':
+          updateData.titulo_documento = formData.get('titulo_documento');
+          if (!updateData.titulo_documento) {
+            showStatus('El título es obligatorio', 'error');
+            return;
+          }
+          break;
+
+        case 'titulo_archivo':
+          updateData.titulo_archivo = formData.get('titulo_archivo');
+          if (!updateData.titulo_archivo) {
+            showStatus('El título es obligatorio', 'error');
+            return;
+          }
+          break;
+
+        case 'nombre_del_documento':
+          updateData.nombre_del_documento = formData.get('nombre_del_documento');
+          if (!updateData.nombre_del_documento) {
+            showStatus('El nombre es obligatorio', 'error');
+            return;
+          }
+          break;
+
+        case 'descripcion':
+          updateData.descripcion = formData.get('descripcion');
+          if (!updateData.descripcion) {
+            showStatus('La descripción es obligatoria', 'error');
+            return;
+          }
+          break;
+
+        case 'fecha_subida':
+          const fecha = formData.get('fecha_subida');
+          if (!fecha) {
+            showStatus('La fecha es obligatoria', 'error');
+            return;
+          }
+          updateData.fecha_subida = new Date(fecha).toISOString();
+          break;
+      }
+    });
 
     // Validar tamaño del archivo si se sube uno nuevo
     if (nuevoArchivo && nuevoArchivo.size > 10 * 1024 * 1024) {
@@ -224,8 +364,14 @@ function initEditModalLogic(itemId, collection) {
       if (nuevoArchivo) {
         const fileFormData = new FormData();
         fileFormData.append('file', nuevoArchivo);
-        fileFormData.append('title', tituloDocumento);
-        fileFormData.append('description', descripcion);
+        
+        // Usar el título apropiado según la colección
+        const tituloArchivo = updateData.titulo_documento || updateData.titulo_archivo || updateData.nombre_del_documento || 'Documento';
+        fileFormData.append('title', tituloArchivo);
+        
+        if (updateData.descripcion) {
+          fileFormData.append('description', updateData.descripcion);
+        }
 
         const fileResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
           method: 'POST',
@@ -240,17 +386,6 @@ function initEditModalLogic(itemId, collection) {
 
         const fileData = await fileResponse.json();
         archivoId = fileData.data?.id;
-      }
-
-      // Preparar datos para actualizar
-      const updateData = {
-        titulo_documento: tituloDocumento,
-        descripcion: descripcion,
-        fecha_subida: new Date(fechaSubida).toISOString()
-      };
-
-      // Solo actualizar el archivo si se subió uno nuevo
-      if (archivoId) {
         updateData.archivo = archivoId;
       }
 
