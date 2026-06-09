@@ -2,7 +2,8 @@
   "extends": "astro/tsconfigs/strict",
   "include": [
     "src/**/*",
-    ".astro/types.d.ts"
+    ".astro/types.d.ts",
+    "types.d.ts"
   ],
   "exclude": [
     "dist",
