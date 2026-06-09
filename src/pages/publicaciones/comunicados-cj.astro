@@ -1,13 +1,349 @@
 ---
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../lib/directus';
+import ActionButtons from '../../components/ActionButtons.astro';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+
+// Logo de la página
+const IMG_LOGO = 'logo_comunicados_cj.png';
+
+// Variables de sesión y permisos
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Obtener año seleccionado desde URL
+const urlParams = Astro.url.searchParams;
+const selectedYear = urlParams.get('year');
+
+// Obtener años disponibles
+let years: number[] = [];
+try {
+  const allDocs = await directus.request(
+    readItems('comunicados_cj', {
+      fields: ['fecha_subida'],
+      limit: 1000
+    })
+  );
+  
+  years = [...new Set(
+    allDocs
+      .map(doc => new Date(doc.fecha_subida).getFullYear())
+      .filter((year): year is number => !isNaN(year))
+  )].sort((a, b) => b - a);
+} catch (error) {
+  console.error('Error obteniendo años:', error);
+}
+
+// Cargar solo documentos del año seleccionado (o últimos 50 si no hay filtro)
+let documentos: any[] = [];
+try {
+  const filter: any = {};
+  
+  if (selectedYear) {
+    const yearStart = `${selectedYear}-01-01T00:00:00Z`;
+    const yearEnd = `${selectedYear}-12-31T23:59:59Z`;
+    filter.fecha_subida = {
+      _between: [yearStart, yearEnd]
+    };
+  }
+  
+  documentos = await directus.request(
+    readItems('comunicados_cj', {
+      filter: Object.keys(filter).length > 0 ? filter : undefined,
+      sort: ['-fecha_subida'],
+      limit: selectedYear ? 100 : 50,
+      fields: ['id', 'nombre_del_documento', 'archivo', 'fecha_subida']
+    })
+  );
+} catch (error) {
+  console.error('Error cargando comunicados:', error);
+}
 ---
 
 <IntranetLayout title="Comunicados CJ">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
+      <div class="container header-flex">
         <h1 class="entry-title">COMUNICADOS CJ</h1>
+        
+        {canCreate && (
+          <button 
+            type="button"
+            onclick="openComunicadoCJModal()"
+            class="btn btn-primary btn-create"
+          >
+            Subir comunicado
+          </button>
+        )}
       </div>
     </header>
   </Fragment>
+
+  <div class="comunicados-cj-content">
+    <div class="container">
+      
+      <!-- Logo -->
+      <div class="comunicados-logo">
+        <img 
+          src={getAssetUrl(IMG_LOGO)}
+          alt="Logo Comunicados CJ"
+        />
+      </div>
+
+      <!-- Filtro por año -->
+      <div class="filter-section">
+        <label for="year-filter">Filtrar por año:</label>
+        <select 
+          id="year-filter"
+          onchange="window.location.href = this.value"
+        >
+          <option value="/publicaciones/comunicados-cj" selected={!selectedYear}>
+            Todos los años
+          </option>
+          {years.map(year => (
+            <option 
+              value={`/publicaciones/comunicados-cj?year=${year}`} 
+              selected={selectedYear === year.toString()}
+            >
+              {year}
+            </option>
+          ))}
+        </select>
+        
+        {selectedYear && (
+          <a href="/publicaciones/comunicados-cj" class="clear-filter">✕ Limpiar filtro</a>
+        )}
+      </div>
+
+      <!-- Lista de documentos -->
+      <div class="documentos-list">
+        {documentos.length > 0 ? (
+          <ul>
+            {documentos.map((doc) => {
+              const fileUrl = doc.archivo 
+                ? getAssetUrl(doc.archivo) 
+                : '#';
+              
+              return (
+                <li class="documento-item">
+                  <div class="documento-info">
+                    {fileUrl !== '#' ? (
+                      <a href={fileUrl} target="_blank" rel="noopener noreferrer" class="documento-link">
+                        {doc.nombre_del_documento}
+                      </a>
+                    ) : (
+                      <span class="documento-link disabled">
+                        {doc.nombre_del_documento} (no disponible)
+                      </span>
+                    )}
+                    <span class="documento-source"></span>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="documento-actions">
+                      <ActionButtons 
+                        itemId={doc.id} 
+                        collection="comunicados_cj" 
+                        canEdit={canCreate} 
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div class="no-docs">
+            <p>
+              {selectedYear 
+                ? `No hay comunicados disponibles para el año ${selectedYear}.` 
+                : 'No hay comunicados disponibles en este momento.'}
+            </p>
+            {selectedYear && (
+              <a href="/publicaciones/comunicados-cj" class="btn btn-secondary">
+                Ver todos los años
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${DIRECTUS_BASE}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/orden-dia-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  </>
+)}
+
+<style>
+  .comunicados-cj-content {
+    padding: 2rem 0;
+  }
+  
+  .comunicados-logo {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  
+  .comunicados-logo img {
+    max-width: 300px;
+    height: auto;
+    border-radius: 8px;
+  }
+  
+  .filter-section {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: #f5f5f5;
+    border-radius: 8px;
+  }
+  
+  .filter-section label {
+    font-weight: 600;
+    color: #333;
+  }
+  
+  .filter-section select {
+    padding: 0.5rem 1rem;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  
+  .filter-section select:hover {
+    border-color: #2196F3;
+  }
+  
+  .clear-filter {
+    color: #f44336;
+    text-decoration: none;
+    font-weight: 500;
+    margin-left: auto;
+  }
+  
+  .clear-filter:hover {
+    text-decoration: underline;
+  }
+  
+  .documentos-list ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  
+  .documento-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    margin-bottom: 0.75rem;
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  
+  .documento-item:hover {
+    border-color: #2196F3;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .documento-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+  }
+  
+  .documento-link {
+    font-weight: 600;
+    color: #2196F3;
+    text-decoration: none;
+    font-size: 1.05rem;
+  }
+  
+  .documento-link:hover {
+    text-decoration: underline;
+  }
+  
+  .documento-link.disabled {
+    color: #999;
+    cursor: not-allowed;
+  }
+  
+  .documento-source {
+    color: #999;
+    font-size: 0.85rem;
+    font-style: italic;
+  }
+  
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  .no-docs {
+    text-align: center;
+    padding: 3rem;
+    background: #f5f5f5;
+    border-radius: 8px;
+  }
+  
+  .no-docs p {
+    color: #666;
+    margin-bottom: 1rem;
+  }
+  
+  .btn-secondary {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    background: #757575;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  
+  .btn-secondary:hover {
+    background: #616161;
+  }
+</style>
