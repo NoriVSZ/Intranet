@@ -50,7 +50,7 @@ try {
     reqDeptoComunicacional
   ] = await Promise.all([
     directus.request(
-      readItems('boletin_sisaf_comando_personal', {
+      readItems('boletines_sisaf', {
         fields: ['id', 'titulo', 'imagen', 'archivo_pdf', 'fecha_subida'],
         sort: ['-fecha_subida'],
         limit: 50
