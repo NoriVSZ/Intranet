@@ -4,8 +4,9 @@ export const prerender = false;
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
-const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+import ActionButtons from '../../components/ActionButtons.astro';
 
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://intranet-directus:8055';
 
 //=== VERIFICAR SESIÓN Y ROL ===
@@ -142,6 +143,7 @@ function formatDate(fechaString: string): string {
                   <tr>
                     <th>Documento</th>
                     <th>Fecha de Subida</th>
+                    {canCreate && <th>Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -168,6 +170,15 @@ function formatDate(fechaString: string): string {
                           )}
                         </td>
                         <td class="fecha-cell">{formatDate(doc.fecha_subida)}</td>
+                        {canCreate && (
+                          <td>
+                            <ActionButtons 
+                              itemId={doc.id} 
+                              collection="orden_del_dia" 
+                              canEdit={canCreate} 
+                            />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -192,5 +203,9 @@ function formatDate(fechaString: string): string {
 `}></script>
 
 {canCreate && (
-  <script is:inline src="/scripts/orden-dia-modal.js" type="module"></script>
+  <>
+    <script is:inline src="/scripts/orden-dia-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  </>
 )}
