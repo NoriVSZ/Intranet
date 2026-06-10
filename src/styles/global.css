@@ -1233,6 +1233,9 @@ a {
   justify-content: center;
 }
 
+.links-table td:last-child { text-align: center; white-space: nowrap; width: 180px; }
+.links-table .btn-action { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+
 /* ===================================
    RESPONSIVE MEDIA QUERIES
    =================================== */
