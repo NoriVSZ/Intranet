@@ -1,0 +1,359 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../lib/directus';
+import ActionButtons from '../components/ActionButtons.astro';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+
+const LETREROS_IMG = `${DIRECTUS_URL}/assets/id_imagen`;
+const LOMOS_IMG = `${DIRECTUS_URL}/assets/id_imagen`;
+
+// Verificación de sesión y rol
+let canModify = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canModify = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar archivos por categoría
+let archivosSenaleticas: any[] = [];
+let archivosLomos: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('formatos_fach', {
+      fields: ['id', 'titulo', 'archivo', 'categoria', 'fecha_subida'],
+      sort: ['orden', '-fecha_subida']
+    })
+  );
+  
+  archivosSenaleticas = response.filter(item => item.categoria === 'senaleticas') || [];
+  archivosLomos = response.filter(item => item.categoria === 'lomos') || [];
+  
+} catch (error) {
+  console.error('Error cargando formatos:', error);
+}
+---
+
+<IntranetLayout title="Formatos Estandarizados - Intranet">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">FORMATOS ESTANDARIZADOS HOSPITAL FACH</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="formatos-section">
+    <div class="container">
+
+      <!-- CATEGORÍA 1: SEÑALETICAS / LETREROS -->
+      <div class="categoria-block">
+        <div class="categoria-header">
+          <h2 class="categoria-title">FORMATO SEÑALETICAS / LETREROS</h2>
+          {canModify && (
+            <button 
+              type="button"
+              onclick="openFormatoModal('senaleticas')"
+              class="btn-add-categoria"
+              title="Agregar archivo a esta categoría">
+              +
+            </button>
+          )}
+        </div>
+
+        <div class="categoria-content">
+          <div class="categoria-referencia">
+            <img 
+              src={LETREROS_IMG} 
+              alt="Referencia Señaleticas"
+              class="img-referencia"
+            />
+          </div>
+
+          <div class="categoria-archivos">
+            {archivosSenaleticas.length > 0 ? (
+              <ul class="archivos-list">
+                {archivosSenaleticas.map(archivo => {
+                  const fileUrl = archivo.archivo ? getAssetUrl(archivo.archivo) : '#';
+                  const displayName = archivo.titulo || 'Archivo sin título';
+                  
+                  return (
+                    <li class="archivo-item">
+                      <a href={fileUrl} target="_blank" class="archivo-link">
+                        {displayName}
+                      </a>
+                      {canModify && (
+                        <div class="archivo-actions">
+                          <ActionButtons 
+                            itemId={archivo.id} 
+                            collection="formatos_fach" 
+                            canEdit={canModify} 
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p class="no-archivos">No hay archivos subidos aún</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORÍA 2: LOMOS ESTÁNDAR -->
+      <div class="categoria-block">
+        <div class="categoria-header">
+          <h2 class="categoria-title">FORMATO LOMOS ESTÁNDAR HOSPITAL FACH UNIDADES INTERNAS</h2>
+          {canModify && (
+            <button 
+              type="button"
+              onclick="openFormatoModal('lomos')"
+              class="btn-add-categoria"
+              title="Agregar archivo a esta categoría">
+              +
+            </button>
+          )}
+        </div>
+
+        <div class="categoria-content">
+          <div class="categoria-referencia">
+            <img 
+              src={LOMOS_IMG} 
+              alt="Referencia Lomos"
+              class="img-referencia"
+            />
+          </div>
+
+          <div class="categoria-archivos">
+            {archivosLomos.length > 0 ? (
+              <ul class="archivos-list">
+                {archivosLomos.map(archivo => {
+                  const fileUrl = archivo.archivo ? getAssetUrl(archivo.archivo) : '#';
+                  const displayName = archivo.titulo || 'Archivo sin título';
+                  
+                  return (
+                    <li class="archivo-item">
+                      <a href={fileUrl} target="_blank" class="archivo-link">
+                        {displayName}
+                      </a>
+                      {canModify && (
+                        <div class="archivo-actions">
+                          <ActionButtons 
+                            itemId={archivo.id} 
+                            collection="formatos_fach" 
+                            canEdit={canModify} 
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p class="no-archivos">No hay archivos subidos aún</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canModify && (
+  <>
+    <script is:inline src="/scripts/formatos-upload-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  </>
+)}
+
+<style>
+  .formatos-section {
+    padding: 3rem 0 5rem;
+  }
+
+  .categoria-block {
+    margin-bottom: 4rem;
+    padding: 2rem;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
+  }
+
+  .categoria-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .categoria-title {
+    margin: 0;
+    font-size: 1.25rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-add-categoria {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .btn-add-categoria:hover {
+    background: #358fd4;
+    transform: scale(1.1);
+  }
+
+  .categoria-content {
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+  }
+
+  .categoria-referencia {
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .img-referencia {
+    width: 200px;
+    height: 200px;
+    object-fit: contain;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  .img-label {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .categoria-archivos {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .archivos-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .archivo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+  }
+
+  .archivo-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    transform: translateX(4px);
+  }
+
+  .archivo-link {
+    font-weight: 600;
+    color: #47acff;
+    text-decoration: none;
+    font-size: 1rem;
+    flex: 1;
+    transition: all 0.2s;
+  }
+
+  .archivo-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .archivo-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .no-archivos {
+    color: #94a3b8;
+    font-style: italic;
+    text-align: center;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+  }
+
+  @media (max-width: 768px) {
+    .categoria-content {
+      flex-direction: column;
+    }
+    
+    .img-referencia {
+      width: 150px;
+      height: 150px;
+    }
+    
+    .archivo-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    
+    .archivo-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
