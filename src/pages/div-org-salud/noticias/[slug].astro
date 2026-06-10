@@ -5,6 +5,7 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus } from '../../../lib/directus';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 
 const { slug } = Astro.params;
 
@@ -32,7 +33,7 @@ if (!noticia) {
 const getAssetUrl = (file: any) => {
   if (!file) return null;
   const id = typeof file === 'string' ? file : file.id;
-  return `http://localhost:8055/assets/${id}`;
+  return `${PUBLIC_DIRECTUS_URL}/assets/${id}`;
 };
 
 const formatDate = (fecha: string) => {

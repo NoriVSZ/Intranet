@@ -1,5 +1,6 @@
 ---
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
 const reason = Astro.url.searchParams.get('reason');
 
 // Mensajes según el tipo de error
@@ -23,9 +24,9 @@ const showHomeButton = true; // boton "Volver al inicio"
   </head>
   <body class="error-page">
     <div class="error-container">
-        <!-- <div class="error-logo"> descomentar para agregar logo
+        <!-- <div class="error-logo"> descomentar para agregar un logo
             <img 
-                src="http://localhost:8055/assets/id del logo" 
+                src=`${PUBLIC_DIRECTUS_BASE}}/assets/id_del_logo` 
                 alt="Hospital Clínico" 
                 width="120"
                 height="auto"
