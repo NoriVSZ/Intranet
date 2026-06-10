@@ -46,12 +46,13 @@ const links = await directus.request(
         <h1 class="entry-title">LINKS DE INTERÉS</h1>
 
         {canCreate && (
-          <a
-            href={`${PUBLIC_DIRECTUS_URL}/admin/content/Links`}
-            target="_blank" 
-            class="btn btn-primary btn-create">
-            Actualizar Links
-          </a>
+          <button
+            type="button"
+            onclick="openLinksCreateModal()"
+            class="btn btn-primary btn-create"
+          >
+            Agregar link
+          </button>
         )}
       </div>
     </header>
@@ -113,5 +114,6 @@ const links = await directus.request(
   <>
     <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
     <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/links-create-modal.js"></script>
   </>
 )}
