@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'formatos_fach':{
+    title:'Modificar documento',
+    fields: ['titulo', 'orden', 'archivo']
+  },
   'Links': {
     title: 'Modificar Link',
     fields: ['sitio', 'descripcion', 'url', 'orden'],
@@ -321,6 +325,21 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
           </div>
         `;
         break;
+
+      case 'titulo':
+        html += `
+          <div class="form-group">
+            <label for="edit-titulo">Título *</label>
+            <input 
+              type="text" 
+              id="edit-titulo" 
+              name="titulo" 
+              required 
+              value="${item.titulo || ''}"
+            />
+          </div>
+        `;
+        break;
     }
   });
 
@@ -442,6 +461,17 @@ function initEditModalLogic(itemId, collection, config) {
           }
           updateData.fecha_subida = new Date(fecha).toISOString();
           break;
+        
+        case 'titulo':
+          const titulo = formData.get('titulo');
+          if (!titulo) {
+            showStatus('El título es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          updateData.titulo = titulo;
+          break;
+      
       }
     }
 
