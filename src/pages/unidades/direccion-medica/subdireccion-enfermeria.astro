@@ -1,13 +1,315 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+
+// Definición de tabs
+const todosLosTabs = [
+  // horizontales
+  { id: 'h1', nombre: 'CARRO DE PARO', tipo: 'horizontal' },
+  { id: 'h2', nombre: 'PROTOCOLOS ENFERMERÍA', tipo: 'horizontal' },
+  { id: 'h3', nombre: 'PROCEDIMIENTOS ENFERMERÍA', tipo: 'horizontal' },
+  { id: 'h4', nombre: 'TÉCNICAS BÁSICAS Y CONTROL DE SIGNOS VITALES', tipo: 'horizontal' },
+  { id: 'h5', nombre: 'TOMA DE MUESTRA DE EXÁMENES', tipo: 'horizontal' },
+  { id: 'h6', nombre: 'GALERÍA SUBDIRECCIÓN ENFERMERÍA', tipo: 'horizontal' },
+  { id: 'h7', nombre: 'HUMANIZACIÓN SUBDIRECCIÓN DE ENFERMERIA', tipo: 'horizontal' },
+
+  // verticales
+  { id: 'v1', nombre: 'DAISY', tipo: 'vertical' },
+  { id: 'v2', nombre: 'INSTALACIÓN Y MANEJO DE ACCESOS VASCULARES', tipo: 'vertical' },
+  { id: 'v3', nombre: 'APOYO VENTILATORIO', tipo: 'vertical' },
+  { id: 'v4', nombre: 'INSTALACIÓN Y MANEJO DE SONDAS', tipo: 'vertical' },
+  { id: 'v5', nombre: 'ADMINISTRACIÓN DE MEDICAMENTOS', tipo: 'vertical' },
+  { id: 'v6', nombre: 'PROCEDIMIENTOS CARDIOLÓGICOS', tipo: 'vertical' },
+  { id: 'v7', nombre: 'GASTROENTEROLOGÍA', tipo: 'vertical' },
+  { id: 'v8', nombre: 'PROCEDIMIENTOS PARA PACIENTES CON NECESIDADES ESPECIALES', tipo: 'vertical' },
+  { id: 'v9', nombre: 'PROGRAMAS DE ORIENTACIÓN', tipo: 'vertical' },
+  { id: 'v10', nombre: 'FORMULARIOS E INSTRUCTIVOS', tipo: 'vertical' },
+  { id: 'v11', nombre: 'PROCEDIMIENTO DE ASEO', tipo: 'vertical' },
+  { id: 'v12', nombre: 'MANEJO DE HERIDAS Y ÚLCERAS DIAGRAMAS DE VALORACIÓN', tipo: 'vertical' },
+  { id: 'v13', nombre: 'CAPACITACIÓN Y DOCENCIA', tipo: 'vertical' },
+  { id: 'v14', nombre: 'PROGRAMA DE CAPACITACIÓN ENFERMERAS', tipo: 'vertical' },
+  { id: 'v15', nombre: 'MATERIAL DE ESTUDIO', tipo: 'vertical' },
+  { id: 'v16', nombre: 'DIABETES TRÍPTICOS EDUCATIVOS', tipo: 'vertical' },
+  { id: 'v17', nombre: 'TRÍPTICOS EDUCACIÓN ALTA', tipo: 'vertical' },
+  { id: 'v18', nombre: 'CERTIFICADOS', tipo: 'vertical' }
+];
+
+const tabsHorizontales = todosLosTabs.filter(t => t.tipo === 'horizontal');
+const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
 ---
 
 <IntranetLayout title="Subdirección de Enfermería">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">SUBDIRECCION DE ENFERMERIA</h1>
+        <h1 class="entry-title">SUBDIRECCIÓN DE ENFERMERÍA</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="subdireccion-section">
+    <div class="container">
+
+      <!-- TABS HORIZONTALES -->
+      <nav class="tabs-horizontales">
+        {tabsHorizontales.map((tab, index) => (
+          <button 
+            class={`tab-h-btn ${index === 0 ? 'active' : ''}`}
+            data-tab-h={tab.id}
+            onclick={`switchTab('${tab.id}')`}
+          >
+            {tab.nombre}
+          </button>
+        ))}
+      </nav>
+
+      <!-- CONTENEDOR PRINCIPAL: TABS VERTICALES + CONTENIDO -->
+      <div class="contenido-wrapper">
+        
+        <!-- TABS VERTICALES -->
+        <nav class="tabs-verticales">
+          {tabsVerticales.map((tab, index) => (
+            <button 
+              class={`tab-v-btn ${index === 0 ? 'active' : ''}`}
+              data-tab-v={tab.id}
+              onclick={`switchTab('${tab.id}')`}
+            >
+              {tab.nombre}
+            </button>
+          ))}
+        </nav>
+
+        <!-- ÁREA DE CONTENIDO -->
+        <div class="contenido-area">
+
+          <!-- 25 paneles de contenido -->
+          {todosLosTabs.map((tab, index) => (
+            <div
+              class={`contenido-pane ${index === 0 ? 'active' : ''}`}
+              data-tab={tab.id}
+              >
+              <h3>{tab.nombre}</h3>
+              <p>contenido</p>
+            </div>
+          ))}
+
+        </div>
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script>
+  // Función para cambiar tab (horizontal o vertical)
+  (window as any).switchTab = (tabId: string) => {
+    // Desactivar TODOS los botones (horizontales y verticales)
+    document.querySelectorAll('.tab-h-btn, .tab-v-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    
+    // Activar el botón seleccionado
+    const selectedBtn = document.querySelector(`[data-tab="${tabId}"]`);
+    if (selectedBtn) {
+      selectedBtn.classList.add('active');
+    }
+    
+    // Desactivar TODOS los paneles
+    document.querySelectorAll('.contenido-pane').forEach(pane => {
+      pane.classList.remove('active');
+    });
+    
+    // Activar el panel correspondiente
+    const selectedPane = document.querySelector(`.contenido-pane[data-tab="${tabId}"]`);
+    if (selectedPane) {
+      selectedPane.classList.add('active');
+    }
+  };
+</script>
+
+<style>
+  .subdireccion-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* TABS HORIZONTALES */
+  .tabs-horizontales {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .tabs-horizontales::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .tabs-horizontales::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .tab-h-btn {
+    padding: 0.75rem 1.5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+
+  .tab-h-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+  }
+
+  .tab-h-btn.active {
+    background: #47acff;
+    color: #fff;
+    border-color: #47acff;
+  }
+
+  /* CONTENEDOR PRINCIPAL */
+  .contenido-wrapper {
+    display: flex;
+    gap: 1.5rem;
+    min-height: 500px;
+  }
+
+  /* TABS VERTICALES */
+  .tabs-verticales {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 250px;
+    flex-shrink: 0;
+    max-height: 600px;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+  }
+
+  .tabs-verticales::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .tabs-verticales::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .tab-v-btn {
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    color: #64748b;
+    transition: all 0.2s;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+
+  .tab-v-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+    border-color: #47acff;
+  }
+
+  .tab-v-btn.active {
+    background: #47acff;
+    color: #fff;
+    border-color: #47acff;
+  }
+
+  /* ÁREA DE CONTENIDO */
+  .contenido-area {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .contenido-pane {
+    display: none;
+  }
+
+  .contenido-pane.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .contenido-pane h3 {
+    margin: 0 0 1rem;
+    color: #1e293b;
+    font-size: 1.5rem;
+  }
+
+  .contenido-pane p {
+    color: #64748b;
+    font-size: 1rem;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    .tabs-verticales {
+      width: 200px;
+    }
+    
+    .tab-v-btn {
+      font-size: 0.8rem;
+      padding: 0.6rem 0.8rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .contenido-wrapper {
+      flex-direction: column;
+    }
+    
+    .tabs-verticales {
+      width: 100%;
+      max-height: 200px;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    
+    .tab-v-btn {
+      flex: 1;
+      min-width: 120px;
+    }
+    
+    .contenido-area {
+      min-height: 300px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .tab-h-btn {
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+    }
+    
+    .tabs-verticales {
+      flex-direction: column;
+    }
+    
+    .tab-v-btn {
+      width: 100%;
+    }
+  }
+</style>
