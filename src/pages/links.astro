@@ -2,9 +2,12 @@
 import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
+import ActionButtons from '../components/ActionButtons.astro';
+
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
-// verificacion de sesion y rol
+
+// Verificación de sesión y rol
 let userRole = null;
 let canCreate = false;
 
@@ -44,7 +47,7 @@ const links = await directus.request(
 
         {canCreate && (
           <a
-            href="http://localhost:8055/admin/content/Links"
+            href={`${PUBLIC_DIRECTUS_URL}/admin/content/Links`}
             target="_blank" 
             class="btn btn-primary btn-create">
             Actualizar Links
@@ -63,6 +66,7 @@ const links = await directus.request(
               <th>Sitio</th>
               <th>Descripción</th>
               <th>Enlace</th>
+              {canCreate && <th>Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -76,11 +80,20 @@ const links = await directus.request(
                       Ingresar al sitio →
                     </a>
                   </td>
+                  {canCreate && (
+                    <td>
+                      <ActionButtons 
+                        itemId={link.id} 
+                        collection="Links" 
+                        canEdit={canCreate} 
+                      />
+                    </td>
+                  )}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colspan="3" style="text-align: center; padding: 2rem;">
+                <td colspan={canCreate ? "4" : "3"} style="text-align: center; padding: 2rem;">
                   No hay enlaces publicados aún.
                 </td>
               </tr>
@@ -91,3 +104,14 @@ const links = await directus.request(
     </div>
   </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  </>
+)}
