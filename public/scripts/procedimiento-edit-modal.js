@@ -5,6 +5,11 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'Links': {
+    title: 'Modificar Link',
+    fields: ['sitio', 'descripcion', 'url', 'orden'],
+    descripcionOptional: true // La descripción no es obligatoria en Links
+  },
   'proc_instructivos': {
     title: 'Modificar Instructivo',
     fields: ['titulo_documento', 'descripcion', 'fecha_subida', 'archivo']
@@ -102,7 +107,7 @@ async function openProcedimientoEditModal(itemId, collection) {
     }
 
     // Generar campos dinámicamente según la configuración
-    const formFields = generateFormFields(config.fields, item, fechaFormateada, nombreArchivoActual);
+    const formFields = generateFormFields(config.fields, item, fechaFormateada, nombreArchivoActual, config);
 
     // Reemplazar modal de loading con el formulario
     const modal = document.querySelector('[data-edit-modal]');
@@ -151,8 +156,9 @@ async function openProcedimientoEditModal(itemId, collection) {
   }
 }
 
-function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual) {
+function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, config) {
   let html = '';
+  const descripcionOptional = config?.descripcionOptional || false;
 
   fields.forEach(field => {
     switch(field) {
@@ -201,16 +207,77 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual) 
         `;
         break;
 
-      case 'descripcion':
+      case 'sitio':
         html += `
           <div class="form-group">
-            <label for="edit-descripcion">Descripción / Tema *</label>
-            <textarea 
-              id="edit-descripcion" 
-              name="descripcion" 
-              rows="3"
-              required
-            >${item.descripcion || ''}</textarea>
+            <label for="edit-sitio">Nombre del Sitio *</label>
+            <input 
+              type="text" 
+              id="edit-sitio" 
+              name="sitio" 
+              required 
+              value="${item.sitio || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'descripcion':
+        // Descripción dinámica: required para procedimientos, opcional para Links
+        if (descripcionOptional) {
+          html += `
+            <div class="form-group">
+              <label for="edit-descripcion">Descripción</label>
+              <textarea 
+                id="edit-descripcion" 
+                name="descripcion" 
+                rows="3"
+              >${item.descripcion || ''}</textarea>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="form-group">
+              <label for="edit-descripcion">Descripción / Tema *</label>
+              <textarea 
+                id="edit-descripcion" 
+                name="descripcion" 
+                rows="3"
+                required
+              >${item.descripcion || ''}</textarea>
+            </div>
+          `;
+        }
+        break;
+
+      case 'url':
+        html += `
+          <div class="form-group">
+            <label for="edit-url">URL *</label>
+            <input 
+              type="url" 
+              id="edit-url" 
+              name="url" 
+              required 
+              value="${item.url || ''}"
+              placeholder="https://ejemplo.com"
+            />
+          </div>
+        `;
+        break;
+
+      case 'orden':
+        html += `
+          <div class="form-group">
+            <label for="edit-orden">Orden</label>
+            <input 
+              type="number" 
+              id="edit-orden" 
+              name="orden" 
+              value="${item.orden || '0'}"
+              placeholder="0"
+            />
+            <small class="help-text">Número para ordenar los links (menor número = aparece primero)</small>
           </div>
         `;
         break;
@@ -302,13 +369,15 @@ function initEditModalLogic(itemId, collection, config) {
     
     // Preparar datos para actualizar según los campos de la configuración
     const updateData = {};
+    const descripcionOptional = config?.descripcionOptional || false;
 
-    config.fields.forEach(field => {
+    for (const field of config.fields) {
       switch(field) {
         case 'titulo_documento':
           updateData.titulo_documento = formData.get('titulo_documento');
           if (!updateData.titulo_documento) {
             showStatus('El título es obligatorio', 'error');
+            setLoading(false);
             return;
           }
           break;
@@ -317,6 +386,7 @@ function initEditModalLogic(itemId, collection, config) {
           updateData.titulo_archivo = formData.get('titulo_archivo');
           if (!updateData.titulo_archivo) {
             showStatus('El título es obligatorio', 'error');
+            setLoading(false);
             return;
           }
           break;
@@ -325,28 +395,55 @@ function initEditModalLogic(itemId, collection, config) {
           updateData.nombre_del_documento = formData.get('nombre_del_documento');
           if (!updateData.nombre_del_documento) {
             showStatus('El nombre es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'sitio':
+          updateData.sitio = formData.get('sitio');
+          if (!updateData.sitio) {
+            showStatus('El nombre del sitio es obligatorio', 'error');
+            setLoading(false);
             return;
           }
           break;
 
         case 'descripcion':
-          updateData.descripcion = formData.get('descripcion');
-          if (!updateData.descripcion) {
+          const descValue = formData.get('descripcion');
+          if (!descripcionOptional && !descValue) {
             showStatus('La descripción es obligatoria', 'error');
+            setLoading(false);
             return;
           }
+          updateData.descripcion = descValue || '';
+          break;
+
+        case 'url':
+          updateData.url = formData.get('url');
+          if (!updateData.url) {
+            showStatus('La URL es obligatoria', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'orden':
+          const ordenValue = formData.get('orden');
+          updateData.orden = ordenValue ? parseInt(ordenValue) : 0;
           break;
 
         case 'fecha_subida':
           const fecha = formData.get('fecha_subida');
           if (!fecha) {
             showStatus('La fecha es obligatoria', 'error');
+            setLoading(false);
             return;
           }
           updateData.fecha_subida = new Date(fecha).toISOString();
           break;
       }
-    });
+    }
 
     // Validar tamaño del archivo si se sube uno nuevo
     if (nuevoArchivo && nuevoArchivo.size > 10 * 1024 * 1024) {
@@ -366,7 +463,7 @@ function initEditModalLogic(itemId, collection, config) {
         fileFormData.append('file', nuevoArchivo);
         
         // Usar el título apropiado según la colección
-        const tituloArchivo = updateData.titulo_documento || updateData.titulo_archivo || updateData.nombre_del_documento || 'Documento';
+        const tituloArchivo = updateData.titulo_documento || updateData.titulo_archivo || updateData.nombre_del_documento || updateData.sitio || 'Documento';
         fileFormData.append('title', tituloArchivo);
         
         if (updateData.descripcion) {
