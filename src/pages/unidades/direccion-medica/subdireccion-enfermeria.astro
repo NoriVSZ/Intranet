@@ -2,6 +2,66 @@
 export const prerender = false;
 
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../lib/directus';
+
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055'
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055'
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar artículos de galería
+let articulosGaleria: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('subdireccion_enfermeria_galeria', {
+      fields: ['id', 'titulo', 'imagen_portada', 'fecha_subida', {
+        medios: ['id', 'archivo', 'tipo_medio', 'orden']
+      }],
+      sort: ['orden', '-fecha_subida']
+    })
+  );
+  articulosGaleria = response || [];
+} catch (error) {
+  console.error('Error cargando galeria:', error);
+}
+
+// Helper para preparar medios
+function prepararMediosParaModal(articulo: any) {
+  if (!articulo.medios || articulo.medios.length === 0) return [];
+
+  return articulo.medios
+    .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
+    .map((medio: any) => ({
+      tipo: medio.tipo_medio || 'imagen',
+      url: getAssetUrl(medio.archivo),
+    }));
+}
 
 // Definición de tabs
 const todosLosTabs = [
@@ -89,8 +149,95 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
               class={`contenido-pane ${index === 0 ? 'active' : ''}`}
               data-tab={tab.id}
               >
-              <h3>{tab.nombre}</h3>
-              <p>contenido</p>
+              {tab.id === 'h6' ? (
+                <div class="galeria-container">
+                  <div class="galeria-header-section">
+                    <h3>{tab.nombre}</h3>
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onclick="openGaleriaUploadModal()"
+                        class="btn-add-categoria"
+                        title="Agregar articulo de galeria"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+
+                  {articulosGaleria.length > 0 ? (
+                    <div class="galeria-grid">
+                      {articulosGaleria.map((articulo) => {
+                        const portadaUrl = getAssetUrl(articulo.imagen_portada);
+                        const medios = prepararMediosParaModal(articulo);
+                        const mediosJson = JSON.stringify(medios).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
+
+                        const fechaFormateada = articulo.fecha_subida
+                          ? new Date(articulo.fecha_subida).toLocaleDateString('es-Es', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric'
+                            })
+                          : '';  
+                        return (
+                          <article class="galeria-articulo">
+                            <div
+                              class="galeria-portada-wrapper"
+                              onclick={`openArticuloGaleria(${mediosJson}, 0)`}
+                              role="button"
+                              tabindex="0"
+                            >
+                              <img
+                                src={portadaUrl}
+                                alt={articulo.titulo}
+                                class="galeria-portada"
+                                loading="lazy"
+                              />
+                              <div class="galeria-overlay">
+                                <span class="galeria-ver">Ver Galeria</span>
+                              </div>
+                            </div>
+                            <div class="galeria-info">
+                              <h4
+                                class="galeria-titulo"
+                                onclick={`openArticuloGaleria(${mediosJson})`}
+                              >
+                                {articulo.titulo}
+                              </h4>
+                              {fechaFormateada && (
+                                <span class="galeria-fecha">{fechaFormateada}</span>
+                              )}
+                            </div>
+                            {canCreate && (
+                              <div class="galeria-actions">
+                                <button
+                                  class="btn-action btn-edit"
+                                  onclick={`openGaleriaEditModal('${articulo.id}')`}
+                                >
+                                  Modificar
+                                </button>
+                                <button
+                                  class="btn-action btn-delete"
+                                  onclick={`deleteGaleriaItem('${articulo.id}')`}
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p class="no-archivos">No hay articulos de galeria</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <h3>{tab.nombre}</h3>
+                  <p>contenido</p>
+                </>
+              )}
             </div>
           ))}
 
@@ -101,29 +248,50 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
   </section>
 </IntranetLayout>
 
-<script>
-  // Función para cambiar tab (horizontal o vertical)
-  (window as any).switchTab = (tabId: string) => {
-    // Desactivar TODOS los botones (horizontales y verticales)
-    document.querySelectorAll('.tab-h-btn, .tab-v-btn').forEach(btn => {
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <script is:inline src="/scripts/galeria-upload-modal.js"></script>
+)}
+<script is:inline src="/scripts/galeria-preview-modal.js"></script>
+
+<script is:inline>
+  window.switchTab = function(tabId) {
+    document.querySelectorAll('.tab-h-btn, .tab-v-btn').forEach(function(btn) {
       btn.classList.remove('active');
     });
     
-    // Activar el botón seleccionado
-    const selectedBtn = document.querySelector(`[data-tab="${tabId}"]`);
-    if (selectedBtn) {
-      selectedBtn.classList.add('active');
-    }
+    var selectedBtn = document.querySelector('[data-tab="' + tabId + '"]');
+    if (selectedBtn) selectedBtn.classList.add('active');
     
-    // Desactivar TODOS los paneles
-    document.querySelectorAll('.contenido-pane').forEach(pane => {
+    document.querySelectorAll('.contenido-pane').forEach(function(pane) {
       pane.classList.remove('active');
     });
     
-    // Activar el panel correspondiente
-    const selectedPane = document.querySelector(`.contenido-pane[data-tab="${tabId}"]`);
-    if (selectedPane) {
-      selectedPane.classList.add('active');
+    var selectedPane = document.querySelector('.contenido-pane[data-tab="' + tabId + '"]');
+    if (selectedPane) selectedPane.classList.add('active');
+  };
+
+  window.openArticuloGaleria = function(medios, startIndex) {
+    if (startIndex === undefined) startIndex = 0;
+    if (typeof window.openGaleriaPreviewModal === 'function') {
+      window.openGaleriaPreviewModal(medios, startIndex);
+    } else {
+      console.error('galeria-preview-modal.js no cargado');
+    }
+  };
+
+  window.openGaleriaEditModal = function(id) {
+    console.log('Editar artículo:', id);
+    alert('Modal de edición próximamente');
+  };
+
+  window.deleteGaleriaItem = function(id) {
+    if (confirm('¿Eliminar este artículo de galería?')) {
+      console.log('Eliminar artículo:', id);
+      alert('Eliminación próximamente');
     }
   };
 </script>
@@ -264,6 +432,187 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* GALERÍA */
+  .galeria-container {
+    width: 100%;
+  }
+
+  .galeria-header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .galeria-header-section h3 {
+    margin: 0;
+  }
+
+  .btn-add-categoria {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .btn-add-categoria:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .galeria-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .galeria-articulo {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    transition: all 0.2s;
+  }
+
+  .galeria-articulo:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border-color: #47acff;
+    transform: translateX(4px);
+  }
+
+  .galeria-portada-wrapper {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    flex-shrink: 0;
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+
+  .galeria-portada {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .galeria-portada-wrapper:hover .galeria-portada {
+    transform: scale(1.05);
+  }
+
+  .galeria-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .galeria-portada-wrapper:hover .galeria-overlay {
+    opacity: 1;
+  }
+
+  .galeria-ver {
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: rgba(71, 172, 255, 0.9);
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+  }
+
+  .galeria-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .galeria-titulo {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #1e293b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .galeria-titulo:hover {
+    color: #47acff;
+  }
+
+  .galeria-fecha {
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+
+  .galeria-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  .no-archivos {
+    color: #94a3b8;
+    font-style: italic;
+    text-align: center;
+    padding: 3rem 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+  }
+
   /* RESPONSIVE */
   @media (max-width: 1024px) {
     .tabs-verticales {
@@ -273,6 +622,10 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
     .tab-v-btn {
       font-size: 0.8rem;
       padding: 0.6rem 0.8rem;
+    }
+
+    .galeria-grid {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
   }
 
@@ -296,6 +649,11 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
     .contenido-area {
       min-height: 300px;
     }
+
+    .galeria-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 1rem;
+    }
   }
 
   @media (max-width: 640px) {
@@ -310,6 +668,10 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
     
     .tab-v-btn {
       width: 100%;
+    }
+
+    .galeria-grid {
+      grid-template-columns: repeat(2, 1fr);
     }
   }
 </style>
