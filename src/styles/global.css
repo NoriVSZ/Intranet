@@ -1237,6 +1237,231 @@ a {
 .links-table .btn-action { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
 
 /* ===================================
+   GALERÍA UPLOAD MODAL
+   =================================== */
+
+.galeria-upload-modal-content {
+  max-width: 700px;
+}
+
+.medios-preview {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  display: none;
+}
+
+.medios-preview:not(:empty) {
+  display: block;
+}
+
+.medio-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.medio-preview-item:last-child {
+  margin-bottom: 0;
+}
+
+.medio-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.medio-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.medio-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.medio-meta {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+/* ===================================
+   GALERÍA PREVIEW MODAL - TAMAÑO FIJO
+   =================================== */
+
+.galeria-modal-content {
+  max-width: 900px;
+  width: 90%;
+  height: 600px; /* Altura fija */
+  background: #1a1a1a;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.galeria-header {
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid #333;
+  flex-shrink: 0;
+}
+
+.galeria-counter {
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: rgba(71, 172, 255, 0.2);
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+}
+
+.galeria-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  min-height: 0; /* Importante para que no crezca */
+  overflow: hidden;
+}
+
+.galeria-media-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.galeria-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain; /* Mantiene proporción sin distorsionar */
+  border-radius: 8px;
+}
+
+.galeria-video {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  background: #000;
+}
+
+.galeria-nav {
+  background: rgba(71, 172, 255, 0.8);
+  color: #fff;
+  border: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.galeria-nav:hover {
+  background: #47acff;
+  transform: scale(1.1);
+}
+
+.galeria-nav:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.galeria-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #333;
+  min-height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.galeria-descripcion {
+  color: #ccc;
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+/* Modal overlay */
+.upload-modal.open .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-modal.open .modal-content {
+  position: relative;
+  z-index: 10000;
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Botón cerrar */
+.modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.4);
+  transform: scale(1.1);
+}
+
+/* ===================================
    RESPONSIVE MEDIA QUERIES
    =================================== */
 
