@@ -56,3 +56,5 @@ function openEditModal(button) {
 // Hacer funciones globales
 window.confirmDelete = confirmDelete;
 window.openEditModal = openEditModal;
+
+console.log('action-buttons.v2.js cargado')
