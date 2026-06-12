@@ -63,6 +63,27 @@ function prepararMediosParaModal(articulo: any) {
     }));
 }
 
+let documentosPorTab: Record<string, any[]> = {};
+
+try {
+  const response = await directus.request(
+    readItems('subdireccion_enfermeria_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'tab_id', 'orden', 'tipo_contenido'],
+      sort: ['orden', '-fecha_subida']
+    })
+  );
+
+  const documentos = response || [];
+
+  documentos.forEach(doc => {
+    if (!documentosPorTab[doc.tab_id]) {
+      documentosPorTab[doc.tab_id] = [];
+    }
+    documentosPorTab[doc.tab_id].push(doc);
+  });
+} catch (error) {
+  console.error('Error cargando documentos:', error)
+}
 // Definición de tabs
 const todosLosTabs = [
   // horizontales
@@ -233,10 +254,65 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                   )}
                 </div>
               ) : (
-                <>
+                <div class="documentos-container">
                   <h3>{tab.nombre}</h3>
-                  <p>contenido</p>
-                </>
+
+                  {documentosPorTab[tab.id] && documentosPorTab[tab.id].length > 0 ? (
+                    <ul class="documentos-lista">
+                      {documentosPorTab[tab.id].map(doc => {
+                        const archivoUrl = getAssetUrl(doc.archivo);
+                        const esVideo = doc.tipo_contenido === 'video' || doc.archivo?.type?.startsWith('video') || doc.archivo?.filename_download?.endsWith('.mp4');
+
+                        return (
+                          <li class="documento-item">
+                            <span class="documento-icon">
+                              {esVideo ? '🎞️': '📄'}
+                            </span>
+                            <a
+                              href={archivoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="documento-link"
+                            >
+                              {doc.titulo}
+                            </a>
+                            {canCreate && (
+                              <div class="documento-actions">
+                                <button
+                                  class="btn-action btn-edit"
+                                  onclick="openEditModal(this)"
+                                  data-item-id={doc.id}
+                                  data-collection="subdireccion_enfermeria_documentos"
+                                >
+                                  Modificar
+                                </button>
+                                <button
+                                  class="btn-action btn-delete"
+                                  onclick="confirmDelete(this)"
+                                  data-item-id={doc.id}
+                                  data-collection="subdireccion_enfermeria_documentos"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ): (
+                    <p class="no-archivo">No hay documentos</p>
+                  )}
+                  {canCreate && (
+                    <button
+                      type="button"
+                      onclick={`openDocumentoUploadModal('${tab.id}')`}
+                      class="btn-add-documento"
+                    >
+                      Agregar documento
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -253,7 +329,9 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
 `}></script>
 
 {canCreate && (
+  <script is:inline src="/scripts/documento-upload-modal.js"></script>
   <script is:inline src="/scripts/galeria-upload-modal.js"></script>
+  <script is:inline src="/scripts/action-buttons.v2.js"></script>
 )}
 <script is:inline src="/scripts/galeria-preview-modal.js"></script>
 
