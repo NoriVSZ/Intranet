@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'subdireccion_enfermeria_documentos':{
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'formatos_fach':{
     title:'Modificar documento',
     fields: ['titulo', 'orden', 'archivo']
