@@ -1461,6 +1461,89 @@ a {
   transform: scale(1.1);
 }
 
+/* DOCUMENTOS */
+.documentos-container {
+  width: 100%;
+}
+
+.documentos-container h3 {
+  margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid #47acff;
+}
+
+.documentos-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+
+.documento-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  transition: all 0.2s;
+}
+
+.documento-item:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border-color: #47acff;
+}
+
+.documento-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.documento-link {
+  flex: 1;
+  color: #1e293b;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.documento-link:hover {
+  color: #47acff;
+}
+
+.documento-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.btn-add-documento {
+  background: #47acff;
+  color: #fff;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-add-documento:hover {
+  background: #358fd4;
+}
+
+.no-archivos {
+  color: #94a3b8;
+  font-style: italic;
+  text-align: center;
+  padding: 2rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px dashed #cbd5e1;
+}
+
 /* ===================================
    RESPONSIVE MEDIA QUERIES
    =================================== */
