@@ -92,6 +92,9 @@ cp -rf /mnt/usb/backup_pendrive/backups/*.tar.gz backups/
 
 # Verificar backups
 ls -la ~/intranet-fach/backups
+
+# Desmontar usb
+sudo umount /mnt/usb
 ```
 
 ### 2.4 Restaurar archivos y backups
