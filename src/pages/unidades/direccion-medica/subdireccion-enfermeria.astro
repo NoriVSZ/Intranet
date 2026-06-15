@@ -5,7 +5,7 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
 import { readItems } from '@directus/sdk';
 import { directus, getAssetUrl } from '../../../lib/directus';
 
-const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055'
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055'
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055'
 
 // Verificar sesión y rol
@@ -69,7 +69,7 @@ try {
   const response = await directus.request(
     readItems('subdireccion_enfermeria_documentos', {
       fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'tab_id', 'orden', 'tipo_documento'],
-      sort: ['orden', '-fecha_subida']
+      sort: ['-fecha_subida']
     })
   );
 
@@ -233,13 +233,17 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                               <div class="galeria-actions">
                                 <button
                                   class="btn-action btn-edit"
-                                  onclick={`openGaleriaEditModal('${articulo.id}')`}
+                                  onclick="openEditModal(this)"
+                                  data-item-id={articulo.id}
+                                  data-collection="subdireccion_enfermeria_galeria"
                                 >
                                   Modificar
                                 </button>
                                 <button
                                   class="btn-action btn-delete"
-                                  onclick={`deleteGaleriaItem('${articulo.id}')`}
+                                  onclick="confirmDelete(this)"
+                                  data-item-id={articulo.id}
+                                  data-collection="subdireccion_enfermeria_galeria"
                                 >
                                   Eliminar
                                 </button>
@@ -332,6 +336,7 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
   <script is:inline src="/scripts/documento-upload-modal.js"></script>
   <script is:inline src="/scripts/galeria-upload-modal.js"></script>
   <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
 )}
 <script is:inline src="/scripts/galeria-preview-modal.js"></script>
 
