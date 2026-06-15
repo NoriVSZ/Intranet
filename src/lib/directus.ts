@@ -7,7 +7,7 @@ const DIRECTUS_INTERNAL_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-d
 
 // URL para llamadas DESDE EL NAVEGADOR (cliente) → Directus
 // Siempre apunta a donde el navegador puede alcanzar la API
-const DIRECTUS_PUBLIC_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
+const DIRECTUS_PUBLIC_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
 
 // Cliente para uso en servidor (SSR, API routes, load functions)
 export const directus = createDirectus(DIRECTUS_INTERNAL_URL).with(rest());
