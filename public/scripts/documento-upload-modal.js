@@ -36,11 +36,6 @@ function openDocumentoUploadModal(tabId) {
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="doc-orden">Orden</label>
-            <input type="number" id="doc-orden" name="orden" value="0" />
-          </div>
-
           <div class="upload-status" id="doc-upload-status"></div>
 
           <div class="form-actions">
@@ -99,7 +94,6 @@ function initDocumentoUploadModalLogic(tabId) {
     const formData = new FormData(form);
     const titulo = formData.get('titulo');
     const archivo = fileInput.files?.[0];
-    const orden = parseInt(formData.get('orden')) || 0;
 
     if (!titulo || !archivo) {
       showStatus('Todos los campos son obligatorios', 'error');
@@ -142,7 +136,6 @@ function initDocumentoUploadModalLogic(tabId) {
         titulo,
         archivo: archivoId,
         tab_id: tabId,
-        orden,
         tipo_contenido: tipoContenido,
         fecha_subida: new Date().toISOString()
       };

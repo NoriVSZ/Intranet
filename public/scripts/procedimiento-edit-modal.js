@@ -5,9 +5,13 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'subdireccion_enfermeria_galeria':{
+    title: 'Modificar articulo de galeria',
+    fields: ['titulo', 'imagen_portada']
+  },
   'subdireccion_enfermeria_documentos':{
     title: 'Modificar Documento',
-    fields: ['titulo', 'archivo', 'orden']
+    fields: ['titulo', 'archivo']
   },
   'formatos_fach':{
     title:'Modificar documento',
@@ -103,8 +107,10 @@ async function openProcedimientoEditModal(itemId, collection) {
 
     // Obtener nombre del archivo actual
     let nombreArchivoActual = 'Sin archivo';
-    if (item.archivo) {
-      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files/${item.archivo}`, {
+    const archivoId = item.archivo || item.imagen_portada;
+
+    if (archivoId) {
+      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files/${archivoId}`, {
         credentials: 'include',
         headers: { 'Cookie': document.cookie }
       });
@@ -344,6 +350,31 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
           </div>
         `;
         break;
+
+      case 'imagen_portada':
+        html += `
+          <div class="form-group">
+            <label>Imagen de Portada Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${nombreArchivoActual}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-imagen-portada">Nueva Imagen de Portada (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-imagen-portada" 
+                name="imagen_portada" 
+                accept="image/*"
+              />
+              <div class="file-info" id="edit-portada-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener la imagen actual</small>
+          </div>
+        `;
+        break;
     }
   });
 
@@ -369,8 +400,20 @@ function initEditModalLogic(itemId, collection, config) {
   const btnSubmit = document.getElementById('edit-btn-submit');
   const btnText = btnSubmit?.querySelector('.btn-text');
   const btnLoading = btnSubmit?.querySelector('.btn-loading');
+  const portadaFileInput = document.getElementById('edit-imagen-portada');
+  const portadaInfo = document.getElementById('edit-portada-info');
 
   if (!form) return;
+
+  if (portadaFileInput) {
+    portadaFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file && portadaInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        portadaInfo.textContent = `${file.name} (${size} MB)`;
+      }
+    });
+  }
 
   // Mostrar nombre del archivo seleccionado
   if (fileInput) {
@@ -474,6 +517,30 @@ function initEditModalLogic(itemId, collection, config) {
             return;
           }
           updateData.titulo = titulo;
+          break;
+
+        case 'imagen_portada':
+          // Solo se procesa si se subió una nueva imagen
+          const nuevaPortada = document.getElementById('edit-imagen-portada')?.files?.[0];
+          if (nuevaPortada) {
+            const portadaFormData = new FormData();
+            portadaFormData.append('file', nuevaPortada);
+            portadaFormData.append('title', `Portada - ${updateData.titulo || 'Galería'}`);
+            
+            const portadaResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: portadaFormData
+            });
+            
+            if (!portadaResponse.ok) {
+              throw new Error('Error al subir la nueva portada');
+            }
+            
+            const portadaData = await portadaResponse.json();
+            updateData.imagen_portada = portadaData.data?.id;
+          }
           break;
       
       }
