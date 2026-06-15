@@ -1,0 +1,363 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../lib/directus';
+
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://localhost:8055'
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055'
+
+// Secciones fijas
+const secciones = [
+  { id: 'medicos', titulo: 'SISTEMAS MEDICOS', subtitulo: 'Sección 1' },
+  { id: 'administrativos', titulo: 'SISTEMAS ADMINISTRATIVOS', subtitulo: 'Sección 2' }
+];
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar botones
+let botonesPorSeccion: Record<string, any[]> = {};
+
+try {
+  const response = await directus.request(
+    readItems('sistemas_informaticos_botones', {
+      fields: ['id', 'titulo', 'imagen', 'url', 'seccion', 'orden'],
+      sort: ['seccion', 'orden']
+    })
+  );
+
+  const botones = response || [];
+
+  // Agrupar botones por sección
+  botones.forEach(btn => {
+    const seccionId = btn.seccion;
+    if (seccionId) {
+      if (!botonesPorSeccion[seccionId]) {
+        botonesPorSeccion[seccionId] = [];
+      }
+      botonesPorSeccion[seccionId].push(btn);
+    }
+  });
+} catch (error) {
+  console.error('Error cargando sistemas informáticos:', error);
+}
+---
+
+<IntranetLayout title="Sistemas Informáticos Hospital Fach">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">SISTEMAS INFORMÁTICOS HOSPITAL FACH</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="sistemas-informaticos-section">
+    <div class="container">
+      {secciones.map(seccion => {
+        const botones = botonesPorSeccion[seccion.id] || [];
+        
+        return (
+          <div class="sistema-seccion">
+            <div class="seccion-header">
+              <div>
+                <h2 class="seccion-titulo">{seccion.titulo}</h2>
+              </div>
+              {canCreate && (
+                <button
+                  type="button"
+                  onclick={`openSistemaUploadModal('${seccion.id}')`}
+                  class="btn-add-sistema"
+                  title="Agregar botón"
+                >
+                  +
+                </button>
+              )}
+            </div>
+            
+            {botones.length > 0 ? (
+                <div class="sistema-grid">
+                    {botones.map(btn => {
+                    const imgUrl = btn.imagen ? getAssetUrl(btn.imagen) : '/assets/placeholder.png';
+                    
+                    return (
+                        <div class="sistema-item">
+                        <a 
+                            href={btn.url || '#'}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="sistema-btn"
+                        >
+                            <div class="sistema-btn-img-wrapper">
+                            <img 
+                                src={imgUrl} 
+                                alt={btn.titulo || 'Sistema'}
+                                class="sistema-btn-img"
+                                loading="lazy"
+                            />
+                            </div>
+                            {btn.titulo && (
+                            <span class="sistema-btn-text">{btn.titulo}</span>
+                            )}
+                        </a>
+                        
+                        {canCreate && (
+                            <div class="sistema-actions">
+                            <button
+                                class="btn-action btn-edit"
+                                onclick="openEditModal(this)"
+                                data-item-id={btn.id}
+                                data-collection="sistemas_informaticos_botones"
+                                title="Modificar botón"
+                            >
+                                Modificar
+                            </button>
+                            <button
+                                class="btn-action btn-delete"
+                                onclick="confirmDelete(this)"
+                                data-item-id={btn.id}
+                                data-collection="sistemas_informaticos_botones"
+                                title="Eliminar botón"
+                            >
+                                Eliminar
+                            </button>
+                            </div>
+                        )}
+                        </div>
+                    );
+                    })}
+                </div>
+                ) : (
+                <p class="no-contenido">No hay sistemas disponibles</p>
+                )}
+          </div>
+        );
+      })}
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/sistema-upload-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+)}
+
+<style>
+    .sistema-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    }
+
+    .sistema-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    width: 100%;
+    justify-content: center;
+    }
+
+    .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    }
+
+    .btn-edit {
+    background: #2196F3;
+    color: white;
+    }
+
+    .btn-edit:hover {
+    background: #1976D2;
+    }
+
+    .btn-delete {
+    background: #f44336;
+    color: white;
+    }
+
+    .btn-delete:hover {
+    background: #d32f2f;
+    }
+
+  .sistemas-informaticos-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .sistema-seccion {
+    margin-bottom: 3rem;
+    padding: 2rem;
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .seccion-titulo {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    color: #1e293b;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .seccion-subtitulo {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #64748b;
+    text-align: center;
+    font-style: italic;
+  }
+
+  .btn-add-sistema {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .btn-add-sistema:hover {
+    background: #358fd4;
+    transform: scale(1.1);
+  }
+
+  .sistema-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+  }
+
+  .sistema-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    transition: transform 0.2s;
+  }
+
+  .sistema-btn:hover {
+    transform: translateY(-4px);
+  }
+
+  .sistema-btn-img-wrapper {
+    width: 100%;
+    aspect-ratio: 16/9;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    margin-bottom: 0.75rem;
+  }
+
+  .sistema-btn-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .sistema-btn:hover .sistema-btn-img {
+    transform: scale(1.05);
+  }
+
+  .sistema-btn-text {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1e293b;
+    text-align: center;
+  }
+
+  .no-contenido {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) {
+    .sistema-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .sistema-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .sistema-seccion {
+      padding: 1.5rem;
+    }
+
+    .seccion-header {
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .sistema-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .sistema-btn-text {
+      font-size: 0.8rem;
+    }
+  }
+</style>

@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'sistemas_informaticos_botones':{
+    title: 'Modificar Boton de sistema',
+    fields: ['titulo', 'imagen', 'url', 'orden']
+  },
   'subdireccion_enfermeria_galeria':{
     title: 'Modificar articulo de galeria',
     fields: ['titulo', 'imagen_portada']
@@ -370,6 +374,31 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
                 accept="image/*"
               />
               <div class="file-info" id="edit-portada-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener la imagen actual</small>
+          </div>
+        `;
+        break;
+
+      case 'imagen':
+        html += `
+          <div class="form-group">
+            <label>Imagen Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${nombreArchivoActual}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-imagen">Nueva Imagen (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-imagen" 
+                name="imagen" 
+                accept="image/*"
+              />
+              <div class="file-info" id="edit-imagen-info"></div>
             </div>
             <small class="help-text">Deja vacío para mantener la imagen actual</small>
           </div>
