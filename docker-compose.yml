@@ -6,6 +6,8 @@ services:
     ports:
       - "8055:8055" # el port de la derecha es el interno del contenedor, el de la izquierda es el que expones al host
     environment:
+      ACCESS_TOKEN_TTL: 86400
+      REFRESH_TOKEN_TTL: 604800
       PUBLIC_URL: "http://intranet2.hospital.fach.cl:8055" #tambien cambie esta url
       KEY: ${DIRECTUS_KEY}
       SECRET: ${DIRECTUS_SECRET}

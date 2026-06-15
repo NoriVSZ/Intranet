@@ -68,7 +68,7 @@ let documentosPorTab: Record<string, any[]> = {};
 try {
   const response = await directus.request(
     readItems('subdireccion_enfermeria_documentos', {
-      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'tab_id', 'orden', 'tipo_contenido'],
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'tab_id', 'orden', 'tipo_documento'],
       sort: ['orden', '-fecha_subida']
     })
   );
