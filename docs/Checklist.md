@@ -21,7 +21,10 @@ margin: "1in"
 
 ---
 1. [Entorno de Desarrollo](#1-entorno-de-desarrollo)
-2. [En maquina Ubuntu](#2-en-maquina-ubuntu)
+2. [Copiar Backups en Maquina Ubuntu](#2-copiar-backups-en-maquina-ubuntu)
+3. [Configurar FQDN](#3-configurar-fqdn)
+4. [Instalación y Configuración de Nginx](#4-instalacion-y-configuracion-de-nginx)
+5. [Comandos utiles de Nginx](#5-comandos-utiles-de-nginx)
 ---
 
 # Cheklist para actualizar los archivos de la Intranet e integrar FQDN + Nginx en la maquina Ubuntu
@@ -50,7 +53,7 @@ docker run --rm -v directus-intranet_directus_uploads:/volume -v ${PWD}/backups:
 
 - Realizar Backup del proyecto sin archivos ".env" y "docker-compose.yml"
 
-## 2. En maquina Ubuntu
+## 2. Copiar Backups en maquina Ubuntu
 
 ### 2.1 Montar el usb
 
@@ -114,4 +117,195 @@ docker compose build
 
 # Levantar
 docker compose up -d
+```
+
+## 3. Configurar FQDN
+
+### 3.1 Verifica tu ip
+
+```bash
+# Verificar ip (anotala, se utilizara mas tarde)
+ip a
+```
+
+### 3.2 Modificar /etc/hosts de ubuntu
+
+```bash
+# Abre /etc/hosts
+sudo nano /etc/hosts
+
+# Deberia de quedar tal que asi
+127.0.0.1 localhost
+127.0.1.1 intranet-fach
+ip dominio # la ip que se ve al realizar "ip a"
+```
+
+### 3.3 Modificar /etc/hosts desde la pc que accederas
+
+```bash
+ip dominio
+```
+
+### 3.4 Ajustar .env y docker-compose.yml
+
+```bash
+# Abre .env
+nano .env
+
+# Modifica PUBLIC_DIRECTUS_URL Y PUBLIC_SITE_URL tal cual
+PUBLIC_DIRECTUS_URL=http://dominio:8055
+PUBLIC_SITE_URL=http://dominio:3001
+
+# Abre docker-compose.yml
+nano docker-compose.yml
+
+# Modifica PUBLIC_URL de Directus
+PUBLIC_URL: ${PUBLIC_DIRECTUS_URL}
+# Modifica CORS_ORIGIN de Directus
+CORS_ORIGIN: ${PUBLIC_SITE_URL}
+# Modifica PUBLIC_DIRECTUS_URL Y PUBLIC_SITE_URL en Intranet
+PUBLIC_DIRECTUS_URL: ${PUBLIC_DIRECTUS_URL}
+PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+```
+
+### 3.5 Verificar funcionamiento con dominio
+
+```bash
+# baja y vuelve a levantar
+docker compose down
+docker compose up -d --build
+# o realizar
+docker compose down
+docker compose build
+docker compose up -d
+```
+
+ingresa a http://dominio:3001 para ver la page Astro
+ingresa a http://dominio:8055 para ver la page de Directus
+
+## 4. Instalacion y configuracion de Nginx
+
+### 4.1 Intalar Nginx
+
+```bash
+sudo apt update
+sudo apt install nginx -y
+
+# Verificamos instalacion / activacion
+sudo systemctl status nginx
+```
+
+### 4.2 Configuracion nginx
+
+```bash
+# Crear el archivo de configuracion
+
+sudo nano /etc/nginx/sites-available/dominio #ej.hospital.fach.cl
+```
+
+```nginx
+# Pegar esta configuracion
+
+server {
+    listen 80;
+    server_name intranet2.hospital.fach.cl;
+
+    # Tamaño máximo de subida de archivos (importante para Directus)
+    client_max_body_size 50M;
+
+    # ==========================================
+    # RUTA 1: DIRECTUS (El CMS) - Puerto 8055
+    # ==========================================
+    location /admin/ {
+        proxy_pass http://127.0.0.1:8055/;
+        
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Soporte para WebSockets (Directus los usa)
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+
+    # ==========================================
+    # RUTA 2: ASTRO (La Web) - Puerto 3001
+    # ==========================================
+    location / {
+        proxy_pass http://127.0.0.1:3001;
+        
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+```
+
+### 4.3 Activar Nginx y eliminar config default
+
+```bash
+# Crear enlace para activacion del sitio
+sudo ln -s /etc/nginx/sites-available/dominio /etc/nginx/sites-enabled/
+
+# Eliminar la configuracion por defecto
+sudo rm /etc/nginx/sites-enabled/default
+
+# Probar que la configuracion que creamos no tenga errores
+sudo nginx -t
+# Debe salir syntax is ok y test is successful
+
+# Recargar Nginx
+sudo systemctl reload nginx
+```
+
+### 4.4 Configurar .env y docker-compose.yml para funcionar con nginx
+
+```bash
+# Modifica PUBLIC_DIRECTUS_URL Y PUBLIC_SITE_URL de .env
+PUBLIC_DIRECTUS_URL=http://dominio/admin # Directus vivira en la ruta /admin
+PUBLIC_SITE_URL=http://dominio # Astro vivira en la ruta /
+
+# Modifica PORTS del servicio Directus e Intranet en docker-compose.yml
+# Directus
+ports:
+    - "127.0.0.1:8055:8055" # el de la derecha es el interno (docker) y el de la izquierda se expone al host
+
+# Intranet
+ports:
+    - "127.0.0.1:3001:3001"
+```
+
+### 4.5 Reconstruir docker
+```bash
+docker compose down
+docker compose up -d --build
+# o 
+docker compose down
+docker compose build
+docker compose up -d
+```
+
+## 5. Comandos utiles de Nginx
+```bash
+# Iniciar procesos de nginx
+sudo systemctl start nginx
+
+# Verificar status de nginx
+sudo systemctl status nginx
+
+# Recargar procesos de nginx
+sudo systemctl reload nginx
+
+# Que nginx inicie solo al prender la maquina
+sudo systemctl enable nginx
+
+# Revisa configuracion de nginx
+sudo cat /etc/nginx/sites-enabled/dominio
 ```
