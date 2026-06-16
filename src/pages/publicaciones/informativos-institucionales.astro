@@ -143,14 +143,39 @@ try {
                     role="button"
                     tabindex="0"
                   >
-                    <div class="card-img">
-                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
-                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    <div class="card-content">
+                      <div class="card-img">
+                        <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                        {pdfUrl && <span class="badge-pdf">PDF</span>}
+                      </div>
+                      <div class="card-info">
+                        <h3>{item.titulo}</h3>
+                        <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                      </div>
                     </div>
-                    <div class="card-info">
-                      <h3>{item.titulo}</h3>
-                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
-                    </div>
+                    
+                    {canCreate && (
+                      <div class="card-actions">
+                        <button
+                          class="btn-action btn-edit"
+                          onclick="openEditModal(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="boletines_sisaf"
+                          title="Modificar"
+                        >
+                          Modificar
+                        </button>
+                        <button
+                          class="btn-action btn-delete"
+                          onclick="confirmDelete(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="boletines_sisaf"
+                          title="Eliminar"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -183,14 +208,39 @@ try {
                     role="button"
                     tabindex="0"
                   >
-                    <div class="card-img">
-                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
-                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    <div class="card-content">
+                      <div class="card-img">
+                        <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                        {pdfUrl && <span class="badge-pdf">PDF</span>}
+                      </div>
+                      <div class="card-info">
+                        <h3>{item.titulo}</h3>
+                        <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                      </div>
                     </div>
-                    <div class="card-info">
-                      <h3>{item.titulo}</h3>
-                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
-                    </div>
+                    
+                    {canCreate && (
+                      <div class="card-actions">
+                        <button
+                          class="btn-action btn-edit"
+                          onclick="openEditModal(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="documentos_informativos"
+                          title="Modificar"
+                        >
+                          Modificar
+                        </button>
+                        <button
+                          class="btn-action btn-delete"
+                          onclick="confirmDelete(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="documentos_informativos"
+                          title="Eliminar"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -223,14 +273,39 @@ try {
                     role="button"
                     tabindex="0"
                   >
-                    <div class="card-img">
-                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
-                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    <div class="card-content">
+                      <div class="card-img">
+                        <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                        {pdfUrl && <span class="badge-pdf">PDF</span>}
+                      </div>
+                      <div class="card-info">
+                        <h3>{item.titulo}</h3>
+                        <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                      </div>
                     </div>
-                    <div class="card-info">
-                      <h3>{item.titulo}</h3>
-                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
-                    </div>
+                    
+                    {canCreate && (
+                      <div class="card-actions">
+                        <button
+                          class="btn-action btn-edit"
+                          onclick="openEditModal(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="informativo_institucional"
+                          title="Modificar"
+                        >
+                          Modificar
+                        </button>
+                        <button
+                          class="btn-action btn-delete"
+                          onclick="confirmDelete(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="informativo_institucional"
+                          title="Eliminar"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -263,14 +338,39 @@ try {
                     role="button"
                     tabindex="0"
                   >
-                    <div class="card-img">
-                      <img src={imgUrl} alt={item.titulo} loading="lazy"/>
-                      {pdfUrl && <span class="badge-pdf">PDF</span>}
+                    <div class="card-content">
+                      <div class="card-img">
+                        <img src={imgUrl} alt={item.titulo} loading="lazy"/>
+                        {pdfUrl && <span class="badge-pdf">PDF</span>}
+                      </div>
+                      <div class="card-info">
+                        <h3>{item.titulo}</h3>
+                        <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
+                      </div>
                     </div>
-                    <div class="card-info">
-                      <h3>{item.titulo}</h3>
-                      <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
-                    </div>
+                    
+                    {canCreate && (
+                      <div class="card-actions">
+                        <button
+                          class="btn-action btn-edit"
+                          onclick="openEditModal(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="informacion_comando_personal"
+                          title="Modificar"
+                        >
+                          Modificar
+                        </button>
+                        <button
+                          class="btn-action btn-delete"
+                          onclick="confirmDelete(this); event.stopPropagation();"
+                          data-item-id={item.id}
+                          data-collection="informacion_comando_personal"
+                          title="Eliminar"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -298,11 +398,12 @@ try {
 
                 return (
                   <article 
-                    class="card-item"
-                    onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
-                    role="button"
-                    tabindex="0"
-                  >
+                  class="card-item"
+                  onclick={`handleItemClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                  role="button"
+                  tabindex="0"
+                >
+                  <div class="card-content">
                     <div class="card-img">
                       <img src={imgUrl} alt={item.titulo} loading="lazy"/>
                       {pdfUrl && <span class="badge-pdf">PDF</span>}
@@ -311,7 +412,31 @@ try {
                       <h3>{item.titulo}</h3>
                       <span class="date">{new Date(item.fecha_subida).toLocaleDateString('es-CL')}</span>
                     </div>
-                  </article>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="card-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={item.id}
+                        data-collection="departamento_comunicacional"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={item.id}
+                        data-collection="departamento_comunicacional"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </article>
                 );
               })}
             </div>
@@ -330,6 +455,13 @@ try {
 </script>
 
 <script src="/scripts/upload-dynamic-modal.js" type="module"></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}
 
 <script>
   declare const openPreviewModal: any;
