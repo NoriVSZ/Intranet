@@ -4,8 +4,7 @@ import IntranetLayout from '../layouts/IntranetLayout.astro';
 import { directus } from '../lib/directus';
 import { readItems } from '@directus/sdk';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
-
-const DIRECTUS_BASE = import.meta.env.PUBLIC_DIRECTUS_URL ?? 'http://intranet2.hospital.fach.cl:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
 
 let userRole = null;
 let canCreate = false;
@@ -77,13 +76,13 @@ const getDiaHeader = (d: string, fechaStr?: string) => {
       <div class="container header-flex">
         <h1 class="entry-title">MENÚ SEMANAL</h1>
         {canCreate && (
-          <a 
-            href={`${DIRECTUS_BASE}/admin/content/menu_detalle`} 
-            target="_blank" 
+          <button
+            type="button"
+            onclick="openMenuUpdateModal()"
             class="btn btn-primary btn-create"
           >
-            Actualizar Menu Semanal
-          </a>
+            Actualizar Menú
+          </button>
         )}
       </div>
     </header>
@@ -156,3 +155,11 @@ const getDiaHeader = (d: string, fechaStr?: string) => {
     </div>
   </section>
 </IntranetLayout>
+
+<script define:vars={{ PUBLIC_DIRECTUS_URL }}>
+  window['DIRECTUS_URL'] = PUBLIC_DIRECTUS_URL;
+</script>
+
+{canCreate && (
+  <script is:inline src="/scripts/menu-update-modal.js"></script>
+)}
