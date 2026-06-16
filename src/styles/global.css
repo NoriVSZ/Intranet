@@ -1559,6 +1559,170 @@ a {
 .btn-edit:hover { background: #1976D2; }
 .btn-delete { background: #f44336; color: white; }
 .btn-delete:hover { background: #d32f2f; }
+
+/* MENU UPDATE MODAL */
+.menu-update-modal-content {
+  max-width: 1200px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.menu-update-form {
+  padding: 1rem 0;
+}
+
+.menu-semana-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.dia-card {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.dia-card h3 {
+  margin: 0 0 1rem;
+  color: #1e293b;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  border-bottom: 2px solid #47acff;
+  padding-bottom: 0.5rem;
+}
+
+.dia-card input[type="date"] {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: all 0.2s;
+  background: white;
+}
+
+.dia-card input[type="date"]:focus {
+  outline: none;
+  border-color: #47acff;
+  box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+}
+
+.dia-card input[type="date"]:required:invalid {
+  border-color: #f44336;
+}
+
+.dia-card .form-group {
+  margin-bottom: 0.75rem;
+}
+
+.dia-card label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 0.25rem;
+}
+
+.dia-card textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.dia-card textarea:focus {
+  outline: none;
+  border-color: #47acff;
+  box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+}
+/* FIX DROPDOWN EN MODAL MENU UPDATE */
+.menu-update-modal-content select {
+  width: 100%;
+  max-width: 300px;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #fff;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23475569' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+  transition: all 0.2s;
+  display: block;
+  margin: 0 auto;
+}
+
+.menu-update-modal-content select:hover {
+  border-color: #cbd5e1;
+}
+
+.menu-update-modal-content select:focus {
+  outline: none;
+  border-color: #47acff;
+  box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+}
+
+.menu-update-modal-content select option {
+  padding: 0.5rem;
+  font-size: 0.95rem;
+}
+
+/* Asegurar que el dropdown se vea por encima */
+.menu-update-modal-content {
+  position: relative;
+  z-index: 1;
+}
+
+.menu-update-modal-content select {
+  position: relative;
+  z-index: 10;
+}
+
+/* CENTRAR TÍTULO Y SUBTÍTULO DEL MODAL MENÚ */
+.menu-update-modal-content .modal-header {
+  text-align: center;
+}
+
+.menu-update-modal-content .modal-header h2 {
+  text-align: center;
+}
+
+.menu-update-modal-content .modal-header p {
+  text-align: center;
+}
+
+/* Centrar el label y el select */
+.menu-update-modal-content .form-group {
+  text-align: center;
+}
+
+.menu-update-modal-content .form-group label {
+  display: inline-block;
+  margin: 0 auto 0.5rem;
+}
+/* Modal compacto (estado inicial) */
+.menu-update-modal-content.modal-compact {
+  max-width: 500px;  /* Más pequeño */
+}
+
+/* Modal expandido (con días cargados) */
+.menu-update-modal-content {
+  max-width: 1200px;  /* Tamaño normal */
+  transition: max-width 0.3s ease;  /* Animación suave */
+}
 /* ===================================
    RESPONSIVE MEDIA QUERIES
    =================================== */
@@ -1624,6 +1788,7 @@ a {
   .card-item { flex-direction: column; align-items: flex-start; }
   .card-content { width: 100%; }
   .card-actions { width: 100%; justify-content: flex-end; }
+  .menu-semana-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {
