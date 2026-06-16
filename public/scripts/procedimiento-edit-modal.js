@@ -5,6 +5,26 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'boletines_sisaf': {
+    title: 'Modificar Boletín SISAF',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
+  'documentos_informativos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
+  'informativo_institucional': {
+    title: 'Modificar Informativo',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
+  'informacion_comando_personal': {
+    title: 'Modificar Información Comando',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
+  'departamento_comunicacional': {
+    title: 'Modificar Comunicado',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
   'sistemas_informaticos_botones':{
     title: 'Modificar Boton de sistema',
     fields: ['titulo', 'imagen', 'url', 'orden']
@@ -110,22 +130,34 @@ async function openProcedimientoEditModal(itemId, collection) {
     const fechaFormateada = item.fecha_subida ? new Date(item.fecha_subida).toISOString().split('T')[0] : '';
 
     // Obtener nombre del archivo actual
-    let nombreArchivoActual = 'Sin archivo';
-    const archivoId = item.archivo || item.imagen_portada;
+    // Obtener nombres de archivo actuales para cada campo
+    const archivoActual = {};
 
-    if (archivoId) {
-      const fileResponse = await fetch(`${window.DIRECTUS_URL}/files/${archivoId}`, {
-        credentials: 'include',
-        headers: { 'Cookie': document.cookie }
-      });
-      if (fileResponse.ok) {
-        const fileData = await fileResponse.json();
-        nombreArchivoActual = fileData.data?.title || 'Archivo actual';
+    // Cargar información de cada archivo
+    const camposArchivo = ['archivo', 'imagen', 'imagen_portada', 'archivo_pdf'];
+    for (const campo of camposArchivo) {
+      if (item[campo]) {
+        try {
+          const fileResponse = await fetch(`${window.DIRECTUS_URL}/files/${item[campo]}`, {
+            credentials: 'include',
+            headers: { 'Cookie': document.cookie }
+          });
+          if (fileResponse.ok) {
+            const fileData = await fileResponse.json();
+            archivoActual[campo] = fileData.data?.title || 'Archivo actual';
+          } else {
+            archivoActual[campo] = 'Sin archivo';
+          }
+        } catch (error) {
+          archivoActual[campo] = 'Sin archivo';
+        }
+      } else {
+        archivoActual[campo] = 'Sin archivo';
       }
     }
 
     // Generar campos dinámicamente según la configuración
-    const formFields = generateFormFields(config.fields, item, fechaFormateada, nombreArchivoActual, config);
+    const formFields = generateFormFields(config.fields, item, fechaFormateada, archivoActual, config);
 
     // Reemplazar modal de loading con el formulario
     const modal = document.querySelector('[data-edit-modal]');
@@ -174,7 +206,7 @@ async function openProcedimientoEditModal(itemId, collection) {
   }
 }
 
-function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, config) {
+function generateFormFields(fields, item, fechaFormateada, archivoActual, config) {
   let html = '';
   const descripcionOptional = config?.descripcionOptional || false;
 
@@ -320,7 +352,7 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
           <div class="form-group">
             <label>Archivo Actual</label>
             <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
-              ${nombreArchivoActual}
+              ${archivoActual.archivo || 'Sin archivo'}
             </div>
           </div>
 
@@ -360,7 +392,7 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
           <div class="form-group">
             <label>Imagen de Portada Actual</label>
             <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
-              ${nombreArchivoActual}
+              ${archivoActual.imagen_portada || 'Sin archivo'}
             </div>
           </div>
 
@@ -385,7 +417,7 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
           <div class="form-group">
             <label>Imagen Actual</label>
             <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
-              ${nombreArchivoActual}
+              ${archivoActual.imagen || 'Sin archivo'}
             </div>
           </div>
 
@@ -401,6 +433,31 @@ function generateFormFields(fields, item, fechaFormateada, nombreArchivoActual, 
               <div class="file-info" id="edit-imagen-info"></div>
             </div>
             <small class="help-text">Deja vacío para mantener la imagen actual</small>
+          </div>
+        `;
+        break;
+
+      case 'archivo_pdf':
+        html += `
+          <div class="form-group">
+            <label>PDF Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${archivoActual.archivo_pdf || 'Sin archivo'}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-archivo-pdf">Nuevo PDF (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-archivo-pdf" 
+                name="archivo_pdf" 
+                accept=".pdf"
+              />
+              <div class="file-info" id="edit-archivo-pdf-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener el PDF actual</small>
           </div>
         `;
         break;
@@ -431,8 +488,32 @@ function initEditModalLogic(itemId, collection, config) {
   const btnLoading = btnSubmit?.querySelector('.btn-loading');
   const portadaFileInput = document.getElementById('edit-imagen-portada');
   const portadaInfo = document.getElementById('edit-portada-info');
+  const imagenFileInput = document.getElementById('edit-imagen');
+  const imagenInfo = document.getElementById('edit-imagen-info');
+  const archivoPdfInput = document.getElementById('edit-archivo-pdf');
+  const archivoPdfInfo = document.getElementById('edit-archivo-pdf-info');
 
   if (!form) return;
+
+  if (imagenFileInput) {
+    imagenFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file && imagenInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        imagenInfo.textContent = `${file.name} (${size} MB)`;
+      }
+    });
+  }
+
+  if (archivoPdfInput) {
+    archivoPdfInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file && archivoPdfInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        archivoPdfInfo.textContent = `${file.name} (${size} MB)`;
+      }
+    });
+  }
 
   if (portadaFileInput) {
     portadaFileInput.addEventListener('change', (e) => {
@@ -569,6 +650,52 @@ function initEditModalLogic(itemId, collection, config) {
             
             const portadaData = await portadaResponse.json();
             updateData.imagen_portada = portadaData.data?.id;
+          }
+          break;
+
+        case 'imagen':
+          const nuevaImagen = document.getElementById('edit-imagen')?.files?.[0];
+          if (nuevaImagen) {
+            const imagenFormData = new FormData();
+            imagenFormData.append('file', nuevaImagen);
+            imagenFormData.append('title', `Imagen - ${updateData.titulo || 'Documento'}`);
+            
+            const imagenResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: imagenFormData
+            });
+            
+            if (!imagenResponse.ok) {
+              throw new Error('Error al subir la nueva imagen');
+            }
+            
+            const imagenData = await imagenResponse.json();
+            updateData.imagen = imagenData.data?.id;
+          }
+          break;
+
+        case 'archivo_pdf':
+          const nuevoPdf = document.getElementById('edit-archivo-pdf')?.files?.[0];
+          if (nuevoPdf) {
+            const pdfFormData = new FormData();
+            pdfFormData.append('file', nuevoPdf);
+            pdfFormData.append('title', `PDF - ${updateData.titulo || 'Documento'}`);
+            
+            const pdfResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: pdfFormData
+            });
+            
+            if (!pdfResponse.ok) {
+              throw new Error('Error al subir el nuevo PDF');
+            }
+            
+            const pdfData = await pdfResponse.json();
+            updateData.archivo_pdf = pdfData.data?.id;
           }
           break;
       
