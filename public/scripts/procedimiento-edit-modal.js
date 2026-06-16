@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'boletines_div_org_salud': {
+    title: 'Modificar Boletin',
+    fields: ['titulo', 'imagen', 'archivo_pdf']
+  },
   'boletines_sisaf': {
     title: 'Modificar Boletín SISAF',
     fields: ['titulo', 'imagen', 'archivo_pdf']
