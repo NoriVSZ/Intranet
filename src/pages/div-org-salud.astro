@@ -144,19 +144,46 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                             const safeTitulo = b.titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
 
                             return (
-                                <article class="card-item"
-                                onclick={`handleBoletinClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
-                                role="button"
-                                tabindex="0">
-                                    <div class="card-img">
-                                        <img src={imgUrl} alt={b.titulo} loading="lazy"/>
-                                        {pdfUrl && <span class="badge-pdf">PDF</span>}
-                                    </div>
-                                    <div class="card-info">
-                                        <h3>{b.titulo}</h3>
-                                        <span class="date">{new Date(b.fecha_subida).toLocaleDateString('es-CL')}</span>
-                                    </div>
-                                </article>
+                                <div class="card-wrapper">
+                                    <article class="card-item"
+                                        onclick={`handleBoletinClick('${imgUrl}', '${pdfUrl || ''}', '${safeTitulo}')`}
+                                        role="button"
+                                        tabindex="0">
+                                        <div class="card-content">
+                                        <div class="card-img">
+                                            <img src={imgUrl} alt={b.titulo} loading="lazy"/>
+                                            {pdfUrl && <span class="badge-pdf">PDF</span>}
+                                        </div>
+                                        <div class="card-info">
+                                            <h3>{b.titulo}</h3>
+                                            <span class="date">{new Date(b.fecha_subida).toLocaleDateString('es-CL')}</span>
+                                        </div>
+                                        </div>
+                                        
+                                        {canCreate && (
+                                        <div class="card-actions">
+                                            <button
+                                            class="btn-action btn-edit"
+                                            onclick="openEditModal(this); event.stopPropagation();"
+                                            data-item-id={b.id}
+                                            data-collection="boletines_div_org_salud"
+                                            title="Modificar"
+                                            >
+                                            Modificar
+                                            </button>
+                                            <button
+                                            class="btn-action btn-delete"
+                                            onclick="confirmDelete(this); event.stopPropagation();"
+                                            data-item-id={b.id}
+                                            data-collection="boletines_div_org_salud"
+                                            title="Eliminar"
+                                            >
+                                            Eliminar
+                                            </button>
+                                        </div>
+                                        )}
+                                    </article>
+                                </div>
                             );
                         })}
                     </div>
@@ -206,6 +233,13 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
 </script>
 
 <script src="/scripts/upload-dynamic-modal.js" type="module"></script>
+
+{canCreate && (
+    <>
+        <script is:inline src="/scripts/action-buttons.v2.js"></script>
+        <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    </>
+)}
 
 <!-- Lógica Específica de la Página -->
 <script>
