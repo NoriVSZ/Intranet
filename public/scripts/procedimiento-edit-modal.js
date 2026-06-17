@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'ges': {
+    title: 'Editar Documento GES',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'vds_contenido_clinico': {
     title: 'Modificar Video',
     fields: ['titulo', 'imagen', 'video', 'url']
