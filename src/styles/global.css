@@ -1958,6 +1958,32 @@ a {
   flex: 1;
   cursor: pointer;
 }
+/* Ley de Deberes y Derechos - Separación entre categorías */
+.ley-deberes-content .ges-docs {
+  margin-bottom: 2.5rem;
+  padding: 2rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border: 1px solid #e2e8f0;
+}
+
+.ley-deberes-content .ges-docs:last-child {
+  margin-bottom: 0;
+}
+
+.ley-deberes-content .section-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #f1f5f9;
+}
+
+.ley-deberes-content .section-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #1e293b;
+  font-weight: 700;
+}
 
 /* ===================================
    RESPONSIVE MEDIA QUERIES
