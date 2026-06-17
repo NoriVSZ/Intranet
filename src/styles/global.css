@@ -375,7 +375,7 @@ a {
 .ges-docs h3 { margin: 0 0 1.5rem; font-size: 1.25rem; color: #1e293b; font-weight: 700; padding-bottom: 0.75rem; border-bottom: 2px solid #e2e8f0; }
 .ges-docs ul { list-style: none; padding: 0; margin: 0; }
 .ges-docs li { margin-bottom: 1rem; padding-left: 2rem; position: relative; }
-.ges-docs li::before { content: "📄"; position: absolute; left: 0; top: 0; font-size: 1.1rem; }
+.ges-docs li::before { position: absolute; left: 0; top: 0; font-size: 1.1rem; }
 .ges-docs li:last-child { margin-bottom: 0; }
 .ges-docs a {
   display: block; padding: 0.875rem 1rem; background: #f1f5f9; color: #1d4ed8;
@@ -1941,6 +1941,22 @@ a {
   background: #f8fafc;
   border-radius: 12px;
   border: 1px dashed #cbd5e1;
+}
+
+/* GES - Estilos adicionales */
+.ges-docs .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.documento-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  cursor: pointer;
 }
 
 /* ===================================
