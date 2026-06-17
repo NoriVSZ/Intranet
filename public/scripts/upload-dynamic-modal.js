@@ -5,6 +5,35 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'ges':{
+    title: 'Agregar Documento GES',
+    collection: 'ges',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del Documento',
+        placeholder: 'Ej: Formulario GES'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualizacion',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
   'boletines_div_org_salud': {
     title: 'Subir Boletín',
     collection: 'boletines_div_org_salud',
