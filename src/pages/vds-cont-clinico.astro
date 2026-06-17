@@ -1,0 +1,203 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../lib/directus';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar videos
+let videos: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('vds_contenido_clinico', {
+      fields: ['id', 'titulo', 'imagen', 'video', 'url', 'duracion', 'fecha_subida'],
+      sort: ['-fecha_subida']
+    })
+  );
+  videos = Array.isArray(response) ? response : [];
+} catch (error) {
+  console.error('Error cargando videos:', error);
+  videos = [];
+}
+
+// Helper para obtener duración formateada
+const formatDuration = (seconds: any) => {
+  if (!seconds || isNaN(seconds)) return '';
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+
+// Helper para obtener ID de archivo
+const getFileId = (field: any) => {
+  if (!field) return null;
+  if (typeof field === 'string') return field;
+  if (typeof field === 'object' && field.id) return field.id;
+  return null;
+};
+---
+
+<IntranetLayout title="Videos con Contenido Clínico">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">VIDEOS CON CONTENIDO CLÍNICO</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="videos-section">
+    <div class="container">
+      {canCreate && (
+        <div class="section-actions">
+          <button 
+            type="button"
+            onclick="openVideoUploadModal()"
+            class="btn-add-video"
+            title="Agregar video"
+          >
+            +
+          </button>
+        </div>
+      )}
+      
+      {videos && videos.length > 0 ? (
+        <div class="videos-grid">
+          {videos.map((video) => {
+            if (!video) return null;
+            
+            const imagenId = getFileId(video.imagen);
+            const portadaUrl = imagenId ? getAssetUrl(imagenId) : '/placeholder-video.jpg';
+            const videoId = getFileId(video.video);
+            const videoUrl = videoId ? getAssetUrl(videoId) : '';
+            const youtubeUrl = video.url || '';
+            const duracion = formatDuration(video.duracion);
+            const esYouTube = !!youtubeUrl && !videoId;
+            const titulo = video.titulo || 'Sin título';
+            const fechaStr = video.fecha_subida ? new Date(video.fecha_subida).toLocaleDateString('es-CL') : '';
+            
+            // Escapar para onclick
+            const safeTitulo = titulo.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeYoutubeUrl = youtubeUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeVideoUrl = videoUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+            return (
+              <div class="card-wrapper">
+                <article 
+                  class="video-card"
+                  onclick={`handleVideoClick('${safeYoutubeUrl}', '${safeVideoUrl}', '${safeTitulo}')`}
+                  role="button"
+                  tabindex="0"
+                >
+                  <div class="card-content">
+                    <div class="video-thumbnail">
+                      <img
+                        src={portadaUrl}
+                        alt={titulo}
+                        class="video-img"
+                        loading="lazy"
+                      />
+                      {duracion && (
+                        <span class="video-duration">{duracion}</span>
+                      )}
+                      {esYouTube && (
+                        <span class="badge-youtube">YouTube</span>
+                      )}
+                    </div>
+                    
+                    <div class="video-info">
+                      <h3 class="video-title">{titulo}</h3>
+                      {fechaStr && (
+                        <span class="video-date">{fechaStr}</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="video-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={video.id}
+                        data-collection="vds_contenido_clinico"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={video.id}
+                        data-collection="vds_contenido_clinico"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </article>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="empty-state">No hay videos publicados aún</p>
+      )}
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/video-upload-modal.js"></script>
+  </>
+)}
+
+<script>
+  // Función para manejar click en videos
+  (window as any).handleVideoClick = (youtubeUrl: string, videoUrl: string, titulo: string) => {
+    const urlToOpen = youtubeUrl || videoUrl;
+    
+    if (urlToOpen) {
+      window.open(urlToOpen, '_blank');
+    } else {
+      alert('Este video no tiene contenido disponible');
+    }
+  };
+</script>
