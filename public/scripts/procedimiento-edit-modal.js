@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'ley_deberes_derechos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'fecha_subida']
+  },
   'ges': {
     title: 'Editar Documento GES',
     fields: ['titulo', 'archivo', 'orden']
@@ -472,6 +476,19 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           </div>
         `;
         break;
+
+      case 'categoria':
+        html += `
+          <div class="form-group">
+            <label for="edit-categoria">Categoría *</label>
+            <select id="edit-categoria" name="categoria" required>
+              <option value="principales" ${item.categoria === 'principales' ? 'selected' : ''}>Documentos Principales</option>
+              <option value="imprimir" ${item.categoria === 'imprimir' ? 'selected' : ''}>Documentos para Imprimir</option>
+              <option value="reglamentos" ${item.categoria === 'reglamentos' ? 'selected' : ''}>Reglamentos y Protocolos</option>
+            </select>
+          </div>
+        `;
+        break;
     }
   });
 
@@ -591,6 +608,15 @@ function initEditModalLogic(itemId, collection, config) {
           updateData.sitio = formData.get('sitio');
           if (!updateData.sitio) {
             showStatus('El nombre del sitio es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'categoria':
+          updateData.categoria = formData.get('categoria');
+          if (!updateData.categoria) {
+            showStatus('La categoría es obligatoria', 'error');
             setLoading(false);
             return;
           }

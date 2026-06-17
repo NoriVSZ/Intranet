@@ -5,6 +5,38 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'ley_deberes_derechos': {
+    title: 'Agregar Documento',
+    collection: 'ley_deberes_derechos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del documento',
+        placeholder: 'Ej: Ley de derecho del paciente'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF, Word, etc.'
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoria',
+        options: [
+          {value: 'principales', label: 'Documentos Principales'},
+          {value: 'imprimir', label: 'Documentos para Imprimir'},
+          {value: 'reglamentos', label: 'Reglamentos y Protocolos'}
+        ]
+      }
+    ]
+  },
   'ges':{
     title: 'Agregar Documento GES',
     collection: 'ges',
@@ -287,7 +319,7 @@ function openDynamicModal(collectionKey, options = {}) {
         </div>
 
         <form id="dynamic-upload-form" class="upload-form">
-          ${config.fields.map(field => renderField(field)).join('')}
+          ${config.fields.map(field => renderField(field, options)).join('')}
           
           <div class="upload-status" id="upload-status"></div>
 
@@ -309,13 +341,16 @@ function openDynamicModal(collectionKey, options = {}) {
   document.body.style.overflow = 'hidden';
   
   // Inicializar lógica
-  initDynamicModalLogic(config);
+  initDynamicModalLogic(config, options);
 }
 
 // Renderizar campo según tipo
-function renderField(field) {
+function renderField(field, options = {}) {
   const required = field.required ? '*' : '';
   const helpText = field.help ? `<small class="help-text">${field.help}</small>` : '';
+  
+  // Si el campo tiene un valor predefinido en options
+  const defaultValue = options[field.name] || '';
   
   switch(field.type) {
     case 'text':
@@ -329,6 +364,7 @@ function renderField(field) {
             ${field.required ? 'required' : ''}
             placeholder="${field.placeholder || ''}"
             class="${field.class || ''}"
+            value="${defaultValue}"
           />
           ${helpText}
         </div>
@@ -344,7 +380,7 @@ function renderField(field) {
             rows="5"
             ${field.required ? 'data-required="true"' : ''}
             placeholder="${field.placeholder || ''}"
-          ></textarea>
+          >${defaultValue}</textarea>
           ${helpText}
         </div>
       `;
@@ -357,7 +393,7 @@ function renderField(field) {
             id="${field.name}" 
             name="${field.name}"
             ${field.required ? 'aria-required="true"' : ''}
-          ></textarea>
+          >${defaultValue}</textarea>
           ${helpText}
         </div>
       `;
@@ -400,15 +436,52 @@ function renderField(field) {
         </div>
       `;
       
+    case 'select':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <select 
+            id="${field.name}" 
+            name="${field.name}" 
+            ${field.required ? 'required' : ''}
+            ${defaultValue ? 'disabled' : ''}
+          >
+            <option value="">Seleccionar...</option>
+            ${(field.options || []).map(opt => `
+              <option value="${opt.value}" ${opt.value === defaultValue ? 'selected' : ''}>${opt.label}</option>
+            `).join('')}
+          </select>
+          ${helpText}
+        </div>
+      `;
+      
+    case 'number':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <input 
+            type="number" 
+            id="${field.name}" 
+            name="${field.name}" 
+            ${field.required ? 'required' : ''}
+            placeholder="${field.placeholder || ''}"
+            value="${defaultValue}"
+          />
+          ${helpText}
+        </div>
+      `;
+      
     default:
       return '';
   }
 }
 
 // Inicializar lógica del modal
-function initDynamicModalLogic(config) {
+function initDynamicModalLogic(config, options = {}) {
   const form = document.getElementById('dynamic-upload-form');
   const btnSubmit = document.getElementById('btn-submit');
+
+  initFileInputs();
   
   // Inicializar TinyMCE si existe campo WYSIWYG
   if (config.features?.includes('wysiwyg')) {
@@ -428,7 +501,25 @@ function initDynamicModalLogic(config) {
   // Manejar submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    await handleSubmit(form, config, btnSubmit);
+    await handleSubmit(form, config, btnSubmit, options);
+  });
+}
+
+function initFileInputs() {
+  const fileInputs = document.querySelectorAll('input[type="file"]');
+
+  fileInputs.forEach(input => {
+    input.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      const fileInfo = document.getElementById(`${input.name}-info`);
+
+      if (file && fileInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        fileInfo.textContent = `${file.name} (${size} MB)`;
+        fileInfo.style.color = '#2f7acf';
+        fileInfo.style.fontWeight = '500'
+      }
+    });
   });
 }
 
@@ -599,7 +690,7 @@ function getDragAfterElement(container, y) {
 }
 
 // Manejar submit del formulario
-async function handleSubmit(form, config, btnSubmit) {
+async function handleSubmit(form, config, btnSubmit, options = {}) {
     if(config.features?.includes('wysiwyg')) {
       const editor = tinymce.get('contenido');
       if (editor) {
@@ -666,6 +757,13 @@ async function handleSubmit(form, config, btnSubmit) {
         if (galleryIds?.length) {
           itemData[field.name] = galleryIds.map(id => ({ directus_files_id: id }));
         }
+      }
+    });
+    
+    // Agregar campos de options que no estén en el form (como categoria predefinida)
+    Object.keys(options).forEach(key => {
+      if (!itemData[key]) {
+        itemData[key] = options[key];
       }
     });
     
