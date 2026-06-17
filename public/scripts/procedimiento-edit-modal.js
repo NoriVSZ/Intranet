@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'vds_contenido_clinico': {
+    title: 'Modificar Video',
+    fields: ['titulo', 'imagen', 'video', 'url']
+  },
   'boletines_div_org_salud': {
     title: 'Modificar Boletin',
     fields: ['titulo', 'imagen', 'archivo_pdf']
@@ -312,7 +316,6 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
               type="url" 
               id="edit-url" 
               name="url" 
-              required 
               value="${item.url || ''}"
               placeholder="https://ejemplo.com"
             />
@@ -600,12 +603,7 @@ function initEditModalLogic(itemId, collection, config) {
           break;
 
         case 'url':
-          updateData.url = formData.get('url');
-          if (!updateData.url) {
-            showStatus('La URL es obligatoria', 'error');
-            setLoading(false);
-            return;
-          }
+          updateData.url = formData.get('url') || null;
           break;
 
         case 'orden':
