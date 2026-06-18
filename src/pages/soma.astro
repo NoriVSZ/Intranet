@@ -304,7 +304,7 @@ function getBoletinPreview(item: any) {
                   <article class="boletin-card">
                     <div 
                       class="boletin-card-content"
-                      onclick="event.stopPropagation(); openPreviewModal(`${preview.url}`, `${safeTitulo}`, `${preview.tipo}`)"
+                      onclick={`event.stopPropagation(); openPreviewModal('${preview.url}', '${safeTitulo}', '${preview.tipo}')`}
                       role="button"
                       tabindex="0"
                     >
