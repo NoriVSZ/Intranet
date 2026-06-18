@@ -247,34 +247,58 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
   declare const openPreviewModal: any;
   declare const openUploadModal: any;
 
-  // Lógica de Tabs
-  document.addEventListener('DOMContentLoaded', () => {
+  // Función para activar tab
+  function activateTab(tabId: string, updateHash: boolean = true) {
     const tabs = document.querySelectorAll('.tab-btn');
     const panes = document.querySelectorAll('.tab-pane');
     
-    // Agregado tipo :string a tabId
-    function activateTab(tabId: string) {
-      tabs.forEach(t => t.classList.remove('active'));
-      panes.forEach(p => p.classList.remove('active'));
-      
-      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
-      const pane = document.getElementById(`tab-${tabId}`);
-      
-      if (btn) btn.classList.add('active');
-      if (pane) pane.classList.add('active');
+    tabs.forEach(t => t.classList.remove('active'));
+    panes.forEach(p => p.classList.remove('active'));
+    
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    const pane = document.getElementById(`tab-${tabId}`);
+    
+    if (btn) btn.classList.add('active');
+    if (pane) pane.classList.add('active');
+    
+    // Actualizar hash de la URL
+    if (updateHash) {
+      window.location.hash = tabId;
     }
+  }
 
+  // Lógica de Tabs
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.tab-btn');
+    
+    // Agregar event listeners a los tabs
     tabs.forEach(tab => {
       tab.addEventListener('click', () => {
         const target = tab.getAttribute('data-tab');
-        if (target) activateTab(target);
+        if (target) activateTab(target, true);
       });
     });
 
+    // Al cargar la página, verificar si hay hash en la URL
     const hash = window.location.hash.replace('#', '');
     if (hash && ['introduccion', 'organigrama', 'boletines', 'noticias'].includes(hash)) {
-      activateTab(hash);
+      activateTab(hash, false);
+    } else {
+      // Si no hay hash, activar el primer tab por defecto
+      const firstTab = document.querySelector('.tab-btn');
+      if (firstTab) {
+        const firstTabId = firstTab.getAttribute('data-tab');
+        if (firstTabId) activateTab(firstTabId, false);
+      }
     }
+
+    // Escuchar cambios en el hash (cuando el usuario usa los botones atrás/adelante del navegador)
+    window.addEventListener('hashchange', () => {
+      const newHash = window.location.hash.replace('#', '');
+      if (newHash && ['introduccion', 'organigrama', 'boletines', 'noticias'].includes(newHash)) {
+        activateTab(newHash, false);
+      }
+    });
   });
 
   (window as any).handleBoletinClick = (imgUrl: string, pdfUrl: string, titulo: string) => {

@@ -341,22 +341,71 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
 <script is:inline src="/scripts/galeria-preview-modal.js"></script>
 
 <script is:inline>
-  window.switchTab = function(tabId) {
-    document.querySelectorAll('.tab-h-btn, .tab-v-btn').forEach(function(btn) {
+  // Función para cambiar de tab (horizontales o verticales)
+  window.switchTab = function(tabId, updateHash = true) {
+    // Determinar si es horizontal o vertical
+    const isHorizontal = tabId.startsWith('h');
+    
+    // Desactivar todos los tabs
+    document.querySelectorAll('.tab-h-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-v-btn').forEach(function(btn) {
       btn.classList.remove('active');
     });
     
-    var selectedBtn = document.querySelector('[data-tab="' + tabId + '"]');
-    if (selectedBtn) selectedBtn.classList.add('active');
-    
+    // Desactivar todos los paneles
     document.querySelectorAll('.contenido-pane').forEach(function(pane) {
       pane.classList.remove('active');
     });
     
+    // Activar el tab seleccionado
+    if (isHorizontal) {
+      var selectedBtn = document.querySelector('[data-tab-h="' + tabId + '"]');
+      if (selectedBtn) selectedBtn.classList.add('active');
+    } else {
+      var selectedBtn = document.querySelector('[data-tab-v="' + tabId + '"]');
+      if (selectedBtn) selectedBtn.classList.add('active');
+    }
+    
+    // Activar el panel correspondiente
     var selectedPane = document.querySelector('.contenido-pane[data-tab="' + tabId + '"]');
     if (selectedPane) selectedPane.classList.add('active');
+    
+    // Actualizar hash de la URL
+    if (updateHash) {
+      window.location.hash = tabId;
+    }
   };
 
+  // Lista de tabs válidos
+  var validTabs = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 
+                   'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10',
+                   'v11', 'v12', 'v13', 'v14', 'v15', 'v16', 'v17', 'v18'];
+
+  // Al cargar la página, verificar si hay hash en la URL
+  document.addEventListener('DOMContentLoaded', function() {
+    var hash = window.location.hash.replace('#', '');
+    
+    // Si hay hash y es un tab válido, activarlo
+    if (hash && validTabs.includes(hash)) {
+      switchTab(hash, false);
+      return;
+    }
+    
+    // Si no hay hash, activar el primer tab horizontal por defecto
+    switchTab('h1', false);
+  });
+
+  // Escuchar cambios en el hash (cuando el usuario usa los botones atrás/adelante del navegador)
+  window.addEventListener('hashchange', function() {
+    var hash = window.location.hash.replace('#', '');
+    if (hash && validTabs.includes(hash)) {
+      switchTab(hash, false);
+    }
+  });
+
+  // Funciones de galería
   window.openArticuloGaleria = function(medios, startIndex) {
     if (startIndex === undefined) startIndex = 0;
     if (typeof window.openGaleriaPreviewModal === 'function') {
