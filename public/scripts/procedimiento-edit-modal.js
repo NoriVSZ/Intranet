@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'denuncias_acoso_sexual':{
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'ley_deberes_derechos': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'fecha_subida']

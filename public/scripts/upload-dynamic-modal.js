@@ -5,6 +5,35 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'denuncias_acoso_sexual' : {
+    title: 'Agregar Documento',
+    collection: 'denuncias_acoso_sexual',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del Documento',
+        placeholder: 'Ej: Norma de conocimiento...'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualizacion',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
   'ley_deberes_derechos': {
     title: 'Agregar Documento',
     collection: 'ley_deberes_derechos',
