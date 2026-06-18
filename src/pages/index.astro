@@ -92,11 +92,11 @@ const getFileId = (file: { id: any; }) => {
             {anunciosParaMostrar.map((anuncio, index) => {
               const archivoId = getFileId(anuncio?.archivo);
               const archivoUrl = archivoId 
-                ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}` 
+                ? `${import.meta.env.PUBLIC_DIRECTUS_URL}/assets/${archivoId}`
                 : null;
               
               return (
-                <div 
+                <div
                   class={`anuncio-slide ${index === 0 ? 'active' : ''}`} 
                   data-anuncio-id={anuncio.id}
                 >
@@ -207,7 +207,7 @@ const getFileId = (file: { id: any; }) => {
                 )}
               </>
             );
-          })()
+          })
         )}
       </div>
     </div>
