@@ -5,6 +5,34 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'soma_protocolos': {
+    title: 'Modificar Contenido de Protocolos',
+    fields: ['titulo', 'tipo_contenido', 'archivo', 'url', 'orden']
+  },
+  'soma_capacitacion': {
+    title: 'Modificar Contenido de Capacitación',
+    fields: ['titulo', 'subcategoria', 'tipo_contenido', 'archivo', 'url']
+  },
+  'soma_emergencias': {
+    title: 'Modificar Contenido de Emergencias',
+    fields: ['titulo', 'subcategoria', 'tipo_contenido', 'archivo', 'url']
+  },
+  'soma_seguridad': {
+    title: 'Modificar Contenido de Seguridad',
+    fields: ['titulo', 'subcategoria', 'tipo_contenido', 'archivo', 'url']
+  },
+  'soma_documentacion': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'subcategoria', 'tipo_contenido', 'archivo', 'url']
+  },
+  'soma_organigrama': {
+    title: 'Modificar Organigrama',
+    fields: ['titulo', 'subcategoria', 'tipo_contenido', 'archivo', 'url']
+  },
+  'soma_boletines': {
+    title: 'Modificar Boletín SOMA',
+    fields: ['titulo', 'imagen_portada', 'archivo']
+  },
   'denuncias_acoso_sexual':{
     title: 'Editar Documento',
     fields: ['titulo', 'archivo', 'orden']
@@ -232,6 +260,36 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
 
   fields.forEach(field => {
     switch(field) {
+      case 'subcategoria':
+        html += `
+          <div class="form-group">
+            <label for="edit-subcategoria">Subcategoría *</label>
+            <input 
+              type="text" 
+              id="edit-subcategoria" 
+              name="subcategoria" 
+              required 
+              value="${item.subcategoria || ''}"
+              placeholder="Ej: Accidente Cortopunzantes"
+            />
+          </div>
+        `;
+        break;
+
+      case 'tipo_contenido':
+        html += `
+          <div class="form-group">
+            <label for="edit-tipo-contenido">Tipo de Contenido *</label>
+            <select id="edit-tipo-contenido" name="tipo_contenido" required>
+              <option value="pdf" ${item.tipo_contenido === 'pdf' ? 'selected' : ''}>PDF</option>
+              <option value="imagen" ${item.tipo_contenido === 'imagen' ? 'selected' : ''}>Imagen</option>
+              <option value="video" ${item.tipo_contenido === 'video' ? 'selected' : ''}>Video</option>
+              <option value="link" ${item.tipo_contenido === 'link' ? 'selected' : ''}>Link Externo</option>
+              <option value="pptx" ${item.tipo_contenido === 'pptx' ? 'selected' : ''}>PowerPoint</option>
+            </select>
+          </div>
+        `;
+        break;
       case 'titulo_documento':
         html += `
           <div class="form-group">
@@ -581,6 +639,20 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
+        case 'subcategoria':
+          const subcategoria = formData.get('subcategoria');
+          if (!subcategoria) {
+            showStatus('La subcategoría es obligatoria', 'error');
+            setLoading(false);
+            return;
+          }
+          updateData.subcategoria = subcategoria;
+          break;
+
+        case 'tipo_contenido':
+          updateData.tipo_contenido = formData.get('tipo_contenido');
+          break;
+
         case 'titulo_documento':
           updateData.titulo_documento = formData.get('titulo_documento');
           if (!updateData.titulo_documento) {
@@ -739,8 +811,8 @@ function initEditModalLogic(itemId, collection, config) {
     }
 
     // Validar tamaño del archivo si se sube uno nuevo
-    if (nuevoArchivo && nuevoArchivo.size > 10 * 1024 * 1024) {
-      showStatus('El archivo no debe superar los 10MB', 'error');
+    if (nuevoArchivo && nuevoArchivo.size > 50 * 1024 * 1024) {
+      showStatus('El archivo no debe superar los 50MB', 'error');
       return;
     }
 
