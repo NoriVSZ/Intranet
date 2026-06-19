@@ -1,7 +1,6 @@
 ---
 export const prerender = false;
 
-
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus, getAssetUrl } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
@@ -35,14 +34,24 @@ try {
   console.error('Error verificando rol:', error);
 }
 
-// Cargar documentos
-let documentos: any[] = [];
+// Cargar documentos filtrados por categoría
+let enfermedadesCronicas: any[] = [];
+let documentosDisponibles: any[] = [];
 
 try {
-  documentos = await directus.request(
-    readItems('ges', {
+  enfermedadesCronicas = await directus.request(
+    readItems('fundacion_perez_rifo', {
+      filter: { categoria: { _eq: 'enfermedades_cronicas' } },
       sort: ['orden'],
-      fields: ['id', 'titulo', 'archivo', 'orden']
+      fields: ['id', 'titulo', 'archivo', 'orden', 'categoria']
+    })
+  ) || [];
+  
+  documentosDisponibles = await directus.request(
+    readItems('fundacion_perez_rifo', {
+      filter: { categoria: { _eq: 'documentos_disponibles' } },
+      sort: ['orden'],
+      fields: ['id', 'titulo', 'archivo', 'orden', 'categoria']
     })
   ) || [];
 } catch (error) {
@@ -60,21 +69,13 @@ try {
   </Fragment>
 
   <div class="ges-content">
-    <div class="ges-wrapper">
-      <p class="ges-instruction">
-        Enfermedades Crónicas y Otras (Fundación Dr. Jorge Pérez Rifo-ECO)
-      </p>
-      <p class="ges-instruction">
-        Sugerencias o Consultas a "<a href="mailto:rpavez@fundacionjpr.cl">Rosa Ester Pavez</a>" ( Jefe de Gestión Farmacéutica )
-      </p>
-    </div>
     <div class="ges-docs">
       <div class="section-header">
-        <h3>Documentos Disponibles:</h3>
+        <h3>Enfermedades Crónicas y otras (Fundación Dr. Jorge Pérez Rifo-ECO)</h3>
         {canCreate && (
           <button 
             type="button"
-            onclick="openDynamicModal('ges')"
+            onclick="openDynamicModal('fundacion_perez_rifo', {'categoria': 'enfermedades_cronicas'})"
             class="btn-add-documento"
           >
             +
@@ -83,12 +84,11 @@ try {
       </div>
       
       <ul>
-        {documentos.map((doc) => {
+        {enfermedadesCronicas.map((doc) => {
           const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
           const fileUrl = fileId ? getAssetUrl(fileId) : '#';
           const titulo = doc.titulo || 'Documento sin título';
           
-          // Escapar para onclick
           const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
           const safeFileUrl = fileUrl.replace(/'/g,"\\'").replace(/"/g, '&quot;');
 
@@ -102,24 +102,74 @@ try {
               
               {canCreate && (
                 <div class="documento-actions">
-                  <button
-                    class="btn-action btn-edit"
-                    onclick="openEditModal(this); event.stopPropagation();"
-                    data-item-id={doc.id}
-                    data-collection="ges"
-                    title="Modificar"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    class="btn-action btn-delete"
-                    onclick="confirmDelete(this); event.stopPropagation();"
-                    data-item-id={doc.id}
-                    data-collection="ges"
-                    title="Eliminar"
-                  >
-                    Eliminar
-                  </button>
+                  <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={doc.id} data-collection="fundacion_perez_rifo" title="Modificar">Editar</button>
+                  <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={doc.id} data-collection="fundacion_perez_rifo" title="Eliminar">Eliminar</button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+    
+    <!-- BANNER DESTACADO PARA CONTACTO -->
+    <div class="contact-banner">
+      <a href="mailto:rpavez@fundacionjpr.cl" class="contact-banner-link">
+        <div class="contact-banner-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+        </div>
+        <div class="contact-banner-content">
+          <span class="contact-banner-label">Sugerencias o Consultas</span>
+          <span class="contact-banner-email">rpavez@fundacionjpr.cl</span>
+          <span class="contact-banner-name">ROSA ESTER PAVEZ · Jefe Gestión Farmacéutica</span>
+        </div>
+        <div class="contact-banner-arrow">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </div>
+      </a>
+    </div>
+    
+    <div class="ges-docs">
+      <div class="section-header">
+        <h3>Documentos Disponibles:</h3>
+        {canCreate && (
+          <button 
+            type="button"
+            onclick="openDynamicModal('fundacion_perez_rifo', {'categoria': 'documentos_disponibles'})"
+            class="btn-add-documento"
+          >
+            +
+          </button>
+        )}
+      </div>
+      
+      <ul>
+        {documentosDisponibles.map((doc) => {
+          const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+          const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+          const titulo = doc.titulo || 'Documento sin título';
+          
+          const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+          const safeFileUrl = fileUrl.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+          return (
+            <li class="documento-item">
+              <div class="documento-content" onclick={`handleDocumentoClick('${safeFileUrl}', '${safeTitulo}')`}>
+                <a href={fileUrl} class="documento-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+                  {titulo}
+                </a>
+              </div>
+              
+              {canCreate && (
+                <div class="documento-actions">
+                  <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={doc.id} data-collection="fundacion_perez_rifo" title="Modificar">Editar</button>
+                  <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={doc.id} data-collection="fundacion_perez_rifo" title="Eliminar">Eliminar</button>
                 </div>
               )}
             </li>
@@ -129,3 +179,136 @@ try {
     </div>
   </div>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script>
+  // Función para manejar click en documentos
+  (window as any).handleDocumentoClick = (fileUrl: string, titulo: string) => {
+    window.open(fileUrl, '_blank');
+  };
+</script>
+
+<style>
+  .contact-banner {
+    margin: 1rem 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
+    box-shadow: 0 2px 8px rgba(30, 136, 229, 0.25);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .contact-banner-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: white;
+    text-decoration: none;
+    transition: transform 0.2s ease, background 0.3s ease;
+    position: relative;
+    z-index: 1;
+  }
+  
+  .contact-banner-link:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, #1976d2 0%, #0d47a1 100%);
+  }
+  
+  .contact-banner-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+  }
+  
+  .contact-banner-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .contact-banner-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  
+  .contact-banner-label {
+    font-size: 0.7rem;
+    opacity: 0.9;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  
+  .contact-banner-email {
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.4);
+    text-underline-offset: 2px;
+  }
+  
+  .contact-banner-link:hover .contact-banner-email {
+    text-decoration-color: white;
+  }
+  
+  .contact-banner-name {
+    font-size: 0.7rem;
+    opacity: 0.85;
+  }
+  
+  .contact-banner-arrow {
+    flex-shrink: 0;
+    opacity: 0.8;
+    transition: transform 0.3s ease;
+  }
+  
+  .contact-banner-arrow svg {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .contact-banner-link:hover .contact-banner-arrow {
+    transform: translateX(4px);
+    opacity: 1;
+  }
+  
+  @media (max-width: 600px) {
+    .contact-banner-link {
+      padding: 0.6rem 0.75rem;
+      gap: 0.6rem;
+    }
+    .contact-banner-icon {
+      width: 28px;
+      height: 28px;
+    }
+    .contact-banner-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    .contact-banner-email {
+      font-size: 0.85rem;
+    }
+    .contact-banner-label,
+    .contact-banner-name {
+      font-size: 0.65rem;
+    }
+  }
+</style>
