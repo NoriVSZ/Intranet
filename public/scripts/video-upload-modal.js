@@ -1,19 +1,90 @@
-function openVideoUploadModal() {
+function openVideoUploadModal(collectionConfig = {}) {
+  // Configuración por defecto para vds_contenido_clinico
+  const defaultConfig = {
+    collection: 'vds_contenido_clinico',
+    title: 'Agregar Video Clínico',
+    subtitle: 'Sube un video o ingresa una URL de YouTube',
+    showUrlField: true,
+    showDurationField: true,
+    showOrdenField: false
+  };
+
+  // Merge con configuración personalizada
+  const config = { ...defaultConfig, ...collectionConfig };
+
   // Evitar múltiples modales
   if (document.querySelector('[data-video-upload-modal]')) {
     document.querySelector('[data-video-upload-modal]').classList.add('open');
     return;
   }
 
+  // Generar campos dinámicamente
+  let additionalFields = '';
+  
+  if (config.showUrlField) {
+    additionalFields += `
+      <!-- Separador -->
+      <div class="form-divider">
+        <span>O</span>
+      </div>
+
+      <!-- URL de YouTube -->
+      <div class="form-group">
+        <label for="video-url">URL de YouTube</label>
+        <input 
+          type="url" 
+          id="video-url" 
+          name="url" 
+          placeholder="https://www.youtube.com/watch?v=..."
+        />
+        <small class="help-text">Opcional: Ingresa una URL de YouTube si no vas a subir un archivo</small>
+      </div>
+    `;
+  }
+
+  if (config.showDurationField) {
+    additionalFields += `
+      <!-- Duración -->
+      <div class="form-group">
+        <label for="video-duracion">Duración (segundos)</label>
+        <input 
+          type="number" 
+          id="video-duracion" 
+          name="duracion" 
+          min="0"
+          placeholder="Ej: 180"
+        />
+        <small class="help-text">Duración del video en segundos (opcional)</small>
+      </div>
+    `;
+  }
+
+  if (config.showOrdenField) {
+    additionalFields += `
+      <!-- Orden -->
+      <div class="form-group">
+        <label for="video-orden">Orden de visualización</label>
+        <input 
+          type="number" 
+          id="video-orden" 
+          name="orden" 
+          min="0"
+          placeholder="Ej: 1"
+        />
+        <small class="help-text">Número para ordenar los videos</small>
+      </div>
+    `;
+  }
+
   const modalHTML = `
-    <div class="upload-modal open" data-video-upload-modal>
+    <div class="upload-modal open" data-video-upload-modal data-collection="${config.collection}">
       <div class="modal-overlay" onclick="closeVideoUploadModal()"></div>
       <div class="modal-content video-upload-modal-content">
         <button class="modal-close" onclick="closeVideoUploadModal()" aria-label="Cerrar">✕</button>
         
         <div class="modal-header">
-          <h2>Agregar Video Clínico</h2>
-          <p>Sube un video o ingresa una URL de YouTube</p>
+          <h2>${config.title}</h2>
+          <p>${config.subtitle}</p>
         </div>
 
         <form id="video-upload-form" class="upload-form">
@@ -25,7 +96,7 @@ function openVideoUploadModal() {
               id="video-titulo" 
               name="titulo" 
               required 
-              placeholder="Ej: Procedimiento de cateterismo"
+              placeholder="Ej: Video Informativo"
             />
           </div>
 
@@ -59,35 +130,7 @@ function openVideoUploadModal() {
             <small class="help-text">Opcional: Sube un archivo de video (MP4, WebM, etc.)</small>
           </div>
 
-          <!-- Separador -->
-          <div class="form-divider">
-            <span>O</span>
-          </div>
-
-          <!-- URL de YouTube -->
-          <div class="form-group">
-            <label for="video-url">URL de YouTube</label>
-            <input 
-              type="url" 
-              id="video-url" 
-              name="url" 
-              placeholder="https://www.youtube.com/watch?v=..."
-            />
-            <small class="help-text">Opcional: Ingresa una URL de YouTube si no vas a subir un archivo</small>
-          </div>
-
-          <!-- Duración -->
-          <div class="form-group">
-            <label for="video-duracion">Duración (segundos)</label>
-            <input 
-              type="number" 
-              id="video-duracion" 
-              name="duracion" 
-              min="0"
-              placeholder="Ej: 180"
-            />
-            <small class="help-text">Duración del video en segundos (opcional)</small>
-          </div>
+          ${additionalFields}
 
           <div class="upload-status" id="video-upload-status"></div>
 
@@ -108,7 +151,7 @@ function openVideoUploadModal() {
   document.body.insertAdjacentHTML('beforeend', modalHTML);
   document.body.style.overflow = 'hidden';
   
-  initVideoUploadModalLogic();
+  initVideoUploadModalLogic(config);
 }
 
 function closeVideoUploadModal() {
@@ -122,7 +165,7 @@ function closeVideoUploadModal() {
   }
 }
 
-function initVideoUploadModalLogic() {
+function initVideoUploadModalLogic(config) {
   const form = document.getElementById('video-upload-form');
   const imagenInput = document.getElementById('video-imagen');
   const imagenInfo = document.getElementById('imagen-file-info');
@@ -152,20 +195,22 @@ function initVideoUploadModalLogic() {
       const size = (file.size / 1024 / 1024).toFixed(2);
       videoInfo.textContent = `${file.name} (${size} MB)`;
       
-      // Si hay video, limpiar URL
-      if (file.size > 0) {
+      // Si hay video, limpiar URL (solo si existe el campo URL)
+      if (file.size > 0 && urlInput) {
         urlInput.value = '';
       }
     }
   });
 
-  // Si hay URL, limpiar video
-  urlInput.addEventListener('input', (e) => {
-    if (e.target.value.trim()) {
-      videoInput.value = '';
-      if (videoInfo) videoInfo.textContent = '';
-    }
-  });
+  // Si hay URL, limpiar video (solo si existe el campo URL)
+  if (urlInput) {
+    urlInput.addEventListener('input', (e) => {
+      if (e.target.value.trim()) {
+        videoInput.value = '';
+        if (videoInfo) videoInfo.textContent = '';
+      }
+    });
+  }
 
   // Manejar submit
   form.addEventListener('submit', async (e) => {
@@ -175,8 +220,9 @@ function initVideoUploadModalLogic() {
     const titulo = formData.get('titulo');
     const imagenFile = imagenInput.files?.[0];
     const videoFile = videoInput.files?.[0];
-    const url = urlInput.value?.trim() || null;
-    const duracion = parseInt(formData.get('duracion')) || null;
+    const url = urlInput?.value?.trim() || null;
+    const duracion = formData.get('duracion') ? parseInt(formData.get('duracion')) : null;
+    const orden = formData.get('orden') ? parseInt(formData.get('orden')) : null;
 
     // Validaciones
     if (!titulo) {
@@ -189,14 +235,17 @@ function initVideoUploadModalLogic() {
       return;
     }
 
-    if (!videoFile && !url) {
-      showStatus('Debes subir un video o ingresar una URL de YouTube', 'error');
-      return;
-    }
+    // Validación específica para vds_contenido_clinico
+    if (config.collection === 'vds_contenido_clinico') {
+      if (!videoFile && !url) {
+        showStatus('Debes subir un video o ingresar una URL de YouTube', 'error');
+        return;
+      }
 
-    if (videoFile && url) {
-      showStatus('Solo puedes subir un video O ingresar una URL, no ambos', 'error');
-      return;
+      if (videoFile && url) {
+        showStatus('Solo puedes subir un video O ingresar una URL, no ambos', 'error');
+        return;
+      }
     }
 
     // Validar tamaño del video (100MB max)
@@ -254,26 +303,34 @@ function initVideoUploadModalLogic() {
       }
 
       // Paso 3: Crear el registro del video
-      const videoData = {
+      const itemData = {
         titulo,
         imagen: imagenId,
-        video: videoId,
-        url: url,
-        duracion: duracion,
-        fecha_subida: new Date().toISOString()
+        video: videoId
       };
 
-      const videoResponse = await fetch(`${window.DIRECTUS_URL}/items/vds_contenido_clinico`, {
+      // Agregar campos adicionales según la colección
+      if (config.collection === 'vds_contenido_clinico') {
+        itemData.url = url;
+        itemData.duracion = duracion;
+        itemData.fecha_subida = new Date().toISOString();
+      }
+
+      if (orden !== null) {
+        itemData.orden = orden;
+      }
+
+      const itemResponse = await fetch(`${window.DIRECTUS_URL}/items/${config.collection}`, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Cookie': document.cookie
         },
-        body: JSON.stringify(videoData)
+        body: JSON.stringify(itemData)
       });
 
-      if (!videoResponse.ok) {
+      if (!itemResponse.ok) {
         throw new Error('Error al crear el registro del video');
       }
 
