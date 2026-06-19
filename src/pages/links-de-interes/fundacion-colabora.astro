@@ -1,8 +1,65 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../lib/directus';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar videos
+let videos: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('fundacion_colabora', {
+      fields: ['id', 'titulo', 'imagen', 'video', 'orden'],
+      sort: ['orden']
+    })
+  );
+  videos = Array.isArray(response) ? response : [];
+} catch (error) {
+  console.error('Error cargando videos:', error);
+  videos = [];
+}
+
+// Helper para obtener ID de archivo
+const getFileId = (field: any) => {
+  if (!field) return null;
+  if (typeof field === 'string') return field;
+  if (typeof field === 'object' && field.id) return field.id;
+  return null;
+};
 ---
 
-<IntranetLayout title="Fundacion Colabora">
+<IntranetLayout title="Fundación Colabora">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
@@ -10,4 +67,277 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="videos-section">
+    <div class="container">
+      {canCreate && (
+        <div class="section-actions">
+          <button 
+            type="button"
+            onclick="openVideoUploadModal({
+              collection: 'fundacion_colabora',
+              title: 'Agregar Video Fundación Colabora',
+              subtitle: 'Sube un video con imagen de portada',
+              showUrlField: false,
+              showDurationField: false,
+              showOrdenField: true
+            })"
+            class="btn-add-video"
+            title="Agregar video"
+          >
+            +
+          </button>
+        </div>
+      )}
+      
+      {videos && videos.length > 0 ? (
+        <div class="videos-grid-colabora">
+          {videos.map((video) => {
+            if (!video) return null;
+            
+            const imagenId = getFileId(video.imagen);
+            const portadaUrl = imagenId ? getAssetUrl(imagenId) : '/placeholder-video.jpg';
+            const videoId = getFileId(video.video);
+            const videoUrl = videoId ? getAssetUrl(videoId) : '';
+            const titulo = video.titulo || 'Sin título';
+            
+            // Escapar para onclick
+            const safeTitulo = titulo.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeVideoUrl = videoUrl.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+            return (
+              <div class="colabora-item">
+                <article 
+                  class="colabora-btn"
+                  onclick={`handleVideoClick('', '${safeVideoUrl}', '${safeTitulo}')`}
+                  role="button"
+                  tabindex="0"
+                >
+                  <div class="colabora-img-wrapper">
+                    <img
+                      src={portadaUrl}
+                      alt={titulo}
+                      class="colabora-img"
+                      loading="lazy"
+                    />
+                  </div>
+                </article>
+                
+                {titulo && (
+                  <span class="colabora-title">{titulo}</span>
+                )}
+                
+                {canCreate && (
+                  <div class="colabora-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this); event.stopPropagation();"
+                      data-item-id={video.id}
+                      data-collection="fundacion_colabora"
+                      title="Modificar"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this); event.stopPropagation();"
+                      data-item-id={video.id}
+                      data-collection="fundacion_colabora"
+                      title="Eliminar"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="empty-state">No hay videos publicados aún</p>
+      )}
+    </div>
+  </section>
 </IntranetLayout>
+
+<style>
+  /* Grid de 2 columnas */
+  .videos-grid-colabora {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 3rem;
+    margin-top: 2rem;
+    justify-items: center;
+  }
+
+  /* Item individual */
+  .colabora-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Botón/Imagen clickable */
+  .colabora-btn {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .colabora-btn:hover {
+    transform: translateY(-3px);
+  }
+
+  /* Wrapper de imagen*/
+  .colabora-img-wrapper {
+    width: 100%;
+    height: 200px;
+    aspect-ratio: 16/9;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .colabora-img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    transition: transform 0.3s;
+  }
+
+  .colabora-btn:hover .colabora-img {
+    transform: scale(1.03);
+  }
+
+  /* Título debajo*/
+  .colabora-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1e293b;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+  }
+
+  /* Botones de acción*/
+  .colabora-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn-action {
+    padding: 0.35rem 0.7rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* Botón agregar */
+  .section-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 1rem;
+  }
+
+  .btn-add-video {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #2196F3;
+    color: white;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  .btn-add-video:hover {
+    background: #1976D2;
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .videos-grid-colabora {
+      grid-template-columns: 1fr;
+      column-gap: 0;
+      row-gap: 2.5rem;
+    }
+    
+    .colabora-btn {
+      max-width: 280px;
+    }
+  }
+
+  @media (min-width: 769px) and (max-width: 1024px) {
+    .videos-grid-colabora {
+      column-gap: 1.5rem;
+      row-gap: 2.5rem;
+    }
+  }
+
+  /* Estado vacío */
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #666;
+    font-size: 1.1rem;
+  }
+</style>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/video-upload-modal.js"></script>
+  </>
+)}
+
+<script>
+  // Función para manejar click en videos
+  (window as any).handleVideoClick = (youtubeUrl: string, videoUrl: string, titulo: string) => {
+    const urlToOpen = youtubeUrl || videoUrl;
+    
+    if (urlToOpen) {
+      window.open(urlToOpen, '_blank');
+    } else {
+      alert('Este video no tiene contenido disponible');
+    }
+  };
+</script>
