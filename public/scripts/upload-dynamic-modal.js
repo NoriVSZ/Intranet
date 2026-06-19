@@ -5,6 +5,72 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'plana_mayor_docs': {
+    title: 'Agregar Documentos',
+    collection: 'plana_mayor_docs',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del documento',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
+  'plana_mayor_botones': {
+    title: 'Agregar boton de Acceso Directo',
+    collection: 'plana_mayor_botones',
+    fields: [
+      {
+        name: 'titulo_boton',
+        type: 'text',
+        required: true,
+        label: 'Titulo del boton',
+        placeholder: 'Ej: SOMA'
+      },
+      {
+        name: 'icono_boton',
+        type: 'file',
+        required: true,
+        label: 'Icono/Image',
+        accept: 'image/',
+        help: 'Imagen que se mostrata como icono del boton'
+      },
+      {
+        name: 'enlace_boton',
+        type: 'text',
+        required: false,
+        label: 'Enlace/URL',
+        placeholder: 'https://url.com',
+        help: 'url a la que llegue el boton'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualizacion',
+        placeholder: 'Ej 1',
+        help: 'Numero para ordenar botones'
+      }
+    ]
+  },
   'fundacion_perez_rifo':{
     title: 'Agregar Doc',
     collection: 'fundacion_perez_rifo',

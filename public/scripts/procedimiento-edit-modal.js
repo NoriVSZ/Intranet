@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'plana_mayor_docs': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'plana_mayor_botones': {
+    title: 'Editar Acceso Directo',
+    fields: ['titulo_boton', 'icono_boton', 'enlace_boton', 'orden']
+  },
   'fundacion_colabora': {
     title: 'Editar Video Fundacion Colabora',
     fields: ['titulo', 'imagen', 'video', 'orden']
@@ -268,6 +276,60 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
 
   fields.forEach(field => {
     switch(field) {
+      case 'titulo_boton':
+        html += `
+          <div class="form-group">
+            <label for="edit-titulo-boton">Título del Botón *</label>
+            <input 
+              type="text" 
+              id="edit-titulo-boton" 
+              name="titulo_boton" 
+              required 
+              value="${item.titulo_boton || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'icono_boton':
+        html += `
+          <div class="form-group">
+            <label>Ícono Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${archivoActual.icono_boton || 'Sin ícono'}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-icono-boton">Nuevo Ícono (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-icono-boton" 
+                name="icono_boton" 
+                accept="image/*"
+              />
+              <div class="file-info" id="edit-icono-boton-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener el ícono actual</small>
+          </div>
+        `;
+        break;
+
+      case 'enlace_boton':
+        html += `
+          <div class="form-group">
+            <label for="edit-enlace-boton">Enlace/URL</label>
+            <input 
+              type="url" 
+              id="edit-enlace-boton" 
+              name="enlace_boton" 
+              value="${item.enlace_boton || ''}"
+              placeholder="https://ejemplo.com"
+            />
+          </div>
+        `;
+        break;
       case 'video':
         html += `
           <div class="form-group">
@@ -673,6 +735,42 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
+        case 'titulo_boton':
+          updateData.titulo_boton = formData.get('titulo_boton');
+          if (!updateData.titulo_boton) {
+            showStatus('El título es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'icono_boton':
+          const nuevoIcono = document.getElementById('edit-icono-boton')?.files?.[0];
+          if (nuevoIcono) {
+            const iconoFormData = new FormData();
+            iconoFormData.append('file', nuevoIcono);
+            iconoFormData.append('title', `Ícono - ${updateData.titulo_boton || 'Botón'}`);
+            
+            const iconoResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: iconoFormData
+            });
+            
+            if (!iconoResponse.ok) {
+              throw new Error('Error al subir el nuevo ícono');
+            }
+            
+            const iconoData = await iconoResponse.json();
+            updateData.icono_boton = iconoData.data?.id;
+          }
+          break;
+
+        case 'enlace_boton':
+          updateData.enlace_boton = formData.get('enlace_boton') || null;
+          break;
+        
         case 'video':
           const nuevoVideo = document.getElementById('edit-video')?.files?.[0];
           if (nuevoVideo) {
