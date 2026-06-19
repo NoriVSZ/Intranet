@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'fundacion_perez_rifo': {
+    title: 'Editar Doc',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'soma_protocolos': {
     title: 'Modificar Contenido de Protocolos',
     fields: ['titulo', 'tipo_contenido', 'archivo', 'url', 'orden']

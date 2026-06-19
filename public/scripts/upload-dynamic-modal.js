@@ -5,6 +5,45 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'fundacion_perez_rifo':{
+    title: 'Agregar Doc',
+    collection: 'fundacion_perez_rifo',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del Documento',
+        placeholder: 'Ej: Formulario ECO'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualizacion',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoria',
+        options: [
+          {value: 'documentos_disponibles', label: 'Documentos Disponibles'},
+          {value: 'enfermedades_cronicas', label: 'Enfermedades Cronicas'}
+        ]
+      }
+    ]
+  },
   'denuncias_acoso_sexual' : {
     title: 'Agregar Documento',
     collection: 'denuncias_acoso_sexual',
