@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'fundacion_colabora': {
+    title: 'Editar Video Fundacion Colabora',
+    fields: ['titulo', 'imagen', 'video', 'orden']
+  },
   'fundacion_perez_rifo': {
     title: 'Editar Doc',
     fields: ['titulo', 'archivo', 'orden']
@@ -264,6 +268,31 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
 
   fields.forEach(field => {
     switch(field) {
+      case 'video':
+        html += `
+          <div class="form-group">
+            <label>Video Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${archivoActual.video || 'Sin video'}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-video">Nuevo Video (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-video" 
+                name="video" 
+                accept="video/*"
+              />
+              <div class="file-info" id="edit-video-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener el video actual</small>
+          </div>
+        `;
+        break;
+
       case 'subcategoria':
         html += `
           <div class="form-group">
@@ -294,6 +323,7 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           </div>
         `;
         break;
+
       case 'titulo_documento':
         html += `
           <div class="form-group">
@@ -643,6 +673,29 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
+        case 'video':
+          const nuevoVideo = document.getElementById('edit-video')?.files?.[0];
+          if (nuevoVideo) {
+            const videoFormData = new FormData();
+            videoFormData.append('file', nuevoVideo);
+            videoFormData.append('title', `Video - ${updateData.titulo || 'Video'}`);
+            
+            const videoResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: videoFormData
+            });
+            
+            if (!videoResponse.ok) {
+              throw new Error('Error al subir el nuevo video');
+            }
+            
+            const videoData = await videoResponse.json();
+            updateData.video = videoData.data?.id;
+          }
+          break;
+          
         case 'subcategoria':
           const subcategoria = formData.get('subcategoria');
           if (!subcategoria) {
