@@ -5,6 +5,101 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'guarnicion': {
+    title: 'Agregar rol de guardia',
+    collection: 'guarnicion',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo de rol de guardia',
+        placeholder: 'Ej: ROL DE GUARDIA MES DE MARZO'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
+  'depto_planificacion_docs': {
+    title: 'Agregar Documentos de planificacion',
+    collection: 'depto_planificacion_docs',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del documento',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
+  'depto_planificacion_btns': {
+    title: 'Agregar boton de Acceso Directo',
+    collection: 'depto_planificacion_btns',
+    fields: [
+      {
+        name: 'titulo_boton',
+        type: 'text',
+        required: true,
+        label: 'Titulo del boton',
+        placeholder: 'Ej: SOMA'
+      },
+      {
+        name: 'icono_boton',
+        type: 'file',
+        required: true,
+        label: 'Icono/Image',
+        accept: 'image/',
+        help: 'Imagen que se mostrata como icono del boton'
+      },
+      {
+        name: 'enlace_boton',
+        type: 'text',
+        required: false,
+        label: 'Enlace/URL',
+        placeholder: 'https://url.com',
+        help: 'url a la que llegue el boton'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualizacion',
+        placeholder: 'Ej 1',
+        help: 'Numero para ordenar botones'
+      }
+    ]
+  },
   'plana_mayor_docs': {
     title: 'Agregar Documentos',
     collection: 'plana_mayor_docs',
@@ -422,7 +517,48 @@ const modalConfigs = {
         help: 'Si se sube, al hacer clic se abrirá este PDF'
       }
     ]
-  }
+  },
+  'departamento_calidad': {
+    title: 'Agregar a Departamento de Calidad',
+    collection: 'departamento_calidad',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word',
+        showWhen: { categoria_deptocalidad: 'principales' }
+      },
+      {
+        name: 'url',
+        type: 'text',
+        required: false,
+        label: 'URL de la pagina',
+        help: 'Enlace a la pagina interna',
+        showWhen: { categoria_deptocalidad: 'pageinterna' }
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoria',
+        options: [
+          { value: 'principales', label: 'Documentos Principales' },
+          { value: 'pageinterna', label: 'Páginas Internas' }
+        ],
+        hidden: true
+      }
+    ]
+  },
 };
 
 // Función principal para abrir el modal
@@ -442,6 +578,25 @@ function openDynamicModal(collectionKey, options = {}) {
   }
 
   // Crear HTML del modal
+  // Crear HTML del modal
+// Filtrar campos según opciones (categoría predefinida)
+  const camposFiltrados = config.fields.filter(field => {
+    // Si el campo tiene showWhen, verificar si coincide con options
+    if (field.showWhen) {
+      for (const [key, value] of Object.entries(field.showWhen)) {
+        if (options[key] !== value) {
+          return false; // No mostrar este campo
+        }
+      }
+    }
+    // Si el campo está oculto (como categoria predefinida)
+    if (field.hidden) {
+      return false;
+    }
+    return true;
+  });
+
+  // Crear HTML del modal
   const modalHTML = `
     <div class="dynamic-upload-modal open" data-dynamic-modal data-collection="${collectionKey}">
       <div class="modal-overlay" onclick="closeDynamicModal()"></div>
@@ -453,7 +608,7 @@ function openDynamicModal(collectionKey, options = {}) {
         </div>
 
         <form id="dynamic-upload-form" class="upload-form">
-          ${config.fields.map(field => renderField(field, options)).join('')}
+          ${camposFiltrados.map(field => renderField(field, options)).join('')}
           
           <div class="upload-status" id="upload-status"></div>
 
@@ -880,8 +1035,24 @@ async function handleSubmit(form, config, btnSubmit, options = {}) {
     }
     
     // Preparar datos para Directus
+    // Preparar datos para Directus
     const itemData = {};
     config.fields.forEach(field => {
+      // Solo procesar campos que no estén ocultos
+      if (field.hidden) return;
+      
+      // Verificar si el campo debe mostrarse según showWhen
+      if (field.showWhen) {
+        let shouldShow = true;
+        for (const [key, value] of Object.entries(field.showWhen)) {
+          if (options[key] !== value) {
+            shouldShow = false;
+            break;
+          }
+        }
+        if (!shouldShow) return;
+      }
+      
       if (field.type !== 'file' && field.type !== 'multi-file') {
         itemData[field.name] = formData.get(field.name);
       } else if (field.type === 'file') {

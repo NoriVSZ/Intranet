@@ -5,6 +5,22 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'guarnicion': {
+    title: 'Modificar Rol de Guardia',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'depto_planificacion_docs': {
+    title: 'Modificar documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'depto_planificacion_btns': {
+    title: 'Modificar Acceso Directo',
+    fields: ['titulo_boton', 'icono_boton', 'enlace_boton', 'orden']
+  },
+  'departamento_calidad': {
+    title: 'Modificar',
+    fields: ['titulo', 'categoria_deptocalidad', 'archivo', 'url']
+  },
   'plana_mayor_docs': {
     title: 'Editar Documento',
     fields: ['titulo', 'archivo', 'orden']
@@ -647,6 +663,17 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           </div>
         `;
         break;
+      case 'categoria_deptocalidad':
+        html += `
+          <div class="form-group">
+            <label for="edit-categoria">Categoría *</label>
+            <select id="edit-categoria" name="categoria" required>
+              <option value="principales" ${item.categoria === 'principales' ? 'selected' : ''}>Documentos Principales</option>
+              <option value="pageinterna" ${item.categoria === 'pageinterna' ? 'selected' : ''}>Páginas Internas</option>
+            </select>
+          </div>
+        `;
+        break;
     }
   });
 
@@ -847,6 +874,15 @@ function initEditModalLogic(itemId, collection, config) {
         case 'categoria':
           updateData.categoria = formData.get('categoria');
           if (!updateData.categoria) {
+            showStatus('La categoría es obligatoria', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+        
+        case 'categoria_deptocalidad':
+          updateData.categoria_deptocalidad = formData.get('categoria_deptocalidad');
+          if (!updateData.categoria_deptocalidad) {
             showStatus('La categoría es obligatoria', 'error');
             setLoading(false);
             return;
