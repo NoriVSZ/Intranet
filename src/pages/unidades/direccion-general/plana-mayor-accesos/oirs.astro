@@ -1,0 +1,181 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../../lib/directus';
+
+let oirsImagen: string | null = null;
+
+try {
+  const response = await directus.request(
+    readItems('oirs', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  oirsImagen = response?.[0]?.imagen || null;
+} catch (error) {
+  console.error('Error cargando OIRS:', error);
+}
+
+// Texto hardcodeado
+const oirsData = {
+  titulo: 'OIRS',
+  descripcion: `La O.I.R.S es un organismo dependiente de la Dirección General de nuestro Hospital Clínico, cuya misión es otorgar un espacio de interacción y acceso de los pacientes con las distintas organizaciones de nuestro Hospital Institucional, de tal manera de contribuir a la mejora de la gestión hospitalaria en sus distintos ámbitos de acción. Asimismo, debe ayudar a garantizar el derecho de los pacientes a informarse, sugerir y reclamar acerca de las diferentes materias, retroalimentando la gestión de este centro hospitalario.`,
+  correo: 'oirs.hospital@fach.mil.cl',
+  telefonos: '29766792 – 29766010',
+  oficina: 'Hall de acceso Edificio H (Maternidad)',
+  horario: `Lunes a Jueves 08:00 a 13:00 hrs. 14:00 a 17:00 hrs.
+Viernes 08:00 a 13:00 hrs. 14:00 a 16:00 hrs.`
+};
+---
+
+<IntranetLayout title="OIRS">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">{oirsData.titulo}</h1>
+      </div>
+    </header>
+  </Fragment>
+
+    <section class="oirs-section">
+        <div class="container">
+            <div class="oirs-content">
+            <div class="oirs-main">
+                <div class="oirs-descripcion">
+                <p>{oirsData.descripcion}</p>
+                </div>
+
+                {oirsImagen && (
+                <div class="oirs-imagen">
+                    <img src={getAssetUrl(oirsImagen)} alt={oirsData.titulo} loading="lazy" />
+                </div>
+                )}
+            </div>
+
+            <div class="oirs-contacto">
+                <h2>INFORMACIÓN DE CONTACTO</h2>
+                
+                <div class="contacto-grid">
+                <div class="contacto-item">
+                    <h3>Correo electrónico:</h3>
+                    <p>{oirsData.correo}</p>
+                </div>
+
+                <div class="contacto-item">
+                    <h3>Teléfonos:</h3>
+                    <p>{oirsData.telefonos}</p>
+                </div>
+
+                <div class="contacto-item">
+                    <h3>Oficina:</h3>
+                    <p>{oirsData.oficina}</p>
+                </div>
+
+                <div class="contacto-item">
+                    <h3>Horario de atención:</h3>
+                    <p style="white-space: pre-line;">{oirsData.horario}</p>
+                </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </section>
+</IntranetLayout>
+
+<style>
+  .oirs-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .oirs-content {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .oirs-main {
+    display: flex;
+    gap: 3rem;
+    align-items: flex-start;
+    margin-bottom: 3rem;
+  }
+
+  .oirs-descripcion {
+    flex: 1;
+    line-height: 1.8;
+    color: #334155;
+    font-size: 1rem;
+    text-align: justify;
+  }
+
+  .oirs-descripcion p {
+    margin: 0;
+  }
+
+  .oirs-imagen {
+    flex-shrink: 0;
+    width: 250px;
+  }
+
+  .oirs-imagen img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .oirs-contacto {
+    margin-top: 2rem;
+  }
+
+  .oirs-contacto h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .contacto-grid {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .contacto-item h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem;
+    text-transform: capitalize;
+  }
+
+  .contacto-item p {
+    margin: 0;
+    color: #475569;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .oirs-main {
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .oirs-imagen {
+      width: 200px;
+      margin: 0 auto;
+    }
+
+    .oirs-descripcion {
+      text-align: left;
+    }
+
+    .oirs-contacto h2 {
+      font-size: 1.1rem;
+    }
+  }
+</style>

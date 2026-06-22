@@ -5,6 +5,35 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'reas': {
+    title: 'Agregar documento REAS',
+    collection: 'reas',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo para documento REAS',
+        placeholder: 'Ej: programa capacitacion'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      }
+    ]
+  },
   'guarnicion': {
     title: 'Agregar rol de guardia',
     collection: 'guarnicion',

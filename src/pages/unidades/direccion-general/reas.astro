@@ -1,5 +1,52 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar documentos
+let documentos: any[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems('reas', {
+      sort: ['orden'],
+      fields: ['id', 'titulo', 'archivo', 'orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando documentos:', error);
+}
 ---
 
 <IntranetLayout title="REAS">
@@ -10,4 +57,89 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+
+  <div class="ges-content">
+    <div class="ges-wrapper">
+      <p class="ges-instruction">
+        DEPARTAMENTO DE RIESGO CLÍNICO Y SEGURIDAD DEL PACIENTE
+      </p>
+    </div>
+
+    <div class="ges-docs">
+      <div class="section-header">
+        <h3>Capacitación REAS:</h3>
+        {canCreate && (
+          <button 
+            type="button"
+            onclick="openDynamicModal('reas')"
+            class="btn-add-documento"
+          >
+            +
+          </button>
+        )}
+      </div>
+      
+      <ul>
+        {documentos.map((doc) => {
+          const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+          const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+          const titulo = doc.titulo || 'Documento sin título';
+          
+          // Escapar para onclick
+          const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+          const safeFileUrl = fileUrl.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+          return (
+            <li class="documento-item">
+              <div class="documento-content" onclick={`handleDocumentoClick('${safeFileUrl}', '${safeTitulo}')`}>
+                <a href={fileUrl} class="documento-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+                  {titulo}
+                </a>
+              </div>
+              
+              {canCreate && (
+                <div class="documento-actions">
+                  <button
+                    class="btn-action btn-edit"
+                    onclick="openEditModal(this); event.stopPropagation();"
+                    data-item-id={doc.id}
+                    data-collection="reas"
+                    title="Modificar"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    class="btn-action btn-delete"
+                    onclick="confirmDelete(this); event.stopPropagation();"
+                    data-item-id={doc.id}
+                    data-collection="reas"
+                    title="Eliminar"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </div>  
 </IntranetLayout>
+
+<script is:inline set:html={`window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script>
+  (window as any).handleDocumentoClick = (fileUrl: string, titulo: string) => {
+    window.open(fileUrl, '_blank');
+  };
+</script>

@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'reas': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'guarnicion': {
     title: 'Modificar Rol de Guardia',
     fields: ['titulo', 'archivo', 'orden']
