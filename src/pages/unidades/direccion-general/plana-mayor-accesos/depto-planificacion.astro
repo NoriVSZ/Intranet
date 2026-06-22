@@ -1,0 +1,240 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar documentos
+let documentos: any[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems('depto_planificacion_docs', {
+      sort: ['orden'],
+      fields: ['id', 'titulo', 'archivo', 'orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando documentos:', error);
+}
+
+// Cargar botones/accesos directos
+let botones: any[] = [];
+
+try {
+  botones = await directus.request(
+    readItems('depto_planificacion_btns', {
+      sort: ['orden'],
+      fields: ['id', 'titulo_boton', 'enlace_boton', 'icono_boton', 'orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando botones:', error);
+}
+---
+
+<IntranetLayout title="Departamento de Planificación y Control de Gestión">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">DEPARTAMENTO DE PLANIFICACIÓN Y CONTROL DE GESTIÓN</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="plana-mayor-section">
+    <div class="container">
+      
+      <!-- SECCIÓN DOCUMENTOS -->
+      <div class="docs-container">
+        <div class="docs-header">
+          <h2 class="docs-title">Docs Disponibles:</h2>
+          {canCreate && (
+            <button 
+              type="button"
+              onclick="openDynamicModal('depto_planificacion_docs')"
+              class="btn-add-doc"
+              title="Agregar documento"
+            >
+              +
+            </button>
+          )}
+        </div>
+        
+        {documentos && documentos.length > 0 ? (
+          <ul class="docs-list">
+            {documentos.map((doc) => {
+              const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+              const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+              const titulo = doc.titulo || 'Documento sin título';
+              
+              const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+              const safeFileUrl = fileUrl.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+              return (
+                <li class="documento-item">
+                  <div class="documento-content" onclick={`handleDocumentoClick('${safeFileUrl}', '${safeTitulo}')`}>
+                    <a href={fileUrl} class="documento-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+                      {titulo}
+                    </a>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="documento-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="depto_planificacion_docs"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="depto_planificacion_docs"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p class="no-contenido">No hay documentos disponibles</p>
+        )}
+      </div>
+
+      <!-- SECCIÓN ACCESOS DIRECTOS -->
+      <div class="accesos-container">
+        <div class="accesos-header">
+          <h2 class="accesos-title">Accesos directos:</h2>
+          {canCreate && (
+            <button 
+              type="button"
+              onclick="openDynamicModal('depto_planificacion_btns')"
+              class="btn-add-acceso"
+              title="Agregar acceso directo"
+            >
+              +
+            </button>
+          )}
+        </div>
+        
+        {botones && botones.length > 0 ? (
+          <div class="accesos-grid">
+            {botones.map((btn) => {
+              const iconoId = typeof btn.icono_boton === 'string' ? btn.icono_boton : btn.icono_boton?.id;
+              const iconoUrl = iconoId ? getAssetUrl(iconoId) : '/placeholder-icon.png';
+              const titulo = btn.titulo_boton || 'Sin título';
+              const enlace = btn.enlace_boton || '#';
+              
+              const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+              const safeEnlace = enlace.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+              return (
+                <div class="acceso-item">
+                  <a 
+                    href={enlace}
+                    rel="noopener noreferrer"
+                    class="acceso-btn"
+                  >
+                    <div class="acceso-img-wrapper">
+                      <img 
+                        src={iconoUrl} 
+                        alt={titulo}
+                        class="acceso-img"
+                        loading="lazy"
+                      />
+                    </div>
+                    <span class="acceso-text">{titulo}</span>
+                  </a>
+                  
+                  {canCreate && (
+                    <div class="acceso-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={btn.id}
+                        data-collection="depto_planificacion_btns"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={btn.id}
+                        data-collection="depto_planificacion_btns"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p class="no-contenido">No hay accesos directos disponibles</p>
+        )}
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script>
+  // Función para manejar click en documentos
+  (window as any).handleDocumentoClick = (fileUrl: string, titulo: string) => {
+    window.open(fileUrl, '_blank');
+  };
+</script>
