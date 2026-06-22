@@ -2013,6 +2013,258 @@ a {
 .no-contenido {text-align: center; color: #94a3b8; font-style: italic; padding: 2rem;}
 
 /* ===================================
+   PLANA MAYOR - DOCUMENTOS Y ACCESOS
+   =================================== */
+.plana-mayor-section {
+  padding: 2rem 0 4rem;
+}
+
+/* Sección Documentos */
+.plana-mayor-section .docs-container {
+  margin-bottom: 3rem;
+  padding: 2rem;
+  background: #fff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.plana-mayor-section .docs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.plana-mayor-section .docs-title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.plana-mayor-section .docs-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Sección Accesos Directos */
+.plana-mayor-section .accesos-container {
+  padding: 0;
+}
+
+.plana-mayor-section .accesos-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.plana-mayor-section .accesos-title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.plana-mayor-section .accesos-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.plana-mayor-section .acceso-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.plana-mayor-section .acceso-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+
+.plana-mayor-section .acceso-btn:hover {
+  transform: translateY(-4px);
+}
+
+.plana-mayor-section .acceso-img-wrapper {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+
+.plana-mayor-section .acceso-img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transition: transform 0.3s;
+}
+
+.plana-mayor-section .acceso-btn:hover .acceso-img {
+  transform: scale(1.05);
+}
+
+.plana-mayor-section .acceso-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1e293b;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.plana-mayor-section .acceso-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  width: 100%;
+  justify-content: center;
+}
+
+/* Botones Agregar */
+.plana-mayor-section .btn-add-doc,
+.plana-mayor-section .btn-add-acceso {
+  background: #47acff;
+  color: #fff;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.plana-mayor-section .btn-add-doc:hover,
+.plana-mayor-section .btn-add-acceso:hover {
+  background: #358fd4;
+  transform: scale(1.1);
+}
+
+/* ===================================
+   DEPARTAMENTO DE CALIDAD
+   =================================== */
+.depto-calidad-section {
+  padding: 2rem 0 4rem;
+}
+
+/* Sección Documentos Principales */
+.depto-calidad-section .docs-container {
+  margin-bottom: 3rem;
+  padding: 2rem;
+  background: #fff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.depto-calidad-section .docs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.depto-calidad-section .docs-title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.depto-calidad-section .docs-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Sección Páginas Internas */
+.depto-calidad-section .pages-container {
+  padding: 2rem;
+  background: #fff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.depto-calidad-section .pages-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.depto-calidad-section .pages-title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.depto-calidad-section .pages-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Botones Agregar */
+.depto-calidad-section .btn-add-doc,
+.depto-calidad-section .btn-add-page {
+  background: #47acff;
+  color: #fff;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.depto-calidad-section .btn-add-doc:hover,
+.depto-calidad-section .btn-add-page:hover {
+  background: #358fd4;
+  transform: scale(1.1);
+}
+
+/* Estado vacío */
+.plana-mayor-section .no-contenido,
+.depto-calidad-section .no-contenido {
+  text-align: center;
+  color: #94a3b8;
+  font-style: italic;
+  padding: 2rem;
+}
+/* ===================================
    RESPONSIVE MEDIA QUERIES
    =================================== */
 
@@ -2035,6 +2287,9 @@ a {
     font-size: 0.8rem;
   }
   .sistema-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .plana-mayor-section .accesos-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 }
@@ -2087,6 +2342,29 @@ a {
   .sistema-grid {grid-template-columns: repeat(2, 1fr); gap: 1rem;}
   .sistema-seccion {padding: 1.5rem;}
   .seccion-header {flex-direction: column; align-items: center; gap: 1rem;}
+  .plana-mayor-section .accesos-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+  .plana-mayor-section .docs-container,
+  .depto-calidad-section .docs-container,
+  .depto-calidad-section .pages-container {
+    padding: 1.5rem;
+  }
+
+  .plana-mayor-section .documento-item,
+  .depto-calidad-section .documento-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .plana-mayor-section .documento-actions,
+  .depto-calidad-section .documento-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 @media (max-width: 640px) {
