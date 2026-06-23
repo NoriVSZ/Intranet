@@ -1,13 +1,780 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../lib/directus';
+
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar contenido simple (h1, h2, h4, v2)
+let contenidoPorTab: Record<string, any> = {};
+try {
+  const contenido = await directus.request(
+    readItems('subdireccion_educacion_contenido', {
+      fields: ['id', 'tab_id', 'titulo', 'subtitulo', 'contenido', 'imagen']
+    })
+  );
+  (contenido || []).forEach((item: any) => {
+    contenidoPorTab[item.tab_id] = item;
+  });
+} catch (error) {
+  console.error('Error cargando contenido:', error);
+}
+
+// Cargar cursos asincrónicos (h3)
+let cursos: any[] = [];
+try {
+  cursos = await directus.request(
+    readItems('subdireccion_educacion_cursos', {
+      fields: ['id', 'titulo', 'url', 'orden'],
+      sort: ['orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando cursos:', error);
+}
+
+// Cargar universidades (h6)
+let universidades: any[] = [];
+try {
+  universidades = await directus.request(
+    readItems('subdireccion_educacion_universidades', {
+      fields: ['id', 'nombre', 'logo', 'orden'],
+      sort: ['orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando universidades:', error);
+}
+
+// Cargar certificados (v1)
+let certificados: any[] = [];
+try {
+  certificados = await directus.request(
+    readItems('subdireccion_educacion_certificados', {
+      fields: ['id', 'categoria', 'titulo', 'archivo', 'orden'],
+      sort: ['categoria', 'orden']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando certificados:', error);
+}
+
+// Agrupar certificados por categoría
+const certificadosPorCategoria: Record<string, any[]> = {};
+certificados.forEach((cert: any) => {
+  if (!certificadosPorCategoria[cert.categoria]) {
+    certificadosPorCategoria[cert.categoria] = [];
+  }
+  certificadosPorCategoria[cert.categoria].push(cert);
+});
+
+// Cargar noticias (h5)
+let noticias: any[] = [];
+try {
+  noticias = await directus.request(
+    readItems('subdireccion_educacion_noticias', {
+      fields: ['id', 'titulo', 'slug', 'fecha_publicacion'],
+      sort: ['-fecha_publicacion']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando noticias:', error);
+}
+
+// Definición de tabs
+const todosLosTabs = [
+  { id: 'h1', nombre: 'QUIÉNES SOMOS', tipo: 'horizontal' },
+  { id: 'h2', nombre: 'EDUCACIÓN CONTINUA', tipo: 'horizontal' },
+  { id: 'h3', nombre: 'CURSOS ASINCRÓNICOS', tipo: 'horizontal' },
+  { id: 'h4', nombre: 'CENTRO DE SIMULACIÓN', tipo: 'horizontal' },
+  { id: 'h5', nombre: 'NOTICIAS', tipo: 'horizontal' },
+  { id: 'h6', nombre: 'UNIVERSIDADES EN CONVENIOS', tipo: 'horizontal' },
+  { id: 'v1', nombre: 'CERTIFICADOS DE CAPACITACIÓN CONTINUA', tipo: 'vertical' },
+  { id: 'v2', nombre: 'POSTULACIÓN BECAS DEL HOSPITAL DE LA FUERZA AÉREA DE CHILE', tipo: 'vertical' },
+];
+
+const tabsHorizontales = todosLosTabs.filter(t => t.tipo === 'horizontal');
+const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
 ---
 
-<IntranetLayout title="Subdirección de Educación - Quiénes Somos">
+<IntranetLayout title="Subdirección de Educación">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">SUBDIRECCIÓN DE EDUCACIÓN - QUIÉNES SOMOS</h1>
+        <h1 class="entry-title">SUBDIRECCIÓN DE EDUCACIÓN</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="subdireccion-section">
+    <div class="container">
+      <!-- TABS HORIZONTALES -->
+      <nav class="tabs-horizontales">
+        {tabsHorizontales.map((tab, index) => (
+          <button 
+            class={`tab-h-btn ${index === 0 ? 'active' : ''}`}
+            data-tab-h={tab.id}
+            onclick={`switchTab('${tab.id}')`}
+          >
+            {tab.nombre}
+          </button>
+        ))}
+      </nav>
+
+      <div class="contenido-wrapper">
+        <!-- TABS VERTICALES -->
+        <nav class="tabs-verticales">
+          {tabsVerticales.map((tab, index) => (
+            <button 
+              class={`tab-v-btn ${index === 0 ? 'active' : ''}`}
+              data-tab-v={tab.id}
+              onclick={`switchTab('${tab.id}')`}
+            >
+              {tab.nombre}
+            </button>
+          ))}
+        </nav>
+
+        <!-- ÁREA DE CONTENIDO -->
+        <div class="contenido-area">
+          {todosLosTabs.map((tab, index) => (
+            <div class={`contenido-pane ${index === 0 ? 'active' : ''}`} data-tab={tab.id}>
+              
+              {/* h1: QUIÉNES SOMOS */}
+              {tab.id === 'h1' && (() => {
+                const data = contenidoPorTab['h1'];
+                return (
+                  <div class="content-section">
+                    <div class="section-header">
+                      <h2>{data?.titulo || 'Quiénes Somos'}</h2>
+                      {canCreate && (
+                        <button class="btn-edit-content" onclick={`openContentEditModal('h1')`}>Editar</button>
+                      )}
+                    </div>
+                    {data?.subtitulo && <h3 class="subtitulo">{data.subtitulo}</h3>}
+                    {data?.contenido && <div class="text-content" set:html={data.contenido.replace(/\n/g, '<br>')}></div>}
+                    {data?.imagen && (
+                      <div class="equipo-foto">
+                        <img src={getAssetUrl(data.imagen)} alt="Equipo" loading="lazy" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* h2: EDUCACIÓN CONTINUA */}
+              {tab.id === 'h2' && (() => {
+                const data = contenidoPorTab['h2'];
+                return (
+                  <div class="content-section">
+                    <div class="section-header">
+                      <h2>{data?.titulo || 'Educación Continua'}</h2>
+                      {canCreate && (
+                        <button class="btn-edit-content" onclick={`openContentEditModal('h2')`}>Editar</button>
+                      )}
+                    </div>
+                    {data?.contenido && <div class="text-content" set:html={data.contenido.replace(/\n/g, '<br>')}></div>}
+                  </div>
+                );
+              })()}
+
+              {/* h3: CURSOS ASINCRÓNICOS */}
+              {tab.id === 'h3' && (
+                <div class="content-section">
+                  <div class="section-header">
+                    <h2>Cursos Asincrónicos</h2>
+                    {canCreate && (
+                      <button class="btn-add" onclick={`openCursoUploadModal()`}>+</button>
+                    )}
+                  </div>
+                  {cursos.length > 0 ? (
+                    <ul class="links-list">
+                      {cursos.map(curso => (
+                        <li>
+                          <a href={curso.url} rel="noopener noreferrer">{curso.titulo}</a>
+                          {canCreate && (
+                            <div class="item-actions">
+                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Eliminar</button>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p class="no-contenido">No hay cursos disponibles</p>}
+                </div>
+              )}
+
+              {/* h4: CENTRO DE SIMULACIÓN */}
+              {tab.id === 'h4' && (() => {
+                const data = contenidoPorTab['h4'];
+                return (
+                  <div class="content-section">
+                    <div class="section-header">
+                      <h2>{data?.titulo || 'Centro de Simulación'}</h2>
+                      {canCreate && (
+                        <button class="btn-edit-content" onclick={`openContentEditModal('h4')`}>Editar</button>
+                      )}
+                    </div>
+                    {data?.contenido && <div class="text-content" set:html={data.contenido.replace(/\n/g, '<br>')}></div>}
+                    {data?.imagen && (
+                      <div class="simulacion-img">
+                        <img src={getAssetUrl(data.imagen)} alt="Centro de Simulación" loading="lazy" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* h5: NOTICIAS */}
+              {tab.id === 'h5' && (
+                <div class="content-section">
+                  <div class="section-header">
+                    <h2>Noticias</h2>
+                    {canCreate && (
+                      <button class="btn-add" onclick={`openNoticiaUploadModal()`}>+</button>
+                    )}
+                  </div>
+                  {noticias.length > 0 ? (
+                    <ul class="noticias-list">
+                      {noticias.map(noticia => (
+                        <li>
+                          <a href={`/subdireccion-educacion/noticias/${noticia.slug}`} class="noticia-link">
+                            {noticia.titulo}
+                          </a>
+                          <span class="noticia-fecha">{new Date(noticia.fecha_publicacion).toLocaleDateString('es-CL')}</span>
+                          {canCreate && (
+                            <div class="item-actions">
+                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Eliminar</button>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p class="no-contenido">No hay noticias publicadas</p>}
+                </div>
+              )}
+
+              {/* h6: UNIVERSIDADES EN CONVENIOS */}
+              {tab.id === 'h6' && (
+                <div class="content-section">
+                  <div class="section-header">
+                    <h2>Universidades en Convenios</h2>
+                    {canCreate && (
+                      <button class="btn-add" onclick={`openUniversidadUploadModal()`}>+</button>
+                    )}
+                  </div>
+                  {universidades.length > 0 ? (
+                    <div class="universidades-grid">
+                      {universidades.map(univ => (
+                        <div class="universidad-card">
+                          <img src={getAssetUrl(univ.logo)} alt={univ.nombre} loading="lazy" />
+                          <h4>{univ.nombre}</h4>
+                          {canCreate && (
+                            <div class="item-actions">
+                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Eliminar</button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p class="no-contenido">No hay universidades registradas</p>}
+                </div>
+              )}
+
+              {/* v1: CERTIFICADOS */}
+              {tab.id === 'v1' && (
+                <div class="content-section">
+                  <div class="section-header">
+                    <h2>Certificados de Capacitación Continua</h2>
+                    {canCreate && (
+                      <button class="btn-add" onclick={`openCertificadoUploadModal()`}>+</button>
+                    )}
+                  </div>
+                  {Object.keys(certificadosPorCategoria).length > 0 ? (
+                    <div class="certificados-container">
+                      {Object.entries(certificadosPorCategoria).map(([categoria, certs]) => (
+                        <div class="certificado-categoria">
+                          <h3>{categoria}</h3>
+                          <table class="certificados-table">
+                            <thead>
+                              <tr>
+                                <th>Título</th>
+                                <th>Acciones</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {(certs as any[]).map(cert => (
+                                <tr>
+                                  <td>
+                                    <a href={getAssetUrl(cert.archivo)} target="_blank" rel="noopener noreferrer">
+                                      {cert.titulo}
+                                    </a>
+                                  </td>
+                                  <td>
+                                    {canCreate && (
+                                      <div class="item-actions">
+                                        <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Modificar</button>
+                                        <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Eliminar</button>
+                                      </div>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p class="no-contenido">No hay certificados disponibles</p>}
+                </div>
+              )}
+
+              {/* v2: POSTULACIÓN BECAS */}
+              {tab.id === 'v2' && (() => {
+                const data = contenidoPorTab['v2'];
+                return (
+                  <div class="content-section">
+                    <div class="section-header">
+                      <h2>{data?.titulo || 'Postulación Becas'}</h2>
+                      {canCreate && (
+                        <button class="btn-edit-content" onclick={`openContentEditModal('v2')`}>Editar</button>
+                      )}
+                    </div>
+                    {data?.contenido && <div class="text-content" set:html={data.contenido.replace(/\n/g, '<br>')}></div>}
+                  </div>
+                );
+              })()}
+
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/contenido-educacion-modal.js"></script>
+    <script is:inline src="/scripts/curso-asincronico-upload-modal.js"></script>
+    <script is:inline src="/scripts/universidad-upload-modal.js"></script>
+    <script is:inline src="/scripts/certificado-upload-modal.js"></script>
+    <script is:inline src="/scripts/noticia-educacion-upload-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  window.switchTab = function(tabId, updateHash = true) {
+    const isHorizontal = tabId.startsWith('h');
+    document.querySelectorAll('.tab-h-btn, .tab-v-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.contenido-pane').forEach(pane => pane.classList.remove('active'));
+    
+    const selector = isHorizontal ? `[data-tab-h="${tabId}"]` : `[data-tab-v="${tabId}"]`;
+    const selectedBtn = document.querySelector(selector);
+    if (selectedBtn) selectedBtn.classList.add('active');
+    
+    const selectedPane = document.querySelector(`.contenido-pane[data-tab="${tabId}"]`);
+    if (selectedPane) selectedPane.classList.add('active');
+    
+    if (updateHash) window.location.hash = tabId;
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['h1','h2','h3','h4','h5','h6','v1','v2'];
+    if (hash && validTabs.includes(hash)) {
+      switchTab(hash, false);
+    } else {
+      switchTab('h1', false);
+    }
+  });
+
+  window.addEventListener('hashchange', function() {
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['h1','h2','h3','h4','h5','h6','v1','v2'];
+    if (hash && validTabs.includes(hash)) switchTab(hash, false);
+  });
+</script>
+
+<style>
+  .subdireccion-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .tabs-horizontales {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .tab-h-btn {
+    padding: 0.75rem 1.5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+
+  .tab-h-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+  }
+
+  .tab-h-btn.active {
+    background: #47acff;
+    color: #fff;
+    border-color: #47acff;
+  }
+
+  .contenido-wrapper {
+    display: flex;
+    gap: 1.5rem;
+    min-height: 500px;
+  }
+
+  .tabs-verticales {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 250px;
+    flex-shrink: 0;
+    max-height: 600px;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+  }
+
+  .tab-v-btn {
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    color: #64748b;
+    transition: all 0.2s;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+
+  .tab-v-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+    border-color: #47acff;
+  }
+
+  .tab-v-btn.active {
+    background: #47acff;
+    color: #fff;
+    border-color: #47acff;
+  }
+
+  .contenido-area {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .contenido-pane {
+    display: none;
+  }
+
+  .contenido-pane.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .content-section {
+    width: 100%;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+
+  .subtitulo {
+    color: #64748b;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+  }
+
+  .text-content {
+    line-height: 1.8;
+    color: #334155;
+    margin-bottom: 1.5rem;
+  }
+
+  .equipo-foto img,
+  .simulacion-img img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin-top: 1rem;
+  }
+
+  .btn-add,
+  .btn-edit-content {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-add {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-add:hover,
+  .btn-edit-content:hover {
+    background: #358fd4;
+  }
+
+  /* LISTAS */
+  .links-list,
+  .noticias-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .links-list li,
+  .noticias-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+  }
+
+  .links-list a,
+  .noticia-link {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .links-list a:hover,
+  .noticia-link:hover {
+    color: #47acff;
+  }
+
+  .noticia-fecha {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-right: 1rem;
+  }
+
+  .item-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  /* UNIVERSIDADES */
+  .universidades-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .universidad-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .universidad-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border-color: #47acff;
+  }
+
+  .universidad-card img {
+    max-width: 120px;
+    height: 80px;
+    object-fit: contain;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .universidad-card h4 {
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+    color: #1e293b;
+  }
+
+  /* CERTIFICADOS */
+  .certificados-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .certificado-categoria h3 {
+    color: #1e293b;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .certificados-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+  }
+
+  .certificados-table th {
+    background: #f1f5f9;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    color: #1e293b;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .certificados-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .certificados-table a {
+    color: #2196F3;
+    text-decoration: none;
+  }
+
+  .certificados-table a:hover {
+    text-decoration: underline;
+  }
+
+  .no-contenido {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 3rem 2rem;
+  }
+
+  @media (max-width: 768px) {
+    .contenido-wrapper {
+      flex-direction: column;
+    }
+    .tabs-verticales {
+      width: 100%;
+      max-height: 200px;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .tab-v-btn {
+      flex: 1;
+      min-width: 120px;
+    }
+    .links-list li,
+    .noticias-list li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .item-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>

@@ -5,6 +5,47 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'docs_direccion_medica': {
+    title: 'Agregar documento',
+    collection: 'docs_direccion_medica',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word',
+        showWhen: { categoria_diremedica: 'documentos' }
+      },
+      {
+        name: 'url',
+        type: 'text',
+        required: false,
+        label: 'URL de la pagina',
+        help: 'Enlace a la pagina interna',
+        showWhen: { categoria_diremedica: 'paginasinternas' }
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoria',
+        options: [
+          { value: 'documentos', label: 'Documentos Principales' },
+          { value: 'paginasinternas', label: 'Páginas Internas' }
+        ],
+        hidden: true
+      }
+    ]
+  },
   'reas': {
     title: 'Agregar documento REAS',
     collection: 'reas',

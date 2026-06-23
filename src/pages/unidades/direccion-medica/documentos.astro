@@ -1,13 +1,410 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar todos los documentos
+let documentos: any[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems('docs_direccion_medica', {
+      sort: ['fecha_subida'],
+      fields: ['id', 'titulo', 'archivo', 'url', 'categoria_diremedica', 'fecha_subida']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando documentos:', error);
+}
+
+// Filtrar por categorías
+const docs = documentos.filter(d => d.categoria_diremedica === 'documentos');
+const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginasinternas');
 ---
 
-<IntranetLayout title="Documentos Direccion Medica">
+<IntranetLayout title="Departamento de Calidad">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">DOCUMENTOS DIRECCION MEDICA</h1>
+        <h1 class="entry-title">DEPARTAMENTO DE CALIDAD</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="depto-calidad-section">
+    <div class="container">
+      
+      <!-- SECCIÓN 1: DOCUMENTOS documentos -->
+      <div class="docs-container">
+        <div class="docs-header">
+          <h2 class="docs-title">Documentos:</h2>
+          {canCreate && (
+            <button 
+              type="button"
+              onclick="openDynamicModal('docs_direccion_medica', { categoria_diremedica: 'documentos' })"
+              class="btn-add-doc"
+              title="Agregar documento"
+            >
+              +
+            </button>
+          )}
+        </div>
+        
+        {docs && docs.length > 0 ? (
+          <ul class="docs-list">
+            {docs.map((doc) => {
+              const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+              const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+              const titulo = doc.titulo || 'Documento sin título';
+              
+              const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+              const safeFileUrl = fileUrl.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+              return (
+                <li class="documento-item">
+                  <div class="documento-content" onclick={`handleDocumentoClick('${safeFileUrl}', '${safeTitulo}')`}>
+                    <a href={fileUrl} class="documento-link" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+                      {titulo}
+                    </a>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="documento-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="docs_direccion_medica"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="docs_direccion_medica"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p class="no-contenido">No hay documentos documentos disponibles</p>
+        )}
+      </div>
+
+      <!-- SECCIÓN 2: PÁGINAS INTERNAS -->
+      <div class="pages-container">
+        <div class="pages-header">
+          <h2 class="pages-title">Páginas:</h2>
+          {canCreate && (
+            <button 
+              type="button"
+              onclick="openDynamicModal('docs_direccion_medica', { categoria_diremedica: 'paginasinternas' })"
+              class="btn-add-page"
+              title="Agregar página interna"
+            >
+              +
+            </button>
+          )}
+        </div>
+        
+        {pagesInternas && pagesInternas.length > 0 ? (
+          <ul class="pages-list">
+            {pagesInternas.map((doc) => {
+              const url = doc.url || '#';
+              const titulo = doc.titulo || 'Link sin título';
+              const safeTitulo = titulo.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+              const safeUrl = url.replace(/'/g,"\\'").replace(/"/g, '&quot;');
+
+              return (
+                <li class="documento-item">
+                  <div class="documento-content">
+                    <a href={url} class="documento-link" target="_blank" rel="noopener noreferrer">
+                        {titulo}
+                    </a>
+                  </div>
+                  
+                  {canCreate && (
+                    <div class="documento-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="docs_direccion_medica"
+                        title="Modificar"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="docs_direccion_medica"
+                        title="Eliminar"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p class="no-contenido">No hay páginas internas disponibles</p>
+        )}
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<style>
+  .depto-calidad-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* SECCIÓN DOCUMENTOS documentos */
+  .docs-container {
+    margin-bottom: 3rem;
+    padding: 2rem;
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .docs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .docs-title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .docs-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* SECCIÓN PÁGINAS INTERNAS */
+  .pages-container {
+    padding: 2rem;
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+  }
+
+  .pages-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .pages-title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .pages-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* ITEMS DE DOCUMENTOS */
+  .documento-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+  }
+
+  .documento-content {
+    flex: 1;
+  }
+
+  .documento-link {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .documento-link:hover {
+    color: #2196F3;
+    text-decoration: underline;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: 1rem;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* BOTONES AGREGAR */
+  .btn-add-doc,
+  .btn-add-page {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .btn-add-doc:hover,
+  .btn-add-page:hover {
+    background: #358fd4;
+    transform: scale(1.1);
+  }
+
+  /* ESTADO VACÍO */
+  .no-contenido {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .docs-container,
+    .pages-container {
+      padding: 1.5rem;
+    }
+
+    .documento-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .documento-actions {
+      margin-left: 0;
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script>
+  // Función para manejar click en documentos
+  (window as any).handleDocumentoClick = (fileUrl: string, titulo: string) => {
+    window.open(fileUrl, '_blank');
+  };
+</script>

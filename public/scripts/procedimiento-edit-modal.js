@@ -5,6 +5,26 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'subdireccion_educacion_universidades': {
+    title: 'Modificar Universidad',
+    fields: ['nombre', 'logo', 'orden']
+  },
+  'subdireccion_educacion_cursos': {
+    title: 'Modificar Curso',
+    fields: ['titulo', 'url', 'orden']
+  },
+  'subdireccion_educacion_certificados': {
+    title: 'Modificar Certificado',
+    fields: ['categoria', 'titulo', 'archivo', 'orden']
+  },
+  'subdireccion_educacion_noticias': {
+    title: 'Modificar Noticia',
+    fields: ['titulo', 'slug', 'resumen', 'contenido', 'imagen']
+  },
+  'docs_direccion_medica': {
+    title: 'Modificar',
+    fields: ['titulo', 'categoria_diremedica', 'archivo', 'url']
+  },
   'curso_prevencion_iaas': {
     title: 'Modificar Contenido',
     fields: ['titulo', 'imagen', 'video', 'archivo']
@@ -132,7 +152,7 @@ const editConfigs = {
   'Links': {
     title: 'Modificar Link',
     fields: ['sitio', 'descripcion', 'url', 'orden'],
-    descripcionOptional: true // La descripción no es obligatoria en Links
+    descripcionOptional: true
   },
   'proc_instructivos': {
     title: 'Modificar Instructivo',
@@ -173,14 +193,12 @@ async function openProcedimientoEditModal(itemId, collection) {
     return;
   }
 
-  // Verificar si ya existe
   if (document.querySelector('[data-edit-modal]')) {
     document.querySelector('[data-edit-modal]').classList.add('open');
     document.body.style.overflow = 'hidden';
     return;
   }
 
-  // Mostrar loading
   const loadingHTML = `
     <div class="upload-modal open" data-edit-modal>
       <div class="modal-overlay" onclick="closeEditModal()"></div>
@@ -200,7 +218,6 @@ async function openProcedimientoEditModal(itemId, collection) {
   document.body.style.overflow = 'hidden';
 
   try {
-    // Obtener datos actuales del item
     const response = await fetch(`${window.DIRECTUS_URL}/items/${collection}/${itemId}`, {
       method: 'GET',
       credentials: 'include',
@@ -224,14 +241,11 @@ async function openProcedimientoEditModal(itemId, collection) {
       }
     }
 
-    // Formatear fecha para el input date
     const fechaFormateada = item.fecha_subida ? new Date(item.fecha_subida).toISOString().split('T')[0] : '';
 
-    // Obtener nombres de archivo actuales para cada campo
     const archivoActual = {};
-
-    // Cargar información de cada archivo
-    const camposArchivo = ['archivo', 'imagen', 'imagen_portada', 'archivo_pdf'];
+    const camposArchivo = ['archivo', 'imagen', 'imagen_portada', 'archivo_pdf', 'logo', 'video', 'icono_boton'];
+    
     for (const campo of camposArchivo) {
       if (item[campo]) {
         try {
@@ -253,10 +267,8 @@ async function openProcedimientoEditModal(itemId, collection) {
       }
     }
 
-    // Generar campos dinámicamente según la configuración
     const formFields = generateFormFields(fieldsToShow, item, fechaFormateada, archivoActual, config);
 
-    // Reemplazar modal de loading con el formulario
     const modal = document.querySelector('[data-edit-modal]');
     if (modal) {
       modal.remove();
@@ -309,6 +321,61 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
 
   fields.forEach(field => {
     switch(field) {
+      case 'nombre':
+        html += `
+          <div class="form-group">
+            <label for="edit-nombre">Nombre *</label>
+            <input 
+              type="text" 
+              id="edit-nombre" 
+              name="nombre" 
+              required 
+              value="${item.nombre || ''}"
+              placeholder="Ej: Universidad de Chile"
+            />
+          </div>
+        `;
+        break;
+
+      case 'logo':
+        html += `
+          <div class="form-group">
+            <label>Logo Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${archivoActual.logo || 'Sin logo'}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-logo">Nuevo Logo (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-logo" 
+                name="logo" 
+                accept="image/*"
+              />
+              <div class="file-info" id="edit-logo-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener el logo actual</small>
+          </div>
+        `;
+        break;
+
+      case 'resumen':
+        html += `
+          <div class="form-group">
+            <label for="edit-resumen">Resumen</label>
+            <textarea 
+              id="edit-resumen" 
+              name="resumen" 
+              rows="3"
+              placeholder="Breve descripción de la noticia"
+            >${item.resumen || ''}</textarea>
+          </div>
+        `;
+        break;
+
       case 'titulo_boton':
         html += `
           <div class="form-group">
@@ -363,6 +430,7 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           </div>
         `;
         break;
+
       case 'video':
         html += `
           <div class="form-group">
@@ -480,7 +548,6 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
         break;
 
       case 'descripcion':
-        // Descripción dinámica: required para procedimientos, opcional para Links
         if (descripcionOptional) {
           html += `
             <div class="form-group">
@@ -505,6 +572,37 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
             </div>
           `;
         }
+        break;
+
+      case 'slug':
+        html += `
+          <div class="form-group">
+            <label for="edit-slug">Slug (URL amigable) *</label>
+            <input 
+              type="text" 
+              id="edit-slug" 
+              name="slug" 
+              required 
+              value="${item.slug || ''}"
+              placeholder="ej: mi-noticia-2026"
+            />
+            <small class="help-text">Solo letras minúsculas, números y guiones (sin espacios)</small>
+          </div>
+        `;
+        break;
+
+      case 'contenido':
+        html += `
+          <div class="form-group">
+            <label for="edit-contenido">Contenido *</label>
+            <textarea 
+              id="edit-contenido" 
+              name="contenido" 
+              rows="10"
+              required
+            >${item.contenido || ''}</textarea>
+          </div>
+        `;
         break;
 
       case 'url':
@@ -533,7 +631,7 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
               value="${item.orden || '0'}"
               placeholder="0"
             />
-            <small class="help-text">Número para ordenar los links (menor número = aparece primero)</small>
+            <small class="help-text">Número para ordenar (menor número = aparece primero)</small>
           </div>
         `;
         break;
@@ -672,21 +770,38 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
         html += `
           <div class="form-group">
             <label for="edit-categoria">Categoría *</label>
-            <select id="edit-categoria" name="categoria" required>
-              <option value="principales" ${item.categoria === 'principales' ? 'selected' : ''}>Documentos Principales</option>
-              <option value="imprimir" ${item.categoria === 'imprimir' ? 'selected' : ''}>Documentos para Imprimir</option>
-              <option value="reglamentos" ${item.categoria === 'reglamentos' ? 'selected' : ''}>Reglamentos y Protocolos</option>
-            </select>
+            <input 
+              type="text" 
+              id="edit-categoria" 
+              name="categoria" 
+              required 
+              value="${item.categoria || ''}"
+              placeholder="Ej: ACV 2026"
+            />
+            <small class="help-text">Los certificados se agruparán por esta categoría</small>
           </div>
         `;
         break;
+
       case 'categoria_deptocalidad':
         html += `
           <div class="form-group">
             <label for="edit-categoria">Categoría *</label>
-            <select id="edit-categoria" name="categoria" required>
-              <option value="principales" ${item.categoria === 'principales' ? 'selected' : ''}>Documentos Principales</option>
-              <option value="pageinterna" ${item.categoria === 'pageinterna' ? 'selected' : ''}>Páginas Internas</option>
+            <select id="edit-categoria" name="categoria_deptocalidad" required>
+              <option value="principales" ${item.categoria_deptocalidad === 'principales' ? 'selected' : ''}>Documentos Principales</option>
+              <option value="pageinterna" ${item.categoria_deptocalidad === 'pageinterna' ? 'selected' : ''}>Páginas Internas</option>
+            </select>
+          </div>
+        `;
+        break;
+
+      case 'categoria_diremedica':
+        html += `
+          <div class="form-group">
+            <label for="edit-categoria">Categoría *</label>
+            <select id="edit-categoria" name="categoria_diremedica" required>
+              <option value="documentos" ${item.categoria_diremedica === 'documentos' ? 'selected' : ''}>Documentos Principales</option>
+              <option value="paginasinternas" ${item.categoria_diremedica === 'paginasinternas' ? 'selected' : ''}>Páginas Internas</option>
             </select>
           </div>
         `;
@@ -722,8 +837,20 @@ function initEditModalLogic(itemId, collection, config) {
   const imagenInfo = document.getElementById('edit-imagen-info');
   const archivoPdfInput = document.getElementById('edit-archivo-pdf');
   const archivoPdfInfo = document.getElementById('edit-archivo-pdf-info');
+  const logoFileInput = document.getElementById('edit-logo');
+  const logoInfo = document.getElementById('edit-logo-info');
 
   if (!form) return;
+
+  if (logoFileInput) {
+    logoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file && logoInfo) {
+        const size = (file.size / 1024 / 1024).toFixed(2);
+        logoInfo.textContent = `${file.name} (${size} MB)`;
+      }
+    });
+  }
 
   if (imagenFileInput) {
     imagenFileInput.addEventListener('change', (e) => {
@@ -755,7 +882,6 @@ function initEditModalLogic(itemId, collection, config) {
     });
   }
 
-  // Mostrar nombre del archivo seleccionado
   if (fileInput) {
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -766,19 +892,49 @@ function initEditModalLogic(itemId, collection, config) {
     });
   }
 
-  // Manejar submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
     const formData = new FormData(form);
     const nuevoArchivo = fileInput?.files?.[0];
     
-    // Preparar datos para actualizar según los campos de la configuración
     const updateData = {};
     const descripcionOptional = config?.descripcionOptional || false;
 
     for (const field of config.fields) {
       switch(field) {
+        case 'nombre':
+          updateData.nombre = formData.get('nombre');
+          if (!updateData.nombre) {
+            showStatus('El nombre es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'logo':
+          const nuevoLogo = document.getElementById('edit-logo')?.files?.[0];
+          if (nuevoLogo) {
+            const logoFormData = new FormData();
+            logoFormData.append('file', nuevoLogo);
+            logoFormData.append('title', `Logo - ${updateData.nombre || 'Universidad'}`);
+            
+            const logoResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: logoFormData
+            });
+            
+            if (!logoResponse.ok) {
+              throw new Error('Error al subir el logo');
+            }
+            
+            const logoData = await logoResponse.json();
+            updateData.logo = logoData.data?.id;
+          }
+          break;
+
         case 'titulo_boton':
           updateData.titulo_boton = formData.get('titulo_boton');
           if (!updateData.titulo_boton) {
@@ -906,6 +1062,15 @@ function initEditModalLogic(itemId, collection, config) {
           }
           break;
 
+        case 'categoria_diremedica':
+          updateData.categoria_diremedica = formData.get('categoria_diremedica');
+          if (!updateData.categoria_diremedica) {
+            showStatus('La categoría es obligatoria', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
         case 'descripcion':
           const descValue = formData.get('descripcion');
           if (!descripcionOptional && !descValue) {
@@ -914,6 +1079,28 @@ function initEditModalLogic(itemId, collection, config) {
             return;
           }
           updateData.descripcion = descValue || '';
+          break;
+
+        case 'slug':
+          updateData.slug = formData.get('slug');
+          if (!updateData.slug) {
+            showStatus('El slug es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'contenido':
+          updateData.contenido = formData.get('contenido');
+          if (!updateData.contenido) {
+            showStatus('El contenido es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'resumen':
+          updateData.resumen = formData.get('resumen') || '';
           break;
 
         case 'url':
@@ -946,7 +1133,6 @@ function initEditModalLogic(itemId, collection, config) {
           break;
 
         case 'imagen_portada':
-          // Solo se procesa si se subió una nueva imagen
           const nuevaPortada = document.getElementById('edit-imagen-portada')?.files?.[0];
           if (nuevaPortada) {
             const portadaFormData = new FormData();
@@ -1018,7 +1204,6 @@ function initEditModalLogic(itemId, collection, config) {
       }
     }
 
-    // Validar tamaño del archivo si se sube uno nuevo
     if (nuevoArchivo && nuevoArchivo.size > 50 * 1024 * 1024) {
       showStatus('El archivo no debe superar los 50MB', 'error');
       return;
@@ -1030,12 +1215,10 @@ function initEditModalLogic(itemId, collection, config) {
     try {
       let archivoId = null;
 
-      // Si se subió un nuevo archivo, subirlo primero
       if (nuevoArchivo) {
         const fileFormData = new FormData();
         fileFormData.append('file', nuevoArchivo);
         
-        // Usar el título apropiado según la colección
         const tituloArchivo = updateData.titulo_documento || updateData.titulo_archivo || updateData.nombre_del_documento || updateData.sitio || 'Documento';
         fileFormData.append('title', tituloArchivo);
         
@@ -1059,7 +1242,6 @@ function initEditModalLogic(itemId, collection, config) {
         updateData.archivo = archivoId;
       }
 
-      // Actualizar item en Directus
       const updateResponse = await fetch(`${window.DIRECTUS_URL}/items/${collection}/${itemId}`, {
         method: 'PATCH',
         credentials: 'include',
@@ -1105,7 +1287,6 @@ function initEditModalLogic(itemId, collection, config) {
     }
   }
 
-  // Cerrar con Escape
   document.addEventListener('keydown', function handleEscape(e) {
     if (e.key === 'Escape') {
       closeEditModal();
@@ -1114,6 +1295,5 @@ function initEditModalLogic(itemId, collection, config) {
   }, { once: true });
 }
 
-// Hacer funciones globales
 window.openProcedimientoEditModal = openProcedimientoEditModal;
 window.closeEditModal = closeEditModal;
