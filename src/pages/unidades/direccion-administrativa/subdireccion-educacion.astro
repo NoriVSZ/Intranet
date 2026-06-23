@@ -674,6 +674,9 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
   }
 
   .universidad-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
@@ -691,14 +694,23 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
     max-width: 120px;
     height: 80px;
     object-fit: contain;
-    align-items: center;
-    margin-bottom: 1rem;
+    margin: 0 auto 1rem;
+    display: block;
   }
 
   .universidad-card h4 {
     margin: 0 0 1rem;
     font-size: 0.95rem;
     color: #1e293b;
+    text-align: center;
+  }
+
+  .universidad-card .item-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    width: 100%;
+    margin-top: auto;
   }
 
   /* CERTIFICADOS */
