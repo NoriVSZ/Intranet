@@ -210,10 +210,19 @@ async function openProcedimientoEditModal(itemId, collection) {
     const data = await response.json();
     const item = data.data;
 
+    let fieldsToShow = config.fields;
+
+    if (collection === 'departamento_calidad' && item.categoria_deptocalidad) {
+      if (item.categoria_deptocalidad === 'pageinterna') {
+        fieldsToShow = ['titulo', 'url'];
+      } else if (item.categoria_deptocalidad === 'principales') {
+        fieldsToShow = ['titulo', 'archivo'];
+      }
+    }
+
     // Formatear fecha para el input date
     const fechaFormateada = item.fecha_subida ? new Date(item.fecha_subida).toISOString().split('T')[0] : '';
 
-    // Obtener nombre del archivo actual
     // Obtener nombres de archivo actuales para cada campo
     const archivoActual = {};
 
@@ -241,7 +250,7 @@ async function openProcedimientoEditModal(itemId, collection) {
     }
 
     // Generar campos dinámicamente según la configuración
-    const formFields = generateFormFields(config.fields, item, fechaFormateada, archivoActual, config);
+    const formFields = generateFormFields(fieldsToShow, item, fechaFormateada, archivoActual, config);
 
     // Reemplazar modal de loading con el formulario
     const modal = document.querySelector('[data-edit-modal]');
@@ -341,7 +350,7 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           <div class="form-group">
             <label for="edit-enlace-boton">Enlace/URL</label>
             <input 
-              type="url" 
+              type="text" 
               id="edit-enlace-boton" 
               name="enlace_boton" 
               value="${item.enlace_boton || ''}"
