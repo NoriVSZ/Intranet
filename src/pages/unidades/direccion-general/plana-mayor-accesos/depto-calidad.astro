@@ -40,7 +40,7 @@ let documentos: any[] = [];
 try {
   documentos = await directus.request(
     readItems('departamento_calidad', {
-      sort: ['-fecha_subida', 'titulo'],
+      sort: ['fecha_subida'],
       fields: ['id', 'titulo', 'archivo', 'url', 'categoria_deptocalidad', 'fecha_subida']
     })
   ) || [];
