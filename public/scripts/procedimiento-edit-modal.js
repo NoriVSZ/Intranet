@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'curso_prevencion_iaas': {
+    title: 'Modificar Contenido',
+    fields: ['titulo', 'imagen', 'video', 'archivo']
+  },
   'reas': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'orden']
