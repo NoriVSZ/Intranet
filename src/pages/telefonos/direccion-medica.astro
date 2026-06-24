@@ -5,6 +5,8 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
 
 // colecciones a consultar
 const COLECCIONES = [
@@ -41,7 +43,7 @@ const COLECCIONES = [
 ] as const;
 
 // aqui se agregan los ROLES que pueden editar alguna tabla
-const ROLES_CON_BOTON = ['CTI admin']
+const ROLES_CON_BOTON = ['CTI admin', 'editor']
 
 interface Contacto {
   id: string;
@@ -51,11 +53,11 @@ interface Contacto {
   orden_personal?: number;
 }
 
+let userRole = null;
 let canCreate = false;
 const contactosPorSector: Record<string, Contacto[]> = {};
 
 try {
-
   const session = Astro.cookies.get('directus_session_token');
 
   if (session?.value) {
@@ -68,7 +70,7 @@ try {
 
     if (userRes.ok) {
       const userData = await userRes.json();
-      const userRole = userData.data?.role?.name;
+      userRole = userData.data?.role?.name;
       canCreate = ROLES_CON_BOTON.includes(userRole);
     }
   }
@@ -109,7 +111,7 @@ try {
         </div>
         {canCreate && (
           <a
-            href="http://localhost:8055/admin/content"
+            href={`${PUBLIC_DIRECTUS_URL}/admin/content`}
             target="_blank"
             class="btn btn-primary btn-create"
           >
