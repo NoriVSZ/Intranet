@@ -5,6 +5,26 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'direccion_org_salud': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'auditoria_administrativa': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'auditoria_juridica': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'relaciones_publicas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'comite_etico_ca': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
   'subdireccion_educacion_universidades': {
     title: 'Modificar Universidad',
     fields: ['nombre', 'logo', 'orden']
@@ -321,6 +341,68 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
 
   fields.forEach(field => {
     switch(field) {
+      case 'cargo':
+        html += `
+          <div class="form-group">
+            <label for="edit-cargo">Cargo *</label>
+            <input 
+              type="text" 
+              id="edit-cargo" 
+              name="cargo" 
+              required 
+              value="${item.cargo || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'persona':
+        html += `
+          <div class="form-group">
+            <label for="edit-persona">Responsable *</label>
+            <input 
+              type="text" 
+              id="edit-persona" 
+              name="persona" 
+              required 
+              value="${item.persona || ''}"
+            />
+          </div>
+        `;
+        break;
+
+      case 'anexo':
+        html += `
+          <div class="form-group">
+            <label for="edit-anexo">Anexo</label>
+            <input 
+              type="text" 
+              id="edit-anexo" 
+              name="anexo" 
+              value="${item.anexo || ''}"
+              placeholder="Ej: 26003"
+            />
+            <small class="help-text">Deja vacío si no aplica</small>
+          </div>
+        `;
+        break;
+
+      case 'orden_personal':
+        html += `
+          <div class="form-group">
+            <label for="edit-orden-personal">Orden</label>
+            <input 
+              type="number" 
+              id="edit-orden-personal" 
+              name="orden_personal" 
+              value="${item.orden_personal || 0}"
+              placeholder="0"
+            />
+            <small class="help-text">Número para ordenar (menor número = aparece primero)</small>
+          </div>
+        `;
+        break;
+
       case 'nombre':
         html += `
           <div class="form-group">
@@ -903,6 +985,33 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
+        case 'cargo':
+          updateData.cargo = formData.get('cargo');
+          if (!updateData.cargo) {
+            showStatus('El cargo es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'persona':
+          updateData.persona = formData.get('persona');
+          if (!updateData.persona) {
+            showStatus('El responsable es obligatorio', 'error');
+            setLoading(false);
+            return;
+          }
+          break;
+
+        case 'anexo':
+          updateData.anexo = formData.get('anexo') || null;
+          break;
+
+        case 'orden_personal':
+          const ordenPersonal = formData.get('orden_personal');
+          updateData.orden_personal = ordenPersonal ? parseInt(ordenPersonal) : 0;
+          break;
+
         case 'nombre':
           updateData.nombre = formData.get('nombre');
           if (!updateData.nombre) {
