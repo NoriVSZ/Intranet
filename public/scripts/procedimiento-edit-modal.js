@@ -5,6 +5,122 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'ersam': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_medicina': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_quirurgico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_cardio': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_pabellon_quirurgico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'salud_mental': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'centro_medico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'unidad_hemato_oncologia': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'medicina_hiperbarica': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cdt': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_urgencia': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'jefe_iaas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_de_enfermeria': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'unidad_geriatria': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_pediatria_hospitalizados': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'departamento_gineco_obstetricia': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'departamento_paciente_critico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'pensionado_4_y_5_piso': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'medicina_preventiva': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_clinico_medicina_fisica': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'consultorio_pediatrico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'departamento_clinico_ambulatorio': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'some': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'call_center': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'central_camilleros': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_contratos_imalab': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_lista_de_espera': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'medicina_reproductiva': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'jefatura': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
   'direccion_org_salud': {
     title: 'Modificar Contacto',
     fields: ['cargo', 'persona', 'anexo', 'orden_personal']
@@ -359,12 +475,11 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
       case 'persona':
         html += `
           <div class="form-group">
-            <label for="edit-persona">Responsable *</label>
+            <label for="edit-persona">Responsable</label>
             <input 
               type="text" 
               id="edit-persona" 
               name="persona" 
-              required 
               value="${item.persona || ''}"
             />
           </div>
@@ -987,20 +1102,10 @@ function initEditModalLogic(itemId, collection, config) {
       switch(field) {
         case 'cargo':
           updateData.cargo = formData.get('cargo');
-          if (!updateData.cargo) {
-            showStatus('El cargo es obligatorio', 'error');
-            setLoading(false);
-            return;
-          }
           break;
 
         case 'persona':
           updateData.persona = formData.get('persona');
-          if (!updateData.persona) {
-            showStatus('El responsable es obligatorio', 'error');
-            setLoading(false);
-            return;
-          }
           break;
 
         case 'anexo':

@@ -34,12 +34,11 @@ function openAddContactModal(collection, sectionTitle) {
           </div>
 
           <div class="form-group">
-            <label for="add-persona">Responsable *</label>
+            <label for="add-persona">Responsable</label>
             <input 
               type="text" 
               id="add-persona" 
               name="persona" 
-              required 
               placeholder="Ej: JUAN PÉREZ GONZÁLEZ"
             />
           </div>
@@ -117,11 +116,6 @@ function initAddContactModalLogic(collection) {
     const persona = formData.get('persona');
     const anexo = formData.get('anexo');
     const orden = parseInt(formData.get('orden_personal')) || 0;
-
-    if (!cargo || !persona) {
-      showStatus('El cargo y el responsable son obligatorios', 'error');
-      return;
-    }
 
     setLoading(true);
     showStatus('Agregando contacto...', 'success');

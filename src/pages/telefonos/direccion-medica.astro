@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { normalize } from 'astro:schema';
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
@@ -43,7 +44,21 @@ const COLECCIONES = [
 ] as const;
 
 // aqui se agregan los ROLES que pueden editar alguna tabla
-const ROLES_CON_BOTON = ['CTI admin', 'editor']
+const PERMISOS_POR_ROL: Record<string, string[]> = {
+  'editor': ['*'], // Puede editar TODAS
+  
+  // Roles específicos por colección: completar mediante se asigne un rol/user a coleccion
+  '': ['jefatura'], '': ['medicina_reproductiva'], '': ['depto_lista_de_espera'],
+  '': ['depto_contratos_imalab'], '': ['central_camilleros'], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+  '': [], '': [], '': [],
+};
 
 interface Contacto {
   id: string;
@@ -53,13 +68,20 @@ interface Contacto {
   orden_personal?: number;
 }
 
-let userRole = null;
-let canCreate = false;
+let userRole: string | null = null;
+const puedeEditar: Record<string, boolean> = {};
 const contactosPorSector: Record<string, Contacto[]> = {};
+
+function normalizar(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, ''); // Elimina tildes
+}
 
 try {
   const session = Astro.cookies.get('directus_session_token');
-
+  
   if (session?.value) {
     const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
       headers: {
@@ -67,11 +89,16 @@ try {
         'Content-Type': 'application/json'
       }
     });
-
+    
     if (userRes.ok) {
       const userData = await userRes.json();
       userRole = userData.data?.role?.name;
-      canCreate = ROLES_CON_BOTON.includes(userRole);
+      
+      // Calcular permisos para CADA colección
+      COLECCIONES.forEach(({ collection }) => {
+        const permisos = PERMISOS_POR_ROL[userRole || ''] || [];
+        puedeEditar[collection] = permisos.includes('*') || permisos.includes(collection);
+      });
     }
   }
 
@@ -91,7 +118,6 @@ try {
   });
 
   const results = await Promise.all(fetchPromises);
-
   results.forEach(({ key, items }) => {
     contactosPorSector[key] = items;
   });
@@ -99,6 +125,8 @@ try {
 } catch (error) {
   console.error('Error general:', error);
 }
+
+const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v)
 ---
 
 <IntranetLayout title="Teléfonos - Dirección Médica">
@@ -109,50 +137,95 @@ try {
           <h1 class="entry-title">DIRECCIÓN MEDICA</h1>
           <p class="sub-title">Contactos y anexos de la Dirección Médica.</p>
         </div>
-        {canCreate && (
-          <a
-            href={`${PUBLIC_DIRECTUS_URL}/admin/content`}
-            target="_blank"
-            class="btn btn-primary btn-create"
-          >
-            Gestionar Contactos
-          </a>
-        )}
       </div>
     </header>
   </Fragment>
 
-  <section class="phone-section"> {/* agregar "celular de turno nutricion: 979593228"  */}
+  <section class="phone-section">
     <div class="container">
-      {COLECCIONES.map(({ key, title }) => {
+      <!-- BARRA DE BÚSQUEDA -->
+      <div class="search-container">
+        <input 
+          type="text" 
+          id="search-input" 
+          class="search-input" 
+          placeholder="Buscar por nombre, cargo o anexo..."
+          autocomplete="off"
+        />
+        <span class="search-icon"></span>
+        <button id="clear-search" class="clear-search" style="display: none;">✕</button>
+      </div>
+
+      {COLECCIONES.map(({ key, title, collection }) => {
         const items = contactosPorSector[key] || [];
-
+        const puedeEditarEstaColeccion = puedeEditar[collection];
+        
         return (
-          <div class="header-group">
-            <h2 class="header-title">{title}</h2>
-
+          <div class="header-group" data-section={key}>
+            <div class="header-title-row">
+              <h2 class="header-title">{title}</h2>
+              {puedeEditarEstaColeccion && (
+                <button
+                  type="button"
+                  class="btn-add-contact"
+                  onclick={`openAddContactModal('${collection}', '${title.replace(/'/g, "\\'")}')`}
+                  title={`Agregar contacto a ${title}`}
+                >
+                  +
+                </button>
+              )}
+            </div>
+            
             <div class="sectors-grid">
               <div class="sector-table-wrapper">
-                <table class="phone-table">
+                <table class="phone-table" data-collection={collection}>
                   <thead>
                     <tr>
                       <th>Cargo</th>
                       <th>Responsable</th>
                       <th>Anexo</th>
+                      {puedeEditarEstaColeccion && <th class="actions-col">Acciones</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {items.length > 0 ? (
                       items.map((item) => (
-                        <tr>
-                          <td class="cargo">{item.cargo || '-'}</td>
-                          <td class="persona">{item.persona || '-'}</td>
+                        <tr 
+                          class="contact-row" 
+                          data-search={normalizar(`${item.persona} ${item.cargo} ${item.anexo || ''}`).toLowerCase()}
+                        >
+                          <td class="cargo">{item.cargo}</td>
+                          <td class="persona">{item.persona}</td>
                           <td class="anexo">{item.anexo || '-'}</td>
+                          {puedeEditarEstaColeccion && (
+                            <td class="actions-cell">
+                              <div class="action-buttons">
+                                <button
+                                  class="btn-action btn-edit"
+                                  onclick="openEditModal(this); event.stopPropagation();"
+                                  data-item-id={item.id}
+                                  data-collection={collection}
+                                  title="Modificar"
+                                >
+                                  Modificar
+                                </button>
+                                <button
+                                  class="btn-action btn-delete"
+                                  onclick="confirmDelete(this); event.stopPropagation();"
+                                  data-item-id={item.id}
+                                  data-collection={collection}
+                                  title="Eliminar"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colspan="3" class="no-data">
+                        <td colspan={puedeEditarEstaColeccion ? 4 : 3} class="no-data">
                           No hay contactos registrados
                         </td>
                       </tr>
@@ -164,7 +237,246 @@ try {
           </div>
         );
       })}
+      
+      <!-- MENSAJE SIN RESULTADOS -->
+      <div id="no-results-message" class="no-results-message" style="display: none;">
+        <h3>No se encontraron resultados</h3>
+        <p>Intenta con otros términos de búsqueda</p>
+      </div>
     </div>
   </section>
 </IntranetLayout>
 
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{hayAlgunaColeccionEditable && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/contacto-upload-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  const searchInput = document.getElementById('search-input');
+  const clearButton = document.getElementById('clear-search');
+  const allRows = document.querySelectorAll('.contact-row');
+  const allSections = document.querySelectorAll('.header-group');
+  const noResultsMessage = document.getElementById('no-results-message');
+
+  function normalizarJS(texto) {
+    return texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  searchInput.addEventListener('input', function(e) {
+    const query = normalizarJS(e.target.value.trim());
+    
+    clearButton.style.display = query ? 'block' : 'none';
+    
+    if (!query) {
+      allRows.forEach(row => row.style.display = '');
+      allSections.forEach(section => section.style.display = '');
+      noResultsMessage.style.display = 'none';
+      return;
+    }
+
+    let visibleSections = 0;
+    let totalVisibleRows = 0;
+
+    allSections.forEach(section => {
+      const rows = section.querySelectorAll('.contact-row');
+      let visibleRows = 0;
+
+      rows.forEach(row => {
+        const searchText = row.getAttribute('data-search') || '';
+        if (searchText.includes(query)) {
+          row.style.display = '';
+          visibleRows++;
+          totalVisibleRows++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      if (visibleRows === 0) {
+        section.style.display = 'none';
+      } else {
+        section.style.display = '';
+        visibleSections++;
+      }
+    });
+
+    if (totalVisibleRows === 0) {
+      noResultsMessage.style.display = 'block';
+    } else {
+      noResultsMessage.style.display = 'none';
+    }
+  });
+
+  clearButton.addEventListener('click', function() {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.focus();
+  });
+</script>
+
+<style>
+  .search-container {
+    position: relative;
+    margin-bottom: 2rem;
+    max-width: 600px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 0.875rem 3rem 0.875rem 3rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background: #fff;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #47acff;
+    box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.2rem;
+    pointer-events: none;
+  }
+
+  .clear-search {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #e2e8f0;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .clear-search:hover {
+    background: #cbd5e1;
+  }
+
+  .header-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header-title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-add-contact {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+    min-width: 40px;
+  }
+
+  .btn-add-contact:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .no-results-message {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    margin-top: 2rem;
+  }
+
+  .no-results-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+  }
+
+  .no-results-message h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .no-results-message p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+  .actions-col {
+    width: 180px;
+    text-align: center;
+  }
+
+  .actions-cell {
+    text-align: center;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+</style>

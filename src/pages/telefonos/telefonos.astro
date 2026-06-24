@@ -95,6 +95,14 @@ interface Contacto {
 
 const todosContactos: Contacto[] = [];
 
+// Función para normalizar texto (quitar tildes y convertir a minúsculas)
+function normalizar(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, ''); // Elimina tildes
+}
+
 try {
   const fetchPromises = TODAS_COLECCIONES.map(async ({ collection, key, title }) => {
     try {
@@ -171,7 +179,7 @@ try {
             {todosContactos.map((item) => (
               <tr 
                 class="contact-row" 
-                data-search={`${item.persona} ${item.cargo} ${item.anexo || ''} ${item.tituloSeccion}`.toLowerCase()}
+                data-search={normalizar(`${item.persona} ${item.cargo} ${item.anexo || ''} ${item.tituloSeccion}`)}
               >
                 <td class="seccion">{item.tituloSeccion}</td>
                 <td class="cargo">{item.cargo}</td>
@@ -199,8 +207,12 @@ try {
   const tableWrapper = document.getElementById('table-wrapper');
   const initialMessage = document.getElementById('initial-message');
 
+  function normalizarJS(texto) {
+    return texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
   searchInput.addEventListener('input', function(e) {
-    const query = e.target.value.toLowerCase().trim();
+    const query = normalizarJS(e.target.value.trim());
     
     // Mostrar/ocultar botón limpiar
     clearButton.style.display = query ? 'block' : 'none';
@@ -352,6 +364,43 @@ try {
   .no-contacts p {
     color: #64748b;
     font-size: 0.95rem;
+  }
+
+  .phone-table {
+  table-layout: auto !important;
+  }
+
+  .phone-table th:nth-child(1),
+  .phone-table td:nth-child(1) {
+    width: 25% !important;
+    min-width: 150px !important;
+    white-space: normal !important;
+  }
+
+  .phone-table th:nth-child(2),
+  .phone-table td:nth-child(2) {
+    width: 30% !important;
+    min-width: 200px !important;
+  }
+
+  .phone-table th:nth-child(3),
+  .phone-table td:nth-child(3) {
+    width: 30% !important;
+    min-width: 200px !important;
+    text-align: left !important;
+  }
+
+  .phone-table th:nth-child(4),
+  .phone-table td:nth-child(4) {
+    width: 15% !important;
+    min-width: 100px !important;
+    text-align: left !important;
+  }
+
+  .anexo {
+    font-weight: 700 !important;
+    font-family: 'Courier New', monospace !important;
+    text-align: left !important;
   }
 
 </style>
