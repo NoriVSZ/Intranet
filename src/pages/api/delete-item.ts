@@ -2,6 +2,13 @@ import type { APIRoute } from 'astro';
 
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 
+// PERMISOS GRANULARES ([*] permiso en todo/ ['data_collection'] permiso en esa coleccion en especifico)
+const PERMISOS_POR_ROL: Record<string, string[]> = {
+  'CTI admin': ['*'],
+  'editor': ['*'],
+  '': ['direccion_org_salud'],
+};
+
 export const POST: APIRoute = async ({ request, cookies }) => {
   try {
     const body = await request.json();
@@ -40,11 +47,14 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     
     const userData = await userRes.json();
     const userRole = userData.data?.role?.name;
-    const allowedRoles = ['CTI admin', 'editor'];
     
-    if (!allowedRoles.includes(userRole)) {
+    // VERIFICAR PERMISOS GRANULARES
+    const permisos = PERMISOS_POR_ROL[userRole || ''] || [];
+    const puedeEliminar = permisos.includes('*') || permisos.includes(collection);
+    
+    if (!puedeEliminar) {
       return new Response(
-        JSON.stringify({ error: 'No tienes permisos para eliminar' }),
+        JSON.stringify({ error: `No tienes permisos para eliminar en esta colección (${collection})` }),
         { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
