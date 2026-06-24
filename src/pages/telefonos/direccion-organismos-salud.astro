@@ -4,6 +4,7 @@ export const prerender = false;
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
+
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
 
@@ -15,7 +16,7 @@ const COLECCIONES = [
   { key: 'comite_etico', collection: 'comite_etico_ca', title: 'COMITÉ ÉTICO CIENTÍFICO Y ASISTENCIAL' }
 ] as const;
 
-const ROLES_CON_BOTON = ['CTI admin', 'editor'];
+const ROLES_CON_BOTON = ['editor'];
 
 interface Contacto {
   id: string;
@@ -133,7 +134,10 @@ try {
                   <tbody>
                     {items.length > 0 ? (
                       items.map((item) => (
-                        <tr class="contact-row" data-search={`${item.persona} ${item.cargo} ${item.anexo || ''}`.toLowerCase()}>
+                        <tr 
+                          class="contact-row" 
+                          data-search={`${item.persona} ${item.cargo} ${item.anexo || ''}`.toLowerCase()}
+                        >
                           <td class="cargo">{item.cargo}</td>
                           <td class="persona">{item.persona}</td>
                           <td class="anexo">{item.anexo || '-'}</td>
@@ -212,6 +216,7 @@ try {
     }
 
     let visibleSections = 0;
+    let totalVisibleRows = 0;
 
     allSections.forEach(section => {
       const rows = section.querySelectorAll('.contact-row');
@@ -222,6 +227,7 @@ try {
         if (searchText.includes(query)) {
           row.style.display = '';
           visibleRows++;
+          totalVisibleRows++;
         } else {
           row.style.display = 'none';
         }
@@ -235,17 +241,10 @@ try {
       }
     });
 
-    const noResults = document.getElementById('no-results-message');
-    if (visibleSections === 0) {
-      if (!noResults) {
-        const msg = document.createElement('p');
-        msg.id = 'no-results-message';
-        msg.className = 'no-results';
-        msg.textContent = 'No se encontraron resultados para: ' + query;
-        searchInput.parentElement.appendChild(msg);
-      }
+    if (totalVisibleRows === 0) {
+      noResultsMessage.style.display = 'block';
     } else {
-      if (noResults) noResults.remove();
+      noResultsMessage.style.display = 'none';
     }
   });
 
@@ -310,7 +309,6 @@ try {
     background: #cbd5e1;
   }
 
-  /* NUEVO: FILA DE TÍTULO CON BOTÓN AGREGAR */
   .header-title-row {
     display: flex;
     justify-content: space-between;
@@ -340,22 +338,42 @@ try {
     transition: all 0.2s;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.4rem;
     white-space: nowrap;
+    min-width: 40px;
   }
 
   .btn-add-contact:hover {
-    background: #059669;
+    background: #358fd4;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
   }
 
-  .no-results {
+  .no-results-message {
     text-align: center;
-    padding: 2rem;
-    color: #94a3b8;
-    font-style: italic;
-    margin-top: 1rem;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    margin-top: 2rem;
+  }
+
+  .no-results-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+  }
+
+  .no-results-message h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .no-results-message p {
+    color: #64748b;
+    font-size: 0.95rem;
   }
 
   .actions-col {
