@@ -7,7 +7,6 @@ import { readItems } from '@directus/sdk';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
 
-// Colecciones a consultar
 const COLECCIONES = [
   { key: 'division_salud', collection: 'direccion_org_salud', title: 'DIVISIÓN ORGANISMOS DE SALUD' },
   { key: 'auditoria_administrativa', collection: 'auditoria_administrativa', title: 'AUDITORÍA ADMINISTRATIVA' },
@@ -16,7 +15,6 @@ const COLECCIONES = [
   { key: 'comite_etico', collection: 'comite_etico_ca', title: 'COMITÉ ÉTICO CIENTÍFICO Y ASISTENCIAL' }
 ] as const;
 
-// Roles que pueden editar (por ahora global, después será por colección)
 const ROLES_CON_BOTON = ['CTI admin', 'editor'];
 
 interface Contacto {
@@ -82,16 +80,6 @@ try {
           <h1 class="entry-title">DIVISIÓN ORGANISMOS DE SALUD</h1>
           <p class="sub-title">Contactos y anexos de la división organismos de salud.</p>
         </div>
-        
-        {canCreate && (
-          <a 
-            href={`${PUBLIC_DIRECTUS_URL}/admin/content`} 
-            target="_blank" 
-            class="btn btn-primary btn-create"
-          >
-            Gestionar Contactos
-          </a>
-        )}
       </div>
     </header>
   </Fragment>
@@ -117,7 +105,19 @@ try {
         
         return (
           <div class="header-group" data-section={key}>
-            <h2 class="header-title">{title}</h2>
+            <div class="header-title-row">
+              <h2 class="header-title">{title}</h2>
+              {canCreate && (
+                <button
+                  type="button"
+                  class="btn-add-contact"
+                  onclick={`openAddContactModal('${collection}', '${title.replace(/'/g, "\\'")}')`}
+                  title={`Agregar contacto a ${title}`}
+                >
+                  +
+                </button>
+              )}
+            </div>
             
             <div class="sectors-grid">
               <div class="sector-table-wrapper">
@@ -190,11 +190,11 @@ try {
   <>
     <script is:inline src="/scripts/action-buttons.v2.js"></script>
     <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/contacto-upload-modal.js"></script>
   </>
 )}
 
 <script is:inline>
-  // Búsqueda en tiempo real
   const searchInput = document.getElementById('search-input');
   const clearButton = document.getElementById('clear-search');
   const allRows = document.querySelectorAll('.contact-row');
@@ -203,11 +203,9 @@ try {
   searchInput.addEventListener('input', function(e) {
     const query = e.target.value.toLowerCase().trim();
     
-    // Mostrar/ocultar botón de limpiar
     clearButton.style.display = query ? 'block' : 'none';
     
     if (!query) {
-      // Mostrar todo
       allRows.forEach(row => row.style.display = '');
       allSections.forEach(section => section.style.display = '');
       return;
@@ -229,7 +227,6 @@ try {
         }
       });
 
-      // Ocultar sección si no hay resultados
       if (visibleRows === 0) {
         section.style.display = 'none';
       } else {
@@ -238,7 +235,6 @@ try {
       }
     });
 
-    // Mostrar mensaje si no hay resultados
     const noResults = document.getElementById('no-results-message');
     if (visibleSections === 0) {
       if (!noResults) {
@@ -253,7 +249,6 @@ try {
     }
   });
 
-  // Limpiar búsqueda
   clearButton.addEventListener('click', function() {
     searchInput.value = '';
     searchInput.dispatchEvent(new Event('input'));
@@ -262,7 +257,6 @@ try {
 </script>
 
 <style>
-  /* BARRA DE BÚSQUEDA */
   .search-container {
     position: relative;
     margin-bottom: 2rem;
@@ -316,6 +310,46 @@ try {
     background: #cbd5e1;
   }
 
+  /* NUEVO: FILA DE TÍTULO CON BOTÓN AGREGAR */
+  .header-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header-title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-add-contact {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .btn-add-contact:hover {
+    background: #059669;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  }
+
   .no-results {
     text-align: center;
     padding: 2rem;
@@ -323,7 +357,7 @@ try {
     font-style: italic;
     margin-top: 1rem;
   }
-  /* ACCIONES */
+
   .actions-col {
     width: 180px;
     text-align: center;
@@ -361,4 +395,15 @@ try {
     background: #d32f2f;
   }
 
+  @media (max-width: 768px) {
+    .header-title-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .btn-add-contact {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 </style>
