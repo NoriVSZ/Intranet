@@ -1,4 +1,4 @@
-import { createDirectus, rest, authentication } from '@directus/sdk';
+import { createDirectus, rest } from '@directus/sdk';
 
 // URL para llamadas DESDE EL SERVIDOR (SSR) → Directus
 // En Docker: 'http://directus:8055' (red interna)
@@ -20,13 +20,11 @@ export const getAssetUrl = (assetId: string) => {
   return `${DIRECTUS_PUBLIC_URL}/assets/${assetId}`;
 }
 
-// rutas del panel del admin de Directus - también URL pública
 export const getAdminUrl = (path: string) => {
   const cleanPath = path.replace(/^\/+/, '');
   return `${DIRECTUS_PUBLIC_URL}/admin/${cleanPath}`;
 }
 
-// ... el resto de tus interfaces (DirectusUser, LoginCredentials, etc.) se mantienen igual
 export interface DirectusUser {
   id: string;
   email: string;

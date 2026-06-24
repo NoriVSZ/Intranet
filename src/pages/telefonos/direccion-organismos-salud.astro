@@ -5,9 +5,9 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
 import { directus } from '../../lib/directus';
 import { readItems } from '@directus/sdk';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
-const DIRECTUS_PUBLIC_BASE = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055'
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
 
-// Colecciones a consultar (5+ datamodels)
+// Colecciones a consultar
 const COLECCIONES = [
   { key: 'division_salud', collection: 'direccion_org_salud', title: 'DIVISIÓN ORGANISMOS DE SALUD' },
   { key: 'auditoria_administrativa', collection: 'auditoria_administrativa', title: 'AUDITORÍA ADMINISTRATIVA' },
@@ -16,7 +16,7 @@ const COLECCIONES = [
   { key: 'comite_etico', collection: 'comite_etico_ca', title: 'COMITÉ ÉTICO CIENTÍFICO Y ASISTENCIAL' }
 ] as const;
 
-// agregar mas roles mediante se agregan usuarios
+// Roles que pueden editar (por ahora global, después será por colección)
 const ROLES_CON_BOTON = ['CTI admin', 'editor'];
 
 interface Contacto {
@@ -27,11 +27,11 @@ interface Contacto {
   orden_personal?: number;
 }
 
+let userRole = null;
 let canCreate = false;
 const contactosPorSector: Record<string, Contacto[]> = {};
 
 try {
-
   const session = Astro.cookies.get('directus_session_token');
   
   if (session?.value) {
@@ -44,7 +44,7 @@ try {
     
     if (userRes.ok) {
       const userData = await userRes.json();
-      const userRole = userData.data?.role?.name;
+      userRole = userData.data?.role?.name;
       canCreate = ROLES_CON_BOTON.includes(userRole);
     }
   }
@@ -64,10 +64,7 @@ try {
     }
   });
 
-  // Esperar todas las consultas en paralelo
   const results = await Promise.all(fetchPromises);
-  
-  // Organizar por key para usar en el template
   results.forEach(({ key, items }) => {
     contactosPorSector[key] = items;
   });
@@ -88,7 +85,7 @@ try {
         
         {canCreate && (
           <a 
-            href="http://localhost:8055/admin/content" 
+            href={`${PUBLIC_DIRECTUS_URL}/admin/content`} 
             target="_blank" 
             class="btn btn-primary btn-create"
           >
@@ -102,35 +99,73 @@ try {
   <section class="phone-section">
     <div class="container">
       
-      {COLECCIONES.map(({ key, title }) => {
+      <!-- BARRA DE BÚSQUEDA -->
+      <div class="search-container">
+        <input 
+          type="text" 
+          id="search-input" 
+          class="search-input" 
+          placeholder="Buscar por nombre, cargo o anexo..."
+          autocomplete="off"
+        />
+        <span class="search-icon"></span>
+        <button id="clear-search" class="clear-search" style="display: none;">✕</button>
+      </div>
+
+      {COLECCIONES.map(({ key, title, collection }) => {
         const items = contactosPorSector[key] || [];
         
         return (
-          <div class="header-group">
+          <div class="header-group" data-section={key}>
             <h2 class="header-title">{title}</h2>
             
             <div class="sectors-grid">
               <div class="sector-table-wrapper">
-                <table class="phone-table">
+                <table class="phone-table" data-collection={collection}>
                   <thead>
                     <tr>
                       <th>Cargo</th>
                       <th>Responsable</th>
                       <th>Anexo</th>
+                      {canCreate && <th class="actions-col">Acciones</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {items.length > 0 ? (
                       items.map((item) => (
-                        <tr>
+                        <tr class="contact-row" data-search={`${item.persona} ${item.cargo} ${item.anexo || ''}`.toLowerCase()}>
                           <td class="cargo">{item.cargo}</td>
                           <td class="persona">{item.persona}</td>
                           <td class="anexo">{item.anexo || '-'}</td>
+                          {canCreate && (
+                            <td class="actions-cell">
+                              <div class="action-buttons">
+                                <button
+                                  class="btn-action btn-edit"
+                                  onclick="openEditModal(this); event.stopPropagation();"
+                                  data-item-id={item.id}
+                                  data-collection={collection}
+                                  title="Modificar"
+                                >
+                                  Modificar
+                                </button>
+                                <button
+                                  class="btn-action btn-delete"
+                                  onclick="confirmDelete(this); event.stopPropagation();"
+                                  data-item-id={item.id}
+                                  data-collection={collection}
+                                  title="Eliminar"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colspan="3" class="no-data">
+                        <td colspan={canCreate ? 4 : 3} class="no-data">
                           No hay contactos registrados
                         </td>
                       </tr>
@@ -146,3 +181,184 @@ try {
     </div>
   </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  // Búsqueda en tiempo real
+  const searchInput = document.getElementById('search-input');
+  const clearButton = document.getElementById('clear-search');
+  const allRows = document.querySelectorAll('.contact-row');
+  const allSections = document.querySelectorAll('.header-group');
+
+  searchInput.addEventListener('input', function(e) {
+    const query = e.target.value.toLowerCase().trim();
+    
+    // Mostrar/ocultar botón de limpiar
+    clearButton.style.display = query ? 'block' : 'none';
+    
+    if (!query) {
+      // Mostrar todo
+      allRows.forEach(row => row.style.display = '');
+      allSections.forEach(section => section.style.display = '');
+      return;
+    }
+
+    let visibleSections = 0;
+
+    allSections.forEach(section => {
+      const rows = section.querySelectorAll('.contact-row');
+      let visibleRows = 0;
+
+      rows.forEach(row => {
+        const searchText = row.getAttribute('data-search') || '';
+        if (searchText.includes(query)) {
+          row.style.display = '';
+          visibleRows++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Ocultar sección si no hay resultados
+      if (visibleRows === 0) {
+        section.style.display = 'none';
+      } else {
+        section.style.display = '';
+        visibleSections++;
+      }
+    });
+
+    // Mostrar mensaje si no hay resultados
+    const noResults = document.getElementById('no-results-message');
+    if (visibleSections === 0) {
+      if (!noResults) {
+        const msg = document.createElement('p');
+        msg.id = 'no-results-message';
+        msg.className = 'no-results';
+        msg.textContent = 'No se encontraron resultados para: ' + query;
+        searchInput.parentElement.appendChild(msg);
+      }
+    } else {
+      if (noResults) noResults.remove();
+    }
+  });
+
+  // Limpiar búsqueda
+  clearButton.addEventListener('click', function() {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.focus();
+  });
+</script>
+
+<style>
+  /* BARRA DE BÚSQUEDA */
+  .search-container {
+    position: relative;
+    margin-bottom: 2rem;
+    max-width: 600px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 0.875rem 3rem 0.875rem 3rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background: #fff;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #47acff;
+    box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.2rem;
+    pointer-events: none;
+  }
+
+  .clear-search {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #e2e8f0;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .clear-search:hover {
+    background: #cbd5e1;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 2rem;
+    color: #94a3b8;
+    font-style: italic;
+    margin-top: 1rem;
+  }
+  /* ACCIONES */
+  .actions-col {
+    width: 180px;
+    text-align: center;
+  }
+
+  .actions-cell {
+    text-align: center;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+
+</style>
