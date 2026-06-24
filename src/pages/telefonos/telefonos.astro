@@ -1,0 +1,357 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+
+// TODAS las colecciones de teléfonos
+const TODAS_COLECCIONES = [
+  { key: 'division_salud', collection: 'direccion_org_salud', title: 'DIVISIÓN ORGANISMOS DE SALUD' },
+  { key: 'auditoria_administrativa', collection: 'auditoria_administrativa', title: 'AUDITORIA ADMINISTRATIVA' },
+  { key: 'auditoria_juridica', collection: 'auditoria_juridica', title: 'AUDITORÍA JURÍDICA' },
+  { key: 'relaciones_publicas', collection: 'relaciones_publicas', title: 'RELACIONES PUBLICAS' },
+  { key: 'comite_etico', collection: 'comite_etico_ca', title: 'COMITÉ ÉTICO CIENTÍFICO Y ASISTENCIAL' },
+  { key: 'tabla1', collection: 'jefatura', title: 'JEFATURA' },
+  { key: 'tabla2', collection: 'medicina_reproductiva', title: 'MEDICINA REPRODUCTIVA' },
+  { key: 'tabla3', collection: 'depto_lista_de_espera', title: 'DEPTO. LISTA DE ESPERA' },
+  { key: 'tabla4', collection: 'depto_contratos_imalab', title: 'DEPTO. ADMINISTRACIÓN DE CONTRATOS IMALAB' },
+  { key: 'tabla5', collection: 'central_camilleros', title: 'CENTRAL CAMILLEROS' },
+  { key: 'tabla6', collection: 'call_center', title: 'CALL CENTER' },
+  { key: 'tabla7', collection: 'agendas_medicas', title: 'AGENDAS MEDICAS' },
+  { key: 'tabla8', collection: 'some', title: 'SOME' },
+  { key: 'tabla9', collection: 'departamento_clinico_ambulatorio', title: 'DEPTO. CLINICO DE ATENCIÓN AMBULATORIA' },
+  { key: 'tabla10', collection: 'consultorio_pediatrico', title: 'CONSULTORIO PEDIÁTRICO' },
+  { key: 'tabla11', collection: 'depto_clinico_medicina_fisica', title: 'DEPTO. CLINICO MEDICINA FÍSICA Y REHABILITACIÓN' },
+  { key: 'tabla12', collection: 'medicina_preventiva', title: 'MEDICINA PREVENTIVA' },
+  { key: 'tabla13', collection: 'pensionado_4_y_5_piso', title: 'PENSIONADO 4° Y 5° PISO' },
+  { key: 'tabla14', collection: 'departamento_paciente_critico', title: 'DEPTO. CLINICO PACIENTE CRITICO (CRPC: UCI,UCO.TIM,SIQ)' },
+  { key: 'tabla15', collection: 'departamento_gineco_obstetricia', title: 'DEPTO. GINECO-OBSTETRICIA' },
+  { key: 'tabla16', collection: 'depto_clinico_pediatria_hospitalizados', title: 'DEPTO. CLINICO PEDIATRIA (HOSPITALIZADOS)' },
+  { key: 'tabla17', collection: 'unidad_geriatria', title: 'UNIDAD DE GERIATRIA' },
+  { key: 'tabla18', collection: 'subd_de_enfermeria', title: 'SUBDIRECCIÓN DE ENFERMERIA' },
+  { key: 'tabla19', collection: 'jefe_iaas', title: 'JEFE IAAS' },
+  { key: 'tabla20', collection: 'depto_clinico_urgencia', title: 'DEPTO. CLINICO URGENCIA' },
+  { key: 'tabla21', collection: 'cdt', title: 'CDT' },
+  { key: 'tabla22', collection: 'medicina_hiperbarica', title: 'MEDICINA HIPERBARICA' },
+  { key: 'tabla23', collection: 'unidad_hemato_oncologia', title: 'UNIDAD DE HEMATO-ONCOLOGIA' },
+  { key: 'tabla24', collection: 'centro_medico', title: 'CENTRO MÉDICO' },
+  { key: 'tabla25', collection: 'salud_mental', title: 'SALUD MENTAL' },
+  { key: 'tabla26', collection: 'depto_clinico_pabellon_quirurgico', title: 'DEPTO. CLÍNICO PABELLONES QUIRÚRGICOS' },
+  { key: 'tabla27', collection: 'depto_clinico_cardio', title: 'DEPTO. CLÍNICO CARDIOLOGIA' },
+  { key: 'tabla28', collection: 'depto_clinico_quirurgico', title: 'DEPTO. CLÍNICO QUIRÚRGICO' },
+  { key: 'tabla29', collection: 'depto_clinico_medicina', title: 'DEPTO. CLÍNICO MEDICINA' },
+  { key: 'tabla30', collection: 'ersam', title: 'ERSAM' },
+  {key: 'tabla31', collection: 'direccion_apoyo_general', title: 'DIRECCIÓN DE APOYO GENERAL'},
+  {key: 'tabla32', collection: 'subd_mantenimiento', title: 'SUBDIRECCIÓN DE MANTENIMIENTO'},
+  {key: 'tabla33', collection: 'depto_control_de_mantenimiento', title: 'DEPTO. CONTROL DE MANTENIMIENTO'},
+  {key: 'tabla34', collection: 'depto_de_sistemas', title: 'DEPTO. DE SISTEMAS'},
+  {key: 'tabla35', collection: 'taller_de_sistemas', title: 'TALLER DE SISTEMAS'},
+  {key: 'tabla36', collection: 'equipos_medicos', title: 'EQUIPOS MÉDICOS'},
+  {key: 'tabla37', collection: 'central_termica', title: 'CENTRAL TÉRMICA'},
+  {key: 'tabla38', collection: 'taller_electrico', title: 'TALLER ELÉCTRICO'},
+  {key: 'tabla39', collection: 'depto_de_climatizacion', title: 'DEPTO. DE CLIMATIZACIÓN'},
+  {key: 'tabla40', collection: 'subd_servicios_generales', title: 'SUBDIRECCIÓN DE SERVICIOS GENERALES'},
+  {key: 'tabla41', collection: 'depto_alimentacion', title: 'DEPTO. ALIMENTACIÓN'},
+  {key: 'tabla42', collection: 'infraestructura', title: 'INFRAESTRUCTURA'},
+  {key: 'tabla43', collection: 'estacionamiento_caja', title: 'ESTACIONAMIENTO CAJA'},
+  {key: 'tabla44', collection: 'transporte', title: 'TRANSPORTE'},
+  {key: 'tabla45', collection: 'otros', title: 'OTROS'},
+  {key: 'tabla46', collection: 'subdireccion_ti', title: 'SUBDIRECCIÓN TI'},
+  {key: 'tabla47', collection:'direccion', title:'DIRECCIÓN'},
+  {key: 'tabla48', collection:'depto_estadisticas', title:'DEPTO. DE ESTADISTICAS'},
+  {key: 'tabla49', collection:'depto_convenios', title:'DEPTO. DE CONVENIOS'},
+  {key: 'tabla50', collection:'subd_recursos_humanos', title:'SUBDIRECCIÓN DE RECURSOS HUMANOS'},
+  {key: 'tabla51', collection:'subd_contabilidad_y_finanzas', title:'SUBDIRECCIÓN CONTABILIDAD Y FINANZAS'},
+  {key: 'tabla52', collection:'septo_costos_y_aranceles', title:'DEPTO. COSTOS Y ARANCELES'},
+  {key: 'tabla53', collection:'subd_gestion_y_servicios', title:'SUBDIRECCIÓN DE GESTIÓN Y SERVICIO AL CLIENTE'},
+  {key: 'tabla54', collection:'subd_educacion', title:'SUBDIRECCIÓN DE EDUCACIÓN'},
+  {key: 'tabla55', collection: 'direccion_abastecimiento', title:'DIRECCIÓN DE ABASTECIMIENTO'},
+  {key: 'tabla56', collection: 'subd_apoyo_operativo', title:'SUBDIRECCIÓN DE APOYO OPERATIVO'},
+  {key: 'tabla57', collection: 'almacen_abast_generales', title:'ALMACEN ABAST. GENERALES'},
+  {key: 'tabla58', collection: 'insumos_clinicos_consignados', title:'INSUMOS CLÍNICOS Y CONSIGNADOS'},
+  {key: 'tabla59', collection: 'almacen_distribucion_insumos_clinicos', title:'ALMACÉN Y SALA DISTRIBUCIÓN INSUMOS CLÍNICOS'},
+  {key: 'tabla60', collection: 'carros_omnicell', title:'SALA CARROS OMNICELL'},
+  {key: 'tabla61', collection: 'farmacia_qf', title:'FARMACIA Y Q.F'},
+  {key: 'tabla62', collection: 'consignaciones', title:'CONSIGNACIONES'},
+  {key: 'tabla63', collection: 'subd_admin_central', title:'SUBDIRECCIÓN DE ADMINISTRACIÓN CENTRAL'},
+  {key: 'tabla64', collection: 'depto_recepcion_despacho', title:'DEPTO. RECEPCIÓN Y DESPACHO'},
+  {key: 'tabla65', collection: 'subd_apoyo_general', title:'SUBDIRECCIÓN DE APOYO GENERAL'},
+  {key: 'tabla66', collection: 'depto_control_central', title:'DEPTO CONTROL CENTRAL'},
+  {key: 'tabla67', collection: 'subd_contratos_no_medicos', title:'SUBDIRECCIÓN DE CONTRATOS NO MEDICOS'},
+] as const;
+
+interface Contacto {
+  id: string;
+  cargo: string;
+  persona: string;
+  anexo?: string;
+  orden_personal?: number;
+  seccion: string;
+  tituloSeccion: string;
+}
+
+const todosContactos: Contacto[] = [];
+
+try {
+  const fetchPromises = TODAS_COLECCIONES.map(async ({ collection, key, title }) => {
+    try {
+      const items = await directus.request<Contacto[]>(
+        readItems(collection, {
+          sort: ['orden_personal'],
+          fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+        })
+      );
+      
+      return items.map(item => ({
+        ...item,
+        seccion: key,
+        tituloSeccion: title
+      }));
+    } catch (error) {
+      console.error(`Error cargando ${collection}:`, error);
+      return [];
+    }
+  });
+
+  const results = await Promise.all(fetchPromises);
+  results.flat().forEach(item => {
+    if (item) todosContactos.push(item);
+  });
+
+} catch (error) {
+  console.error('Error general:', error);
+}
+---
+
+<IntranetLayout title="Teléfonos y Anexos">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">DIRECTORIO TELEFÓNICO</h1>
+        <p class="sub-title">Busca contactos, anexos y teléfonos del Hospital Clínico</p>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="telefonos-section">
+    <div class="container">
+      
+      <!-- BARRA DE BÚSQUEDA -->
+      <div class="search-container">
+        <input 
+          type="text" 
+          id="search-global" 
+          class="search-input" 
+          placeholder="Buscar por nombre, cargo o anexo..."
+          autocomplete="off"
+        />
+        <button id="clear-search" class="clear-search" style="display: none;">✕</button>
+      </div>
+
+      <div id="initial-message" class="initial-message">
+        <h3>Ingrese un término de búsqueda</h3>
+        <p>Escriba el nombre, cargo o anexo que desea buscar</p>
+      </div>
+
+      <!-- TABLA ÚNICA -->
+      <div class="table-wrapper" id="table-wrapper" style="display: none;">
+        <table class="phone-table">
+          <thead>
+            <tr>
+              <th>Sección</th>
+              <th>Cargo</th>
+              <th>Responsable</th>
+              <th>Anexo</th>
+            </tr>
+          </thead>
+          <tbody id="contacts-body">
+            {todosContactos.map((item) => (
+              <tr 
+                class="contact-row" 
+                data-search={`${item.persona} ${item.cargo} ${item.anexo || ''} ${item.tituloSeccion}`.toLowerCase()}
+              >
+                <td class="seccion">{item.tituloSeccion}</td>
+                <td class="cargo">{item.cargo}</td>
+                <td class="persona">{item.persona}</td>
+                <td class="anexo">{item.anexo || '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <!-- MENSAJE SIN RESULTADOS -->
+      <div id="no-results" class="no-contacts" style="display: none;">
+        <h3>No se encontraron resultados</h3>
+        <p>Intenta con otros términos de búsqueda</p>
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline>
+  const searchInput = document.getElementById('search-global');
+  const clearButton = document.getElementById('clear-search');
+  const contactsBody = document.getElementById('contacts-body');
+  const noResults = document.getElementById('no-results');
+  const tableWrapper = document.getElementById('table-wrapper');
+  const initialMessage = document.getElementById('initial-message');
+
+  searchInput.addEventListener('input', function(e) {
+    const query = e.target.value.toLowerCase().trim();
+    
+    // Mostrar/ocultar botón limpiar
+    clearButton.style.display = query ? 'block' : 'none';
+    
+    // Si no hay búsqueda, mostrar mensaje inicial
+    if (!query) {
+      initialMessage.style.display = 'block';
+      tableWrapper.style.display = 'none';
+      noResults.style.display = 'none';
+      return;
+    }
+
+    const rows = contactsBody.querySelectorAll('.contact-row');
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const searchText = row.getAttribute('data-search') || '';
+      
+      if (searchText.includes(query)) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    // Ocultar mensaje inicial
+    initialMessage.style.display = 'none';
+
+    // Mostrar/ocultar tabla y mensaje de sin resultados
+    if (visibleCount === 0) {
+      tableWrapper.style.display = 'none';
+      noResults.style.display = 'block';
+    } else {
+      tableWrapper.style.display = 'block';
+      noResults.style.display = 'none';
+    }
+  });
+
+  clearButton.addEventListener('click', function() {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.focus();
+  });
+</script>
+
+<style>
+  .telefonos-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .search-container {
+    position: relative;
+    margin-bottom: 2rem;
+    max-width: 600px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 0.875rem 3rem 0.875rem 3rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.2s;
+    background: #fff;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #47acff;
+    box-shadow: 0 0 0 3px rgba(71, 172, 255, 0.1);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.2rem;
+    pointer-events: none;
+  }
+
+  .clear-search {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #e2e8f0;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .clear-search:hover {
+    background: #cbd5e1;
+  }
+
+  .seccion {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 500;
+  }
+  /* MENSAJE INICIAL */
+  .initial-message {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .initial-message h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .initial-message p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+  /* SIN RESULTADOS */
+  .no-contacts {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .no-results-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+  }
+
+  .no-contacts h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .no-contacts p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+</style>
