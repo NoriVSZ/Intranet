@@ -5,6 +5,182 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'subd_contratos_no_medicos': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_control_central': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_apoyo_general': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_recepcion_despacho': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_admin_central': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'consignaciones': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'farmacia_qf': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'carros_omnicell': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'almacen_distribucion_insumos_clinicos': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'insumos_clinicos_consignados': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'almacen_abast_generales': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_apoyo_operativo': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_edireccion_abastecimientoducacion': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_educacion': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_gestion_y_servicios': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'septo_costos_y_aranceles': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_contabilidad_y_finanzas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_recursos_humanos': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_convenios': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_estadisticas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'direccion': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subdireccion_ti': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'otros': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'transporte': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'estacionamiento_caja': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'infraestructura': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_alimentacion': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_servicios_generales': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_de_climatizacion': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'taller_electrico': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'central_termica': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'equipos_medicos': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'taller_de_sistemas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_de_sistemas': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'depto_control_de_mantenimiento': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'subd_mantenimiento': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'direccion_apoyo_general': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'imalab': {
+    title: 'Modificar Contacto',
+    fields: ['servicio', 'informacion', 'telefono', 'orden']
+  },
+  'cons_juanita_aguirre': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cons_stgo_centro': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cons_tantauco': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'centro_tantauco': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'enfermeria_baeb': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'plana_mayor': {
+    title: 'Modificar Contacto',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
   'ersam': {
     title: 'Modificar Contacto',
     fields: ['cargo', 'persona', 'anexo', 'orden_personal']
@@ -472,6 +648,21 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
         `;
         break;
 
+      case 'servicio':
+        html += `
+          <div class="form-group">
+            <label for="edit-servicio">Servicio *</label>
+            <input 
+              type="text" 
+              id="edit-servicio" 
+              name="servicio" 
+              required 
+              value="${item.servicio || ''}"
+            />
+          </div>
+        `;
+        break;
+
       case 'persona':
         html += `
           <div class="form-group">
@@ -486,6 +677,20 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
         `;
         break;
 
+      case 'informacion':
+        html += `
+          <div class="form-group">
+            <label for="edit-informacion">Información</label>
+            <input 
+              type="text" 
+              id="edit-informacion" 
+              name="informacion" 
+              value="${item.informacion || ''}"
+            />
+          </div>
+        `;
+        break;
+
       case 'anexo':
         html += `
           <div class="form-group">
@@ -495,6 +700,22 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
               id="edit-anexo" 
               name="anexo" 
               value="${item.anexo || ''}"
+              placeholder="Ej: 26003"
+            />
+            <small class="help-text">Deja vacío si no aplica</small>
+          </div>
+        `;
+        break;
+
+      case 'telefono':
+        html += `
+          <div class="form-group">
+            <label for="edit-telefono">Teléfono</label>
+            <input 
+              type="text" 
+              id="edit-telefono" 
+              name="telefono" 
+              value="${item.telefono || ''}"
               placeholder="Ej: 26003"
             />
             <small class="help-text">Deja vacío si no aplica</small>
@@ -1110,6 +1331,18 @@ function initEditModalLogic(itemId, collection, config) {
 
         case 'anexo':
           updateData.anexo = formData.get('anexo') || null;
+          break;
+
+        case 'servicio':
+          updateData.servicio = formData.get('servicio');
+          break;
+
+        case 'informacion':
+          updateData.informacion = formData.get('informacion');
+          break;
+
+        case 'telefono':
+          updateData.telefono = formData.get('telefono') || null;
           break;
 
         case 'orden_personal':
