@@ -72,7 +72,7 @@ function formatDate(fecha: string | undefined): string {
             class="btn-create"
             onclick="openGenericUploadModal('cofach_documentos', 'COFACH Hospital FACH - Procedimientos')"
           >
-            + Subir Documento
+            Subir Documento
           </button>
         )}
       </div>
@@ -97,15 +97,11 @@ function formatDate(fecha: string | undefined): string {
 
             return (
               <div class="doc-card">
-                <div class="doc-icon">📄</div>
                 <div class="doc-info">
                   <a href={archivoUrl} target="_blank" rel="noopener noreferrer" class="doc-title">
                     {doc.titulo}
                   </a>
                   <span class="doc-filename">{filename}</span>
-                  {fechaFormateada && (
-                    <span class="doc-date">📅 {fechaFormateada}</span>
-                  )}
                 </div>
                 {canCreate && (
                   <div class="doc-actions">
