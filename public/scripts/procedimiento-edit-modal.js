@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'acreditacion_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'acreditacion_categorias': {
+    title: 'Modificar Categoría',
+    fields: ['nombre', 'orden']
+  },
   'subd_contratos_no_medicos': {
     title: 'Modificar Contacto',
     fields: ['cargo', 'persona', 'anexo', 'orden_personal']
