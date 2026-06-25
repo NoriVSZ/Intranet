@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'cmae_documentos': {
+    title: 'Modificar Documento CMAE',
+    fields: ['titulo', 'archivo']
+  },
   'acreditacion_documentos': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'orden']
