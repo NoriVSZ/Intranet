@@ -5,6 +5,30 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'e_t_muestra_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo']
+  },
+  'e_t_muestra_documentos_categoria': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'docencia_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo']
+  },
+  'docencia_documentos_categoria': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'c_informado_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo']
+  },
+  'c_informado_info_medica': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'cmae_documentos': {
     title: 'Modificar Documento CMAE',
     fields: ['titulo', 'archivo']
