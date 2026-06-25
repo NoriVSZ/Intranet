@@ -359,7 +359,7 @@ const editConfigs = {
   },
   'departamento_calidad': {
     title: 'Modificar',
-    fields: ['titulo', 'categoria_deptocalidad', 'archivo', 'url']
+    fields: ['titulo', 'archivo', 'url']
   },
   'plana_mayor_docs': {
     title: 'Editar Documento',
@@ -1028,7 +1028,7 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
           <div class="form-group">
             <label for="edit-url">URL *</label>
             <input 
-              type="url" 
+              type="text" 
               id="edit-url" 
               name="url" 
               value="${item.url || ''}"
@@ -1197,18 +1197,6 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
               placeholder="Ej: ACV 2026"
             />
             <small class="help-text">Los certificados se agruparán por esta categoría</small>
-          </div>
-        `;
-        break;
-
-      case 'categoria_deptocalidad':
-        html += `
-          <div class="form-group">
-            <label for="edit-categoria">Categoría *</label>
-            <select id="edit-categoria" name="categoria_deptocalidad" required>
-              <option value="principales" ${item.categoria_deptocalidad === 'principales' ? 'selected' : ''}>Documentos Principales</option>
-              <option value="pageinterna" ${item.categoria_deptocalidad === 'pageinterna' ? 'selected' : ''}>Páginas Internas</option>
-            </select>
           </div>
         `;
         break;
@@ -1494,15 +1482,6 @@ function initEditModalLogic(itemId, collection, config) {
         case 'categoria':
           updateData.categoria = formData.get('categoria');
           if (!updateData.categoria) {
-            showStatus('La categoría es obligatoria', 'error');
-            setLoading(false);
-            return;
-          }
-          break;
-        
-        case 'categoria_deptocalidad':
-          updateData.categoria_deptocalidad = formData.get('categoria_deptocalidad');
-          if (!updateData.categoria_deptocalidad) {
             showStatus('La categoría es obligatoria', 'error');
             setLoading(false);
             return;
