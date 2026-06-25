@@ -1,6 +1,7 @@
 /**
  * agregar-contacto-modal.js
  * Modal genérico para agregar contactos a diferentes colecciones de teléfonos
+ * Soporta estructura estándar (cargo, persona, anexo) e IMALAB (servicio, informacion, telefono)
  */
 
 function openAddContactModal(collection, sectionTitle) {
@@ -9,6 +10,99 @@ function openAddContactModal(collection, sectionTitle) {
     document.body.style.overflow = 'hidden';
     return;
   }
+
+  // Detectar si es IMALAB para usar campos diferentes
+  const isImalab = collection === 'imalab';
+  
+  const formFields = isImalab ? `
+    <div class="form-group">
+      <label for="add-servicio">Servicio *</label>
+      <input 
+        type="text" 
+        id="add-servicio" 
+        name="servicio" 
+        required 
+        placeholder="Ej: CONSULTA MÉDICA"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="add-informacion">Información</label>
+      <input 
+        type="text" 
+        id="add-informacion" 
+        name="informacion" 
+        placeholder="Ej: DR. JUAN PÉREZ"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="add-telefono">Teléfono</label>
+      <input 
+        type="text" 
+        id="add-telefono" 
+        name="telefono" 
+        placeholder="Ej: 26003"
+      />
+      <small class="help-text">Deja vacío si no aplica</small>
+    </div>
+
+    <div class="form-group">
+      <label for="add-orden">Orden</label>
+      <input 
+        type="number" 
+        id="add-orden" 
+        name="orden" 
+        value="0"
+        placeholder="0"
+      />
+      <small class="help-text">Número para ordenar (menor número = aparece primero)</small>
+    </div>
+  ` : `
+    <div class="form-group">
+      <label for="add-cargo">Cargo *</label>
+      <input 
+        type="text" 
+        id="add-cargo" 
+        name="cargo" 
+        required 
+        placeholder="Ej: SECRETARIA, JEFE DEPTO, ETC."
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="add-persona">Responsable</label>
+      <input 
+        type="text" 
+        id="add-persona" 
+        name="persona" 
+        placeholder="Ej: JUAN PÉREZ GONZÁLEZ"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="add-anexo">Anexo</label>
+      <input 
+        type="text" 
+        id="add-anexo" 
+        name="anexo" 
+        placeholder="Ej: 26003"
+      />
+      <small class="help-text">Deja vacío si no aplica</small>
+    </div>
+
+    <div class="form-group">
+      <label for="add-orden">Orden</label>
+      <input 
+        type="number" 
+        id="add-orden" 
+        name="orden_personal" 
+        value="0"
+        placeholder="0"
+      />
+      <small class="help-text">Número para ordenar (menor número = aparece primero)</small>
+    </div>
+  `;
 
   const modalHTML = `
     <div class="upload-modal open" data-add-contact-modal data-collection="${collection}">
@@ -22,49 +116,7 @@ function openAddContactModal(collection, sectionTitle) {
         </div>
 
         <form id="add-contact-form" class="upload-form">
-          <div class="form-group">
-            <label for="add-cargo">Cargo *</label>
-            <input 
-              type="text" 
-              id="add-cargo" 
-              name="cargo" 
-              required 
-              placeholder="Ej: SECRETARIA, JEFE DEPTO, ETC."
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="add-persona">Responsable</label>
-            <input 
-              type="text" 
-              id="add-persona" 
-              name="persona" 
-              placeholder="Ej: JUAN PÉREZ GONZÁLEZ"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="add-anexo">Anexo</label>
-            <input 
-              type="text" 
-              id="add-anexo" 
-              name="anexo" 
-              placeholder="Ej: 26003"
-            />
-            <small class="help-text">Deja vacío si no aplica</small>
-          </div>
-
-          <div class="form-group">
-            <label for="add-orden">Orden</label>
-            <input 
-              type="number" 
-              id="add-orden" 
-              name="orden_personal" 
-              value="0"
-              placeholder="0"
-            />
-            <small class="help-text">Número para ordenar (menor número = aparece primero)</small>
-          </div>
+          ${formFields}
 
           <div class="upload-status" id="add-contact-status"></div>
 
@@ -85,7 +137,7 @@ function openAddContactModal(collection, sectionTitle) {
   document.body.insertAdjacentHTML('beforeend', modalHTML);
   document.body.style.overflow = 'hidden';
   
-  initAddContactModalLogic(collection);
+  initAddContactModalLogic(collection, isImalab);
 }
 
 function closeAddContactModal() {
@@ -99,7 +151,7 @@ function closeAddContactModal() {
   }
 }
 
-function initAddContactModalLogic(collection) {
+function initAddContactModalLogic(collection, isImalab) {
   const form = document.getElementById('add-contact-form');
   const status = document.getElementById('add-contact-status');
   const btnSubmit = document.getElementById('add-contact-btn-submit');
@@ -112,22 +164,42 @@ function initAddContactModalLogic(collection) {
     e.preventDefault();
     
     const formData = new FormData(form);
-    const cargo = formData.get('cargo');
-    const persona = formData.get('persona');
-    const anexo = formData.get('anexo');
-    const orden = parseInt(formData.get('orden_personal')) || 0;
+    
+    // Construir datos según el tipo de colección
+    let contactData;
+    
+    if (isImalab) {
+      // Estructura IMALAB
+      const servicio = formData.get('servicio');
+      const informacion = formData.get('informacion');
+      const telefono = formData.get('telefono');
+      const orden = parseInt(formData.get('orden')) || 0;
 
-    setLoading(true);
-    showStatus('Agregando contacto...', 'success');
+      contactData = {
+        servicio,
+        informacion: informacion || null,
+        telefono: telefono || null,
+        orden: orden
+      };
+    } else {
+      // Estructura estándar
+      const cargo = formData.get('cargo');
+      const persona = formData.get('persona');
+      const anexo = formData.get('anexo');
+      const orden = parseInt(formData.get('orden_personal')) || 0;
 
-    try {
-      const contactData = {
+      contactData = {
         cargo,
         persona,
         anexo: anexo || null,
         orden_personal: orden
       };
+    }
 
+    setLoading(true);
+    showStatus('Agregando contacto...', 'success');
+
+    try {
       const response = await fetch(`${window.DIRECTUS_URL}/items/${collection}`, {
         method: 'POST',
         credentials: 'include',
