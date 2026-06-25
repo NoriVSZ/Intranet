@@ -39,14 +39,14 @@ try {
 
   // Cargar documentos ordenados por fecha (más reciente primero)
   documentos = await directus.request<Documento[]>(
-    readItems('cmae_documentos', {
+    readItems('cofach_documentos', {
       sort: ['-fecha_subida'],
       fields: ['id', 'titulo', 'archivo', 'fecha_subida']
     })
   ) || [];
 
 } catch (error) {
-  console.error('Error cargando CMAE:', error);
+  console.error('Error cargando COFACH:', error);
 }
 
 function formatDate(fecha: string | undefined): string {
@@ -70,21 +70,21 @@ function formatDate(fecha: string | undefined): string {
           <button
             type="button"
             class="btn-create"
-            onclick="openGenericUploadModal('cmae_documentos', 'CMAE Hospital FACH - Procedimientos')"
+            onclick="openGenericUploadModal('cofach_documentos', 'COFACH Hospital FACH - Procedimientos')"
           >
-            Subir Documento
+            + Subir Documento
           </button>
         )}
       </div>
     </header>
   </Fragment>
 
-  <section class="cmae-section">
+  <section class="cofach-section">
     <div class="container">
 
       <!-- TÍTULO DE CATEGORÍA -->
       <div class="categoria-header">
-        <h2 class="categoria-title">CMAE Hospital FACH - Procedimientos</h2>
+        <h2 class="categoria-title">COFACH Hospital FACH - Procedimientos</h2>
       </div>
 
       {documentos.length > 0 ? (
@@ -97,13 +97,14 @@ function formatDate(fecha: string | undefined): string {
 
             return (
               <div class="doc-card">
+                <div class="doc-icon">📄</div>
                 <div class="doc-info">
                   <a href={archivoUrl} target="_blank" rel="noopener noreferrer" class="doc-title">
                     {doc.titulo}
                   </a>
                   <span class="doc-filename">{filename}</span>
                   {fechaFormateada && (
-                    <span class="doc-date">{fechaFormateada}</span>
+                    <span class="doc-date">📅 {fechaFormateada}</span>
                   )}
                 </div>
                 {canCreate && (
@@ -112,7 +113,7 @@ function formatDate(fecha: string | undefined): string {
                       class="btn-action btn-edit"
                       onclick="openEditModal(this); event.stopPropagation();"
                       data-item-id={doc.id}
-                      data-collection="cmae_documentos"
+                      data-collection="cofach_documentos"
                       title="Modificar"
                     >
                       Modificar
@@ -121,7 +122,7 @@ function formatDate(fecha: string | undefined): string {
                       class="btn-action btn-delete"
                       onclick="confirmDelete(this); event.stopPropagation();"
                       data-item-id={doc.id}
-                      data-collection="cmae_documentos"
+                      data-collection="cofach_documentos"
                       title="Eliminar"
                     >
                       Eliminar
@@ -197,7 +198,7 @@ function formatDate(fecha: string | undefined): string {
 )}
 
 <style>
-  .cmae-section {
+  .cofach-section {
     padding: 2rem 0 4rem;
   }
 
@@ -422,7 +423,7 @@ function formatDate(fecha: string | undefined): string {
   }
 
   .contacto-anexo::before {
-    content: ' ';
+    content: '📞 ';
     margin-right: 0.25rem;
   }
 
