@@ -1,13 +1,447 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+const ROLES_CON_BOTON = ['editor'];
+
+interface Documento {
+  id: string;
+  titulo: string;
+  archivo: string | { id: string; filename_download: string };
+  fecha_subida?: string;
+}
+
+let userRole = null;
+let canCreate = false;
+let documentos: Documento[] = [];
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      canCreate = ROLES_CON_BOTON.includes(userRole);
+    }
+  }
+
+  // Cargar documentos ordenados por fecha (más reciente primero)
+  documentos = await directus.request<Documento[]>(
+    readItems('cmae_documentos', {
+      sort: ['-fecha_subida'],
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida']
+    })
+  ) || [];
+
+} catch (error) {
+  console.error('Error cargando CMAE:', error);
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
 ---
 
 <IntranetLayout title="CMAE">
   <Fragment slot="page-header">
     <header class="page-header">
-      <div class="container">
-        <h1 class="entry-title">CMAE</h1>
+      <div class="container header-flex">
+        <div>
+          <h1 class="entry-title">CMAE - CALIDAD</h1>
+        </div>
+        {canCreate && (
+          <button
+            type="button"
+            class="btn-create"
+            onclick="openGenericUploadModal('cmae_documentos', 'CMAE Hospital FACH - Procedimientos')"
+          >
+            Subir Documento
+          </button>
+        )}
       </div>
     </header>
   </Fragment>
+
+  <section class="cmae-section">
+    <div class="container">
+
+      <!-- TÍTULO DE CATEGORÍA -->
+      <div class="categoria-header">
+        <h2 class="categoria-title">CMAE Hospital FACH - Procedimientos</h2>
+      </div>
+
+      {documentos.length > 0 ? (
+        <div class="docs-list">
+          {documentos.map((doc) => {
+            const archivoId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+            const archivoUrl = archivoId ? getAssetUrl(archivoId) : '#';
+            const filename = typeof doc.archivo === 'object' ? doc.archivo.filename_download : 'Documento';
+            const fechaFormateada = formatDate(doc.fecha_subida);
+
+            return (
+              <div class="doc-card">
+                <div class="doc-info">
+                  <a href={archivoUrl} target="_blank" rel="noopener noreferrer" class="doc-title">
+                    {doc.titulo}
+                  </a>
+                  <span class="doc-filename">{filename}</span>
+                  {fechaFormateada && (
+                    <span class="doc-date">{fechaFormateada}</span>
+                  )}
+                </div>
+                {canCreate && (
+                  <div class="doc-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this); event.stopPropagation();"
+                      data-item-id={doc.id}
+                      data-collection="cmae_documentos"
+                      title="Modificar"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this); event.stopPropagation();"
+                      data-item-id={doc.id}
+                      data-collection="cmae_documentos"
+                      title="Eliminar"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <h3>No hay documentos disponibles</h3>
+          <p>{canCreate ? 'Sube el primer documento para comenzar' : 'Aún no hay contenido disponible'}</p>
+        </div>
+      )}
+
+      <!-- FOOTER DE CONTACTO -->
+      <footer class="contacto-footer">
+        <h3 class="footer-title">Contacto Departamento de Calidad</h3>
+        <div class="contacto-grid">
+          <div class="contacto-item">
+            <div class="contacto-nombre">Jefe Depto. de Calidad</div>
+            <div class="contacto-persona">Dr. Manuel Acuña</div>
+            <div class="contacto-datos">
+              <a href="mailto:manuel.acuna@fach.mil.cl" class="contacto-email">manuel.acuna@fach.mil.cl</a>
+              <span class="contacto-anexo">Anexo: 26862</span>
+            </div>
+          </div>
+
+          <div class="contacto-item">
+            <div class="contacto-nombre">Secretaria</div>
+            <div class="contacto-persona">Claudia Jordan</div>
+            <div class="contacto-datos">
+              <span class="contacto-anexo">Anexo: 26007</span>
+            </div>
+          </div>
+
+          <div class="contacto-item">
+            <div class="contacto-nombre">EU Matrona</div>
+            <div class="contacto-persona">Maritza Fuenzalida Mendez</div>
+            <div class="contacto-datos">
+              <a href="mailto:maritza.fuenzalida@fach.mil.cl" class="contacto-email">maritza.fuenzalida@fach.mil.cl</a>
+              <span class="contacto-anexo">Anexo: 26424</span>
+            </div>
+          </div>
+
+          <div class="contacto-item">
+            <div class="contacto-nombre">E. Ley Matrona</div>
+            <div class="contacto-persona">Carolina de la Fuente Seguel</div>
+            <div class="contacto-datos">
+              <a href="mailto:hxfa.calidad@fach.mil.cl" class="contacto-email">hxfa.calidad@fach.mil.cl</a>
+              <span class="contacto-anexo">Anexo: 26916</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-generico-modal.js"></script>
+  </>
+)}
+
+<style>
+  .cmae-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .categoria-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .categoria-title {
+    margin: 0;
+    font-size: 1.4rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .docs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 3rem;
+  }
+
+  .doc-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .doc-card:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    box-shadow: 0 2px 8px rgba(71, 172, 255, 0.15);
+  }
+
+  .doc-icon {
+    font-size: 1.75rem;
+    flex-shrink: 0;
+  }
+
+  .doc-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .doc-title {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: color 0.2s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .doc-title:hover {
+    color: #47acff;
+  }
+
+  .doc-filename {
+    color: #64748b;
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .doc-date {
+    color: #47acff;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .doc-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    margin-bottom: 3rem;
+  }
+
+  .empty-state h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .empty-state p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+  /* ============ FOOTER DE CONTACTO ============ */
+  .contacto-footer {
+    margin-top: 3rem;
+    padding: 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 12px;
+    border: 1px solid #cbd5e1;
+    border-top: 4px solid #47acff;
+  }
+
+  .footer-title {
+    margin: 0 0 1.5rem;
+    font-size: 1.2rem;
+    color: #1e293b;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .contacto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .contacto-item {
+    padding: 1.25rem;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+  }
+
+  .contacto-item:hover {
+    border-color: #47acff;
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.15);
+    transform: translateY(-2px);
+  }
+
+  .contacto-nombre {
+    font-size: 0.75rem;
+    color: #47acff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.25rem;
+  }
+
+  .contacto-persona {
+    font-size: 1rem;
+    color: #1e293b;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .contacto-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .contacto-email {
+    color: #2196F3;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: color 0.2s;
+    word-break: break-all;
+  }
+
+  .contacto-email:hover {
+    color: #1976D2;
+    text-decoration: underline;
+  }
+
+  .contacto-anexo {
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-family: 'Courier New', monospace;
+  }
+
+  .contacto-anexo::before {
+    content: ' ';
+    margin-right: 0.25rem;
+  }
+
+  @media (max-width: 768px) {
+    .doc-card {
+      flex-wrap: wrap;
+    }
+
+    .doc-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .contacto-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .contacto-footer {
+      padding: 1.5rem;
+    }
+  }
+</style>
