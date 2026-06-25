@@ -65,8 +65,8 @@ try {
     try {
       const items = await directus.request<Contacto[]>(
         readItems(collection, {
-          sort: ['orden_personal'],
-          fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+          sort: ['orden'],
+          fields: ['id', 'servicio', 'informacion', 'telefono', 'orden']
         })
       );
       return { key, items };
@@ -149,7 +149,7 @@ const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v)
                       items.map((item) => (
                         <tr
                           class="contact-row"
-                          data-collection={normalizar(`${item.servicio} ${item.informacion} ${item.telefono || ''}`).toLowerCase()}
+                          data-collection={normalizar(`${item.servicio} ${item.informacion} ${item.telefono || ''}`)}
                         >
                           <td class="cargo">{item.servicio}</td>
                           <td class="persona">{item.informacion}</td>
