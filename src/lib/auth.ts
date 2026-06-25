@@ -4,7 +4,7 @@ import type { DirectusUser } from './directus';
 const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
 const SESSION_DURATION = 7 * 60 * 60; // 7 horas en SEGUNDOS
 
-// 🔴 CAMBIO: Ahora recibe 'cookies' como parámetro
+// recibe 'cookies' como parámetro
 export async function login(
   email: string, 
   password: string, 
@@ -60,7 +60,7 @@ export async function login(
   }
 }
 
-// CAMBIO: Ahora recibe 'cookies' para eliminarla
+// recibe 'cookies' para eliminarla
 export async function logout(cookies: AstroCookies): Promise<boolean> {
   const sessionCookie = cookies.get('directus_session_token');
   
