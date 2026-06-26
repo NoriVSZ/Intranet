@@ -172,7 +172,7 @@ const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v)
                       items.map((item) => (
                         <tr 
                           class="contact-row" 
-                          data-search={normalizar(`${item.persona} ${item.cargo} ${item.anexo || ''}`).toLowerCase()}
+                          data-search={normalizar(`${item.persona} ${item.cargo} ${item.anexo || ''}`)}
                         >
                           <td class="cargo">{item.cargo}</td>
                           <td class="persona">{item.persona}</td>

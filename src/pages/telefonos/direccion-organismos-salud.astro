@@ -40,6 +40,13 @@ let userRole: string | null = null;
 const puedeEditar: Record<string, boolean> = {};
 const contactosPorSector: Record<string, Contacto[]> = {};
 
+function normalizar(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, ''); // Elimina tildes
+}
+
 try {
   const session = Astro.cookies.get('directus_session_token');
   
@@ -155,7 +162,7 @@ const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v);
                       items.map((item) => (
                         <tr 
                           class="contact-row" 
-                          data-search={`${item.persona} ${item.cargo} ${item.anexo || ''}`.toLowerCase()}
+                          data-search={normalizar(`${item.persona} ${item.cargo} ${item.anexo || ''}`)}
                         >
                           <td class="cargo">{item.cargo}</td>
                           <td class="persona">{item.persona}</td>
