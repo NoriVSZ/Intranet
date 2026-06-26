@@ -5,6 +5,102 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'cofach_sectores': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cofach_mesa_central': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cofach_residencia': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cofach_rayos': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cofach_direccion': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_direccion': {
+    title: 'Modificar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_planificacion_y_control_operativo': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_modulos': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_oftalmologia': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_nutricion': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_silla_rotatoria': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_secretaria_sdep': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_secretaria_sdef': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_abastecimiento': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_mesa_central': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_archivo': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_dental': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_sala_procedimientos': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_orl': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_enfermeras': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_doc_investigacion': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_personal': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_gat_simulador': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'cmae_camara_hipobarica': {
+    title: '',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
   'e_t_muestra_documentos': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo']
