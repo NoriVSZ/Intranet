@@ -10,10 +10,12 @@ const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intra
 
 const COLECCIONES = [
   {key: 'tblcofach_1', collection: 'cofach_direccion', title: 'DIRECCIÓN'},
-  {key: 'tblcofach_2', collection: 'cofach_rayos', title: 'RAYOS'},
-  {key: 'tblcofach_3', collection: 'cofach_residencia', title: 'RESIDENCIA'},
-  {key: 'tblcofach_4', collection: 'cofach_mesa_central', title: 'MESA CENTRAL'},
-  {key: 'tblcofach_5', collection: 'cofach_sectores', title: 'SECTORES'},
+  {key: 'tblcofach_2', collection: 'cofach_residencia', title: 'RESIDENCIA'},
+  {key: 'tblcofach_3', collection: 'cofach_clinica', title: 'CLINICA'},
+  {key: 'tblcofach_4', collection: 'cofach_rayos', title: 'RAYOS'},
+  {key: 'tblcofach_5', collection: 'cofach_mesa_central', title: 'MESA CENTRAL'},
+  {key: 'tblcofach_6', collection: 'cofach_sectores', title: 'SECTORES'},
+  
 ] as const;
 
 const PERMISOS_POR_ROL: Record<string, string[]> = {
