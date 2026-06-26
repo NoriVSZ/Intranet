@@ -28,7 +28,7 @@ const   COLECCIONES = [
   {key: 'tblcmae_17', collection: 'cmae_personal', title: 'PERSONAL'},
   {key: 'tblcmae_18', collection: 'cmae_gat_simulador', title: 'GAT II SIMULADOR'},
   {key: 'tblcmae_19', collection: 'cmae_camara_hipobarica', title: 'MANTENCIÓN CÁMARA HIPOBÁRICA'}
-]
+] as const;
 
 const PERMISOS_POR_ROL: Record<string, string[]> = {
   'editor': ['*'],
