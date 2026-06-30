@@ -1,13 +1,662 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../lib/directus';
+
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+
+// Verificar sesión y rol
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor', 'admin'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar artículos de galería
+let articulosGaleria: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('relaciones_publicas_galeria', {
+      fields: ['id', 'titulo', 'imagen_portada', 'fecha_subida', 'orden', {
+        medios: ['id', 'archivo', 'tipo_medio', 'orden']
+      }],
+      sort: ['orden', '-fecha_subida']
+    })
+  );
+  articulosGaleria = response || [];
+} catch (error) {
+  console.error('Error cargando galeria:', error);
+}
+
+// Cargar imágenes/archivos individuales
+let imagenesArchivos: any[] = [];
+
+try {
+  const response = await directus.request(
+    readItems('relaciones_publicas_imagenes', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['-fecha_subida']
+    })
+  );
+  imagenesArchivos = response || [];
+} catch (error) {
+  console.error('Error cargando imágenes:', error);
+}
+
+// Helper para preparar medios
+function prepararMediosParaModal(articulo: any) {
+  if (!articulo.medios || articulo.medios.length === 0) return [];
+
+  return articulo.medios
+    .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
+    .map((medio: any) => ({
+      tipo: medio.tipo_medio || 'imagen',
+      url: getAssetUrl(medio.archivo),
+    }));
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
 ---
 
-<IntranetLayout title="Departamento Relaciones Publicas">
+<IntranetLayout title="Departamento Relaciones Públicas">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">DEPARTAMENTO RELACIONES PUBLICAS</h1>
+        <h1 class="entry-title">DEPARTAMENTO RELACIONES PÚBLICAS</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="relaciones-publicas-section">
+    <div class="container">
+
+      <!-- SECCIÓN 1: GALERÍA DE IMÁGENES -->
+      <div class="galeria-section">
+        <div class="section-header">
+          <h2 class="section-title">Galería de Imágenes</h2>
+          {canCreate && (
+            <button
+              type="button"
+              onclick="openGaleriaUploadModal('relaciones_publicas_galeria', 'relaciones_publicas_galeria_medios', 'Agregar Galería de Imágenes')"
+              class="btn-add-categoria"
+              title="Agregar artículo de galería"
+            >
+              +
+            </button>
+          )}
+        </div>
+
+        {articulosGaleria.length > 0 ? (
+          <div class="galeria-grid">
+            {articulosGaleria.map((articulo) => {
+              const portadaUrl = getAssetUrl(articulo.imagen_portada);
+              const medios = prepararMediosParaModal(articulo);
+              const mediosJson = JSON.stringify(medios).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
+              const fechaFormateada = formatDate(articulo.fecha_subida);
+
+              return (
+                <article class="galeria-articulo">
+                  <div
+                    class="galeria-portada-wrapper"
+                    onclick={`openArticuloGaleria(${mediosJson}, 0)`}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <img
+                      src={portadaUrl}
+                      alt={articulo.titulo}
+                      class="galeria-portada"
+                      loading="lazy"
+                    />
+                    <div class="galeria-overlay">
+                      <span class="galeria-ver">Ver Galería</span>
+                    </div>
+                  </div>
+                  <div class="galeria-info">
+                    <h4
+                      class="galeria-titulo"
+                      onclick={`openArticuloGaleria(${mediosJson}, 0)`}
+                    >
+                      {articulo.titulo}
+                    </h4>
+                    {fechaFormateada && (
+                      <span class="galeria-fecha">{fechaFormateada}</span>
+                    )}
+                  </div>
+                  {canCreate && (
+                    <div class="galeria-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={articulo.id}
+                        data-collection="relaciones_publicas_galeria"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={articulo.id}
+                        data-collection="relaciones_publicas_galeria"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <h3>No hay imagenes</h3>
+            <p>{canCreate ? 'Crea tu primera galería para comenzar' : 'Aún no hay contenido disponible'}</p>
+          </div>
+        )}
+      </div>
+
+      <!-- SECCIÓN 2: IMÁGENES / ARCHIVOS -->
+      <div class="imagenes-section">
+        <div class="section-header">
+          <h2 class="section-title">Documentos</h2>
+          {canCreate && (
+            <button
+              type="button"
+              onclick="openGenericUploadModal('relaciones_publicas_imagenes', 'Relaciones Públicas - Imágenes')"
+              class="btn-add-categoria"
+              title="Subir imagen o archivo"
+            >
+              +
+            </button>
+          )}
+        </div>
+
+        {imagenesArchivos.length > 0 ? (
+          <div class="imagenes-grid">
+            {imagenesArchivos.map((imagen) => {
+              const archivoUrl = getAssetUrl(imagen.archivo);
+              const esImagen = imagen.archivo?.type?.startsWith('image/') || 
+                               /\.(jpg|jpeg|png|gif|webp)$/i.test(imagen.archivo?.filename_download || '');
+              const fechaFormateada = formatDate(imagen.fecha_subida);
+
+              return (
+                <article class="imagen-card">
+                  <div class="imagen-preview-wrapper">
+                    {esImagen ? (
+                      <img
+                        src={archivoUrl}
+                        alt={imagen.titulo}
+                        class="imagen-preview"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div class="archivo-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                          <line x1="16" y1="13" x2="8" y2="13"></line>
+                          <line x1="16" y1="17" x2="8" y2="17"></line>
+                          <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                      </div>
+                    )}
+                    <a
+                      href={archivoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="imagen-download"
+                      title="Descargar"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                    </a>
+                  </div>
+                  <div class="imagen-info">
+                    <h4 class="imagen-titulo">{imagen.titulo}</h4>
+                    {imagen.descripcion && (
+                      <p class="imagen-descripcion">{imagen.descripcion}</p>
+                    )}
+                    {fechaFormateada && (
+                      <span class="imagen-fecha">{fechaFormateada}</span>
+                    )}
+                  </div>
+                  {canCreate && (
+                    <div class="imagen-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={imagen.id}
+                        data-collection="relaciones_publicas_imagenes('relaciones_publicas_galeria', 'relaciones_publicas_galeria_medios', 'Agregar Artículo de Galería')"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={imagen.id}
+                        data-collection="relaciones_publicas_imagenes"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <h3>No hay imágenes o archivos</h3>
+            <p>{canCreate ? 'Sube tu primer archivo para comenzar' : 'Aún no hay contenido disponible'}</p>
+          </div>
+        )}
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/galeria-upload-modal.js"></script>
+    <script is:inline src="/scripts/upload-generico-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+  </>
+)}
+<script is:inline src="/scripts/galeria-preview-modal.js"></script>
+
+<script is:inline>
+  // Función para abrir galería
+  window.openArticuloGaleria = function(medios, startIndex) {
+    if (startIndex === undefined) startIndex = 0;
+    if (typeof window.openGaleriaPreviewModal === 'function') {
+      window.openGaleriaPreviewModal(medios, startIndex);
+    } else {
+      console.error('galeria-preview-modal.js no cargado');
+    }
+  };
+</script>
+
+<style>
+  .relaciones-publicas-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-add-categoria {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .btn-add-categoria:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* GALERÍA */
+  .galeria-section {
+    margin-bottom: 4rem;
+  }
+
+  .galeria-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .galeria-articulo {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .galeria-articulo:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    border-color: #47acff;
+    transform: translateY(-4px);
+  }
+
+  .galeria-portada-wrapper {
+    position: relative;
+    width: 100%;
+    height: 250px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .galeria-portada {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .galeria-portada-wrapper:hover .galeria-portada {
+    transform: scale(1.05);
+  }
+
+  .galeria-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .galeria-portada-wrapper:hover .galeria-overlay {
+    opacity: 1;
+  }
+
+  .galeria-ver {
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    background: rgba(71, 172, 255, 0.9);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+  }
+
+  .galeria-info {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .galeria-titulo {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #1e293b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .galeria-titulo:hover {
+    color: #47acff;
+  }
+
+  .galeria-fecha {
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+
+  .galeria-actions {
+    padding: 0 1.25rem 1.25rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* IMÁGENES / ARCHIVOS */
+  .imagenes-section {
+    margin-bottom: 2rem;
+  }
+
+  .imagenes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .imagen-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .imagen-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    border-color: #47acff;
+    transform: translateY(-4px);
+  }
+
+  .imagen-preview-wrapper {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+    background: #f8fafc;
+  }
+
+  .imagen-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .imagen-card:hover .imagen-preview {
+    transform: scale(1.05);
+  }
+
+  .archivo-icon {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+  }
+
+  .imagen-download {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: rgba(71, 172, 255, 0.9);
+    color: #fff;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    opacity: 0;
+  }
+
+  .imagen-preview-wrapper:hover .imagen-download {
+    opacity: 1;
+  }
+
+  .imagen-download:hover {
+    background: #47acff;
+    transform: scale(1.1);
+  }
+
+  .imagen-info {
+    padding: 1.25rem;
+  }
+
+  .imagen-titulo {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  .imagen-descripcion {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    color: #64748b;
+    line-height: 1.4;
+  }
+
+  .imagen-fecha {
+    font-size: 0.85rem;
+    color: #94a3b8;
+  }
+
+  .imagen-actions {
+    padding: 0 1.25rem 1.25rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* ESTADO VACÍO */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .empty-state h3 {
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  .empty-state p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .galeria-grid {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .imagenes-grid {
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-add-categoria {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .galeria-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .imagenes-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .galeria-portada-wrapper {
+      height: 200px;
+    }
+
+    .imagen-preview-wrapper {
+      height: 180px;
+    }
+  }
+</style>
