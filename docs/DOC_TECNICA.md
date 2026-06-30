@@ -194,6 +194,7 @@ DIRECTUS_URL=http://intranet-directus:8055
 PUBLIC_DIRECTUS_URL=http://dominio:8055
 PUBLIC_SITE_URL=http://dominio:3001
 
+# ========== No poner ==========
 
 |        Variable         |           DESCRIPCION           |  REQUERIDO  |
 | :-----------------------| :-------------------------------| :-----------|
