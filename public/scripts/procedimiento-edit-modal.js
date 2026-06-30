@@ -1449,9 +1449,6 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
-        case 'archivo':
-          updateData.cargo = formData.get('cargo');
-          break;
         case 'cargo':
           updateData.cargo = formData.get('cargo');
           break;
