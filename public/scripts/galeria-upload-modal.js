@@ -1,9 +1,22 @@
 /**
  * galeria-upload-modal.js
- * Modal para subir artículos de galería con múltiples imágenes/videos
+ * Modal genérico para subir artículos de galería con múltiples imágenes/videos
+ * Reutilizable para diferentes colecciones
  */
 
-function openGaleriaUploadModal() {
+/**
+ * Abre el modal de subida de galería
+ * @param {string} collectionName - Nombre de la colección principal (ej: 'relaciones_publicas_galeria')
+ * @param {string} collectionMedios - Nombre de la colección de medios (ej: 'relaciones_publicas_galeria_medios')
+ * @param {string} modalTitle - Título del modal (ej: 'Agregar Artículo de Galería')
+ */
+function openGaleriaUploadModal(collectionName = 'subdireccion_enfermeria_galeria', 
+                                 collectionMedios = 'subdireccion_enfermeria_galeria_medios',
+                                 modalTitle = 'Agregar Artículo de Galería') {
+  // Guardar referencias globales para usar en el submit
+  window.currentGaleriaCollection = collectionName;
+  window.currentGaleriaMediosCollection = collectionMedios;
+
   // Evitar múltiples modales
   if (document.querySelector('[data-galeria-upload-modal]')) {
     document.querySelector('[data-galeria-upload-modal]').classList.add('open');
@@ -18,7 +31,7 @@ function openGaleriaUploadModal() {
         <button class="modal-close" onclick="closeGaleriaUploadModal()" aria-label="Cerrar">✕</button>
         
         <div class="modal-header">
-          <h2>Agregar Artículo de Galería</h2>
+          <h2>${modalTitle}</h2>
           <p>Sube la portada y las imágenes/videos del artículo</p>
         </div>
 
@@ -113,6 +126,9 @@ function closeGaleriaUploadModal() {
     setTimeout(() => {
       modal.remove();
       document.body.style.overflow = '';
+      // Limpiar referencias
+      window.currentGaleriaCollection = null;
+      window.currentGaleriaMediosCollection = null;
     }, 300);
   }
 }
@@ -192,6 +208,10 @@ function initGaleriaUploadModalLogic() {
     showStatus('Subiendo artículo de galería...', 'success');
 
     try {
+      // Obtener colecciones desde variables globales
+      const collectionName = window.currentGaleriaCollection || 'subdireccion_enfermeria_galeria';
+      const collectionMedios = window.currentGaleriaMediosCollection || 'subdireccion_enfermeria_galeria_medios';
+
       // Paso 1: Subir portada
       const portadaFormData = new FormData();
       portadaFormData.append('file', portadaFile);
@@ -219,7 +239,7 @@ function initGaleriaUploadModalLogic() {
         fecha_subida: new Date().toISOString()
       };
 
-      const articuloResponse = await fetch(`${window.DIRECTUS_URL}/items/subdireccion_enfermeria_galeria`, {
+      const articuloResponse = await fetch(`${window.DIRECTUS_URL}/items/${collectionName}`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -266,13 +286,13 @@ function initGaleriaUploadModalLogic() {
 
         // Crear registro en la colección de medios
         const medioRecordData = {
-          articulo_id: articuloId,
+          galeria_id: articuloId,  // Cambiado de articulo_id a galeria_id para consistencia
           archivo: medioFileId,
           tipo_medio: esVideo ? 'video' : 'imagen',
           orden: i
         };
 
-        const medioRecordResponse = await fetch(`${window.DIRECTUS_URL}/items/subdireccion_enfermeria_galeria_medios`, {
+        const medioRecordResponse = await fetch(`${window.DIRECTUS_URL}/items/${collectionMedios}`, {
           method: 'POST',
           credentials: 'include',
           headers: {
@@ -356,4 +376,4 @@ function initGaleriaUploadModalLogic() {
 window.openGaleriaUploadModal = openGaleriaUploadModal;
 window.closeGaleriaUploadModal = closeGaleriaUploadModal;
 
-console.log('galeria-upload-modal.js cargado');
+console.log('galeria-upload-modal.js cargado (versión genérica)');

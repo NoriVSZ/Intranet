@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'relaciones_publicas_galeria': {
+    title: 'Titulo para Galeria',
+    fields: ['titulo', 'imagen_portada', 'orden']
+  },
+  'relaciones_publicas_imagenes': {
+    title: 'Modificar',
+    fields: ['titulo', 'archivo']
+  },
   'cofach_sectores': {
     title: 'Modificar Anexo',
     fields: ['cargo', 'persona', 'anexo', 'orden_personal']
@@ -1441,6 +1449,9 @@ function initEditModalLogic(itemId, collection, config) {
 
     for (const field of config.fields) {
       switch(field) {
+        case 'archivo':
+          updateData.cargo = formData.get('cargo');
+          break;
         case 'cargo':
           updateData.cargo = formData.get('cargo');
           break;
