@@ -1,21 +1,29 @@
 ---
-const staff = [
-  { area: 'DIRECTOR TI', nombre: '', anexo: '26650' },
-  { area: 'JEFE DPTO. GESTIÓN', nombre: 'CDB (TI) ADRIÁN FUENTEALBA V', anexo: '26675' },
-  { area: 'SECRETARIA', nombre: '', anexo: '26651' },
-  { area: 'GESTOR DE PROYECTOS', nombre: 'ARTURO KNOPKE VERA', anexo: '26658' },
-  { area: 'DEPTO. COORDINACIÓN Y CONTROL TI', nombre: 'SGT 2º CARLOS SALDIVIA BARRÍA', anexo: '26678' },
-  { area: 'MESA DE AYUDA INFORMÁTICA', nombre: 'PERSONAL DE SOPORTE', anexo: '27000' },
-  { area: 'DESARROLLO', nombre: 'PAC MARCO CATALÁN', anexo: '26657' },
-  { area: 'PÁG. WEB / INTRANET', nombre: 'PAC ELIZABETH ZARATE ARANCIBIA', anexo: '26673' },
-  { area: 'SISTEMAS LOGISTICAPP/XCASH', nombre: 'E.LEY MARCELA BOBADILLA', anexo: '26677' },
-  { area: 'SISTEMA OPENSIC', nombre: 'E.LEY MARIA JOSÉ ABARCA TAPIA', anexo: '26682' },
-  { area: 'SISTEMA OPENSIC', nombre: 'E LEY MYRIAM CARDENAS VELOZO', anexo: '26673' },
-  { area: 'SISTEMA OPENSIC', nombre: 'E LEY CARMEN SÁNCHEZ RETAMAL', anexo: '26681' },
-  { area: 'USUARIOS Y PADRÓN OPENSIC', nombre: 'PAC. PAULINA CONTRERAS SONN', anexo: '26674' },
-  { area: 'BASE DATOS', nombre: 'PAC LUIS OSSES ORELLANA', anexo: '26654' },
-  { area: 'SERVIDORES', nombre: 'PAC EDUARDO DEL CANTO O.', anexo: '26672' }
-];
+export const prerender = false;
+
+import { directus } from '../lib/directus';
+import { readItems } from '@directus/sdk';
+
+interface SubdireccionTI {
+  id: string;
+  cargo: string;
+  persona: string;
+  anexo: string;
+  orden_personal?: number;
+}
+
+let staff: SubdireccionTI[] = [];
+
+try {
+  staff = await directus.request<SubdireccionTI[]>(
+    readItems('subdireccion_ti', {
+      sort: ['orden_personal', 'cargo'],
+      fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando personal de Subdirección TI:', error);
+}
 ---
 
 <section class="staff-section">
@@ -28,13 +36,28 @@ const staff = [
       </tr>
     </thead>
     <tbody>
-      {staff.map((person) => (
+      {staff.length > 0 ? (
+        staff.map((person) => (
+          <tr>
+            <td>{person.cargo}</td>
+            <td>{person.persona}</td>
+            <td>{person.anexo}</td>
+          </tr>
+        ))
+      ) : (
         <tr>
-          <td>{person.area}</td>
-          <td>{person.nombre}</td>
-          <td>{person.anexo}</td>
+          <td colspan="3" class="no-data">No hay personal registrado</td>
         </tr>
-      ))}
+      )}
     </tbody>
   </table>
 </section>
+
+<style>
+  .no-data {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+  }
+</style>
