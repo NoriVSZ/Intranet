@@ -103,7 +103,7 @@ const pagesInternas = documentos.filter(d => d.categoria_deptocalidad === 'pagei
                     <div class="documento-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="departamento_calidad"
                         title="Modificar"
@@ -112,7 +112,7 @@ const pagesInternas = documentos.filter(d => d.categoria_deptocalidad === 'pagei
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="departamento_calidad"
                         title="Eliminar"
@@ -166,7 +166,7 @@ const pagesInternas = documentos.filter(d => d.categoria_deptocalidad === 'pagei
                     <div class="documento-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="departamento_calidad"
                         title="Modificar"
@@ -175,7 +175,7 @@ const pagesInternas = documentos.filter(d => d.categoria_deptocalidad === 'pagei
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="departamento_calidad"
                         title="Eliminar"

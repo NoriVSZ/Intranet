@@ -14,7 +14,7 @@ const { itemId, collection, canEdit } = Astro.props;
       class="btn-action btn-edit" 
       data-item-id={itemId}
       data-collection={collection}
-      onclick="openEditModal(this)"
+      onclick="openEditModal(this); event.stopPropagation();"
       title="Modificar"
     >
       Modificar
@@ -23,7 +23,7 @@ const { itemId, collection, canEdit } = Astro.props;
       class="btn-action btn-delete" 
       data-item-id={itemId}
       data-collection={collection}
-      onclick="confirmDelete(this)"
+      onclick="confirmDelete(this); event.stopPropagation();"
       title="Eliminar"
     >
       Eliminar

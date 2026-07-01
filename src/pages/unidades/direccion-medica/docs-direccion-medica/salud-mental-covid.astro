@@ -1,0 +1,280 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { readItems } from '@directus/sdk';
+import { directus, getAssetUrl } from '../../../../lib/directus';
+import ActionButtons from '../../../../components/ActionButtons.astro';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+const collectionName = 'salud_mental_covid_documentos';
+
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      const userRole = userData.data?.role?.name;
+      const allowedRoles = ['CTI admin', 'editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+let documentos: any[] = [];
+
+try {
+  documentos = await directus.request(
+    readItems(collectionName, {
+      fields: ['id', 'titulo', 'archivo', 'orden', 'fecha_subida'],
+      sort: ['orden', '-fecha_subida']
+    })
+  ) || [];
+} catch (error) {
+  console.error('Error cargando documentos:', error);
+}
+---
+
+<IntranetLayout title="Salud Mental y COVID">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">SALUD MENTAL Y COVID</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="docs-section">
+    <div class="container">
+      <div class="section-header">
+        {canCreate && (
+          <button
+            type="button"
+            class="btn-add"
+            onclick={`openDynamicModal('${collectionName}')`}
+            title="Agregar documento"
+          >
+            +
+          </button>
+        )}
+      </div>
+
+      {documentos.length > 0 ? (
+        <div class="documentos-lista">
+          {documentos.map((doc) => {
+            const fileId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+            const fileUrl = fileId ? getAssetUrl(fileId) : '#';
+            const titulo = doc.titulo || 'Documento sin título';
+            const orden = doc.orden ?? 0;
+
+            const safeFileUrl = fileUrl.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+            return (
+              <article class="documento-card">
+                <button
+                  type="button"
+                  class="documento-card-content"
+                  onclick={`window.open('${safeFileUrl}', '_blank', 'noopener,noreferrer')`}
+                >
+                  <div class="documento-icon">📄</div>
+                  <div class="documento-body">
+                    <h3>{titulo}</h3>
+                    <p>Orden: {orden}</p>
+                  </div>
+                  <span class="documento-arrow">↗</span>
+                </button>
+
+                {canCreate && (
+                  <div class="documento-actions">
+                    <ActionButtons
+                      itemId={doc.id}
+                      collection={collectionName}
+                      canEdit={canCreate}
+                    />
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="empty-state">No hay documentos cargados aún.</p>
+      )}
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+  </>
+)}
+
+<style>
+  .docs-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 1.35rem;
+    color: #1e293b;
+  }
+
+  .section-subtitle {
+    margin: 0.25rem 0 0;
+    color: #64748b;
+  }
+
+  .btn-add {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .btn-add:hover {
+    background: #358fd4;
+    transform: scale(1.05);
+  }
+
+  .documentos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .documento-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+
+  .documento-card-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+  }
+
+  .documento-card-content:hover .documento-arrow {
+    transform: translateX(3px);
+  }
+
+  .documento-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+
+  .documento-body h3 {
+    margin: 0 0 0.2rem;
+    color: #0f172a;
+    font-size: 1rem;
+  }
+
+  .documento-body p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+  }
+
+  .documento-arrow {
+    margin-left: auto;
+    color: #47acff;
+    font-size: 1.25rem;
+    transition: transform 0.2s ease;
+  }
+
+  .documento-actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .empty-state {
+    padding: 1.5rem;
+    text-align: center;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    color: #475569;
+  }
+
+  @media (max-width: 768px) {
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .documento-card {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .documento-card-content {
+      width: 100%;
+    }
+
+    .documento-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>

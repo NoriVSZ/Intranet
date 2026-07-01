@@ -675,6 +675,10 @@ const editConfigs = {
   'comunicados_cj': {
     title: 'Modificar Comunicado CJ',
     fields: ['nombre_del_documento', 'fecha_subida', 'archivo']
+  },
+  'salud_mental_covid_documentos': {
+    title: 'Modificar documento',
+    fields: ['titulo', 'archivo', 'orden']
   }
 };
 

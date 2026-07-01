@@ -238,7 +238,7 @@ function getBoletinPreview(item: any) {
                                     <div class="contenido-actions">
                                       <button
                                         class="btn-action btn-edit"
-                                        onclick="openEditModal(this); event.stopPropagation();"
+                                        onclick="openEditModal(this)"
                                         data-item-id={item.id}
                                         data-collection={tab.coleccion}
                                       >
@@ -246,7 +246,7 @@ function getBoletinPreview(item: any) {
                                       </button>
                                       <button
                                         class="btn-action btn-delete"
-                                        onclick="confirmDelete(this); event.stopPropagation();"
+                                        onclick="confirmDelete(this)"
                                         data-item-id={item.id}
                                         data-collection={tab.coleccion}
                                       >
@@ -322,7 +322,7 @@ function getBoletinPreview(item: any) {
                       <div class="boletin-actions">
                         <button
                           class="btn-action btn-edit"
-                          onclick="openEditModal(this); event.stopPropagation();"
+                          onclick="openEditModal(this)"
                           data-item-id={item.id}
                           data-collection="soma_boletines"
                         >
@@ -330,7 +330,7 @@ function getBoletinPreview(item: any) {
                         </button>
                         <button
                           class="btn-action btn-delete"
-                          onclick="confirmDelete(this); event.stopPropagation();"
+                          onclick="confirmDelete(this)"
                           data-item-id={item.id}
                           data-collection="soma_boletines"
                         >

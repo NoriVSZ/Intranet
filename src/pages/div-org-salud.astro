@@ -164,7 +164,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                                         <div class="card-actions">
                                             <button
                                             class="btn-action btn-edit"
-                                            onclick="openEditModal(this); event.stopPropagation();"
+                                            onclick="openEditModal(this)"
                                             data-item-id={b.id}
                                             data-collection="boletines_div_org_salud"
                                             title="Modificar"
@@ -173,7 +173,7 @@ const organigramaData = contenido.find(item => item.tipo === 'organigrama');
                                             </button>
                                             <button
                                             class="btn-action btn-delete"
-                                            onclick="confirmDelete(this); event.stopPropagation();"
+                                            onclick="confirmDelete(this)"
                                             data-item-id={b.id}
                                             data-collection="boletines_div_org_salud"
                                             title="Eliminar"

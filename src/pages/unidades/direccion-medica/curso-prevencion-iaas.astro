@@ -126,7 +126,7 @@ const getFileId = (field: any) => {
                     <div class="content-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={item.id}
                         data-collection="curso_prevencion_iaas"
                         title="Modificar"
@@ -135,7 +135,7 @@ const getFileId = (field: any) => {
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={item.id}
                         data-collection="curso_prevencion_iaas"
                         title="Eliminar"

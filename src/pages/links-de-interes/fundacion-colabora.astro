@@ -131,7 +131,7 @@ const getFileId = (field: any) => {
                   <div class="colabora-actions">
                     <button
                       class="btn-action btn-edit"
-                      onclick="openEditModal(this); event.stopPropagation();"
+                      onclick="openEditModal(this)"
                       data-item-id={video.id}
                       data-collection="fundacion_colabora"
                       title="Modificar"
@@ -140,7 +140,7 @@ const getFileId = (field: any) => {
                     </button>
                     <button
                       class="btn-action btn-delete"
-                      onclick="confirmDelete(this); event.stopPropagation();"
+                      onclick="confirmDelete(this)"
                       data-item-id={video.id}
                       data-collection="fundacion_colabora"
                       title="Eliminar"

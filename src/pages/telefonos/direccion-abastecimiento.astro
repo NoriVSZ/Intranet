@@ -177,7 +177,7 @@ const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v)
                               <div class="action-buttons">
                                 <button
                                   class="btn-action btn-edit"
-                                  onclick="openEditModal(this); event.stopPropagation();"
+                                  onclick="openEditModal(this)"
                                   data-item-id={item.id}
                                   data-collection={collection}
                                   title="Modificar"
@@ -186,7 +186,7 @@ const hayAlgunaColeccionEditable = Object.values(puedeEditar).some(v => v)
                                 </button>
                                 <button
                                   class="btn-action btn-delete"
-                                  onclick="confirmDelete(this); event.stopPropagation();"
+                                  onclick="confirmDelete(this)"
                                   data-item-id={item.id}
                                   data-collection={collection}
                                   title="Eliminar"

@@ -220,8 +220,8 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                           <a href={curso.url} rel="noopener noreferrer">{curso.titulo}</a>
                           {canCreate && (
                             <div class="item-actions">
-                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Modificar</button>
-                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Eliminar</button>
+                              <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={curso.id} data-collection="subdireccion_educacion_cursos">Eliminar</button>
                             </div>
                           )}
                         </li>
@@ -271,8 +271,8 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                           <span class="noticia-fecha">{new Date(noticia.fecha_publicacion).toLocaleDateString('es-CL')}</span>
                           {canCreate && (
                             <div class="item-actions">
-                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Modificar</button>
-                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Eliminar</button>
+                              <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={noticia.id} data-collection="subdireccion_educacion_noticias">Eliminar</button>
                             </div>
                           )}
                         </li>
@@ -299,8 +299,8 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                           <h4>{univ.nombre}</h4>
                           {canCreate && (
                             <div class="item-actions">
-                              <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Modificar</button>
-                              <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Eliminar</button>
+                              <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Modificar</button>
+                              <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={univ.id} data-collection="subdireccion_educacion_universidades">Eliminar</button>
                             </div>
                           )}
                         </div>
@@ -342,8 +342,8 @@ const tabsVerticales = todosLosTabs.filter(t => t.tipo === 'vertical');
                                   <td>
                                     {canCreate && (
                                       <div class="item-actions">
-                                        <button class="btn-action btn-edit" onclick="openEditModal(this); event.stopPropagation();" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Modificar</button>
-                                        <button class="btn-action btn-delete" onclick="confirmDelete(this); event.stopPropagation();" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Eliminar</button>
+                                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Modificar</button>
+                                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={cert.id} data-collection="subdireccion_educacion_certificados">Eliminar</button>
                                       </div>
                                     )}
                                   </td>

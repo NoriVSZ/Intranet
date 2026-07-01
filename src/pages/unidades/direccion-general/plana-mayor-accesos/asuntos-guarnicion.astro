@@ -95,7 +95,7 @@ try {
                 <div class="documento-actions">
                   <button
                     class="btn-action btn-edit"
-                    onclick="openEditModal(this); event.stopPropagation();"
+                    onclick="openEditModal(this)"
                     data-item-id={doc.id}
                     data-collection="guarnicion"
                     title="Modificar"
@@ -104,7 +104,7 @@ try {
                   </button>
                   <button
                     class="btn-action btn-delete"
-                    onclick="confirmDelete(this); event.stopPropagation();"
+                    onclick="confirmDelete(this)"
                     data-item-id={doc.id}
                     data-collection="guarnicion"
                     title="Eliminar"

@@ -151,7 +151,7 @@ function formatDate(fecha: string | undefined): string {
                   <div class="doc-actions">
                     <button
                       class="btn-action btn-edit"
-                      onclick="openEditModal(this); event.stopPropagation();"
+                      onclick="openEditModal(this)"
                       data-item-id={doc.id}
                       data-collection="docencia_documentos"
                       title="Modificar"
@@ -160,7 +160,7 @@ function formatDate(fecha: string | undefined): string {
                     </button>
                     <button
                       class="btn-action btn-delete"
-                      onclick="confirmDelete(this); event.stopPropagation();"
+                      onclick="confirmDelete(this)"
                       data-item-id={doc.id}
                       data-collection="docencia_documentos"
                       title="Eliminar"
@@ -245,7 +245,7 @@ function formatDate(fecha: string | undefined): string {
                             <div class="doc-actions">
                               <button
                                 class="btn-action btn-edit"
-                                onclick="openEditModal(this); event.stopPropagation();"
+                                onclick="openEditModal(this)"
                                 data-item-id={doc.id}
                                 data-collection="docencia_documentos_categoria"
                                 title="Modificar"
@@ -254,7 +254,7 @@ function formatDate(fecha: string | undefined): string {
                               </button>
                               <button
                                 class="btn-action btn-delete"
-                                onclick="confirmDelete(this); event.stopPropagation();"
+                                onclick="confirmDelete(this)"
                                 data-item-id={doc.id}
                                 data-collection="docencia_documentos_categoria"
                                 title="Eliminar"

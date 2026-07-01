@@ -103,7 +103,7 @@ const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginas
                     <div class="documento-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="docs_direccion_medica"
                         title="Modificar"
@@ -112,7 +112,7 @@ const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginas
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="docs_direccion_medica"
                         title="Eliminar"
@@ -157,7 +157,7 @@ const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginas
               return (
                 <li class="documento-item">
                   <div class="documento-content">
-                    <a href={url} class="documento-link" target="_blank" rel="noopener noreferrer">
+                    <a href={url} class="documento-link" rel="noopener noreferrer">
                         {titulo}
                     </a>
                   </div>
@@ -166,7 +166,7 @@ const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginas
                     <div class="documento-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="docs_direccion_medica"
                         title="Modificar"
@@ -175,7 +175,7 @@ const pagesInternas = documentos.filter(d => d.categoria_diremedica === 'paginas
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="docs_direccion_medica"
                         title="Eliminar"

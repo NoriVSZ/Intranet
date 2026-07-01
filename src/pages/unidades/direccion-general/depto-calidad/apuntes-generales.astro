@@ -152,7 +152,7 @@ try {
                           <div class="doc-actions">
                             <button
                               class="btn-action btn-edit"
-                              onclick="openEditModal(this); event.stopPropagation();"
+                              onclick="openEditModal(this)"
                               data-item-id={doc.id}
                               data-collection="apuntes_documentos"
                               title="Modificar"
@@ -161,7 +161,7 @@ try {
                             </button>
                             <button
                               class="btn-action btn-delete"
-                              onclick="confirmDelete(this); event.stopPropagation();"
+                              onclick="confirmDelete(this)"
                               data-item-id={doc.id}
                               data-collection="apuntes_documentos"
                               title="Eliminar"

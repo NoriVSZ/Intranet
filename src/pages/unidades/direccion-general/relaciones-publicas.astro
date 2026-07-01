@@ -157,7 +157,7 @@ function formatDate(fecha: string | undefined): string {
                     <div class="galeria-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={articulo.id}
                         data-collection="relaciones_publicas_galeria"
                       >
@@ -165,7 +165,7 @@ function formatDate(fecha: string | undefined): string {
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={articulo.id}
                         data-collection="relaciones_publicas_galeria"
                       >
@@ -251,7 +251,7 @@ function formatDate(fecha: string | undefined): string {
                     <div class="imagen-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={imagen.id}
                         data-collection="relaciones_publicas_imagenes"
                       >
@@ -259,7 +259,7 @@ function formatDate(fecha: string | undefined): string {
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={imagen.id}
                         data-collection="relaciones_publicas_imagenes"
                       >

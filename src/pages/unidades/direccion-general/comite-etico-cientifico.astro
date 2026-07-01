@@ -263,7 +263,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                         <td class="miembro-actions">
                           <button
                             class="btn-action-mini btn-edit"
-                            onclick="openEditModal(this); event.stopPropagation();"
+                            onclick="openEditModal(this)"
                             data-item-id={miembro.id}
                             data-collection="comite_etico_miembros"
                           >
@@ -271,7 +271,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                           </button>
                           <button
                             class="btn-action-mini btn-delete"
-                            onclick="confirmDelete(this); event.stopPropagation();"
+                            onclick="confirmDelete(this)"
                             data-item-id={miembro.id}
                             data-collection="comite_etico_miembros"
                           >
@@ -322,7 +322,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                     <div class="requisito-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={req.id}
                         data-collection="comite_etico_requisitos"
                       >
@@ -330,7 +330,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={req.id}
                         data-collection="comite_etico_requisitos"
                       >
@@ -407,7 +407,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                               <div class="doc-actions">
                                 <button
                                   class="btn-action btn-edit"
-                                  onclick="openEditModal(this); event.stopPropagation();"
+                                  onclick="openEditModal(this)"
                                   data-item-id={doc.id}
                                   data-collection="comite_etico_documentos"
                                   title="Modificar"
@@ -416,7 +416,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                                 </button>
                                 <button
                                   class="btn-action btn-delete"
-                                  onclick="confirmDelete(this); event.stopPropagation();"
+                                  onclick="confirmDelete(this)"
                                   data-item-id={doc.id}
                                   data-collection="comite_etico_documentos"
                                   title="Eliminar"
@@ -473,7 +473,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                     <div class="memoria-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="comite_etico_memoria"
                       >
@@ -481,7 +481,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="comite_etico_memoria"
                       >
@@ -521,7 +521,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                     <div class="doc-simple-actions">
                       <button
                         class="btn-action btn-edit"
-                        onclick="openEditModal(this); event.stopPropagation();"
+                        onclick="openEditModal(this)"
                         data-item-id={doc.id}
                         data-collection="comite_etico_resolucion"
                       >
@@ -529,7 +529,7 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
                       </button>
                       <button
                         class="btn-action btn-delete"
-                        onclick="confirmDelete(this); event.stopPropagation();"
+                        onclick="confirmDelete(this)"
                         data-item-id={doc.id}
                         data-collection="comite_etico_resolucion"
                       >

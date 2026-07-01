@@ -810,6 +810,35 @@ const modalConfigs = {
       }
     ]
   },
+  'salud_mental_covid_documentos': {
+    title: 'Agregar documento',
+    collection: 'salud_mental_covid_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del documento',
+        placeholder: 'Ej: Protocolo de seguimiento'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx, .png, .jpg, .jpeg',
+        help: 'Archivo que se abrirá o descargará al hacer clic en la tarjeta'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
 };
 
 // Función principal para abrir el modal
