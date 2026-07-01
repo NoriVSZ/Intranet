@@ -34,18 +34,6 @@ try {
   console.error('Error verificando rol:', error);
 }
 
-
-try {
-  const configResponse = await directus.request(
-    readItems('guarnicion_config', {
-      fields: ['id', 'imagen_banner', 'titulo_banner'],
-      limit: 1
-    })
-  );
-} catch (error) {
-  console.error('Error cargando configuración:', error);
-}
-
 // Cargar documentos
 let documentos: any[] = [];
 

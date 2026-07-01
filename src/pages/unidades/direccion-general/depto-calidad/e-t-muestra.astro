@@ -74,7 +74,7 @@ try {
   const documentosCategoria = await directus.request<DocumentoCategoria[]>(
     readItems('e_t_muestra_documentos_categoria', {
       sort: ['orden', 'titulo'],
-      fields: ['id', 'titulo', 'archivo', 'categoria.id', 'categoria.nombre', 'orden', 'fecha_subida']
+      fields: ['id', 'titulo', 'archivo', 'categoria.id', 'categoria.nombre', 'orden']
     })
   ) || [];
 

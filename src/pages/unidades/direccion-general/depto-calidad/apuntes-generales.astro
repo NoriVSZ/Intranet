@@ -89,7 +89,7 @@ try {
           <button
             type="button"
             class="btn-create"
-            onclick="openCategoriaModal('telefonos_categorias', 'telefonos_documentos', 'categoría')"
+            onclick="openCategoriaModal('apuntes_categorias', 'apuntes_documentos', 'categoría')"
           >
             Nueva Categoría
           </button>
@@ -113,7 +113,7 @@ try {
                     <button
                       type="button"
                       class="btn-add-doc"
-                      onclick={`openDocumentoModal('telefonos_categorias', 'telefonos_documentos', '${cat.id}', '${cat.nombre.replace(/'/g, "\\'")}', 'documento')`}
+                      onclick={`openDocumentoModal('apuntes_categorias', 'apuntes_documentos', '${cat.id}', '${cat.nombre.replace(/'/g, "\\'")}', 'documento')`}
                       title={`Agregar documento a ${cat.nombre}`}
                     >
                       +
@@ -121,7 +121,7 @@ try {
                     <button
                       type="button"
                       class="btn-delete-cat"
-                      onclick={`confirmDeleteGenericCategoria('${cat.id}', 'telefonos_categorias', 'telefonos_documentos', '${cat.nombre.replace(/'/g, "\\'")}')`}
+                      onclick={`confirmDeleteGenericCategoria('${cat.id}', 'apuntes_categorias', 'apuntes_documentos', '${cat.nombre.replace(/'/g, "\\'")}')`}
                       title="Eliminar categoría"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

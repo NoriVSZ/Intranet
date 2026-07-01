@@ -89,7 +89,7 @@ try {
           <button
             type="button"
             class="btn-create"
-            onclick="openCategoriaModal()"
+            onclick="openCategoriaModal('acreditacion_categorias')"
           >
             Nueva Categoría
           </button>
@@ -113,7 +113,7 @@ try {
                     <button
                       type="button"
                       class="btn-add-doc"
-                      onclick={`openDocumentoModal('${cat.id}', '${cat.nombre.replace(/'/g, "\\'")}')`}
+                      onclick={`openDocumentoModal('acreditacion_categorias', 'acreditacion_documentos', '${cat.id}', '${cat.nombre.replace(/'/g, "\\'")}', 'documento')`}
                       title={`Agregar documento a ${cat.nombre}`}
                     >
                       +
