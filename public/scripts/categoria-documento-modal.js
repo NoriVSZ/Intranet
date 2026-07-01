@@ -107,8 +107,7 @@ function initGenericCategoriaModalLogic(collection) {
         method: 'POST',
         credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-          'Cookie': document.cookie
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({ nombre, orden })
       });
@@ -301,7 +300,6 @@ function initGenericDocumentoModalLogic(collectionCategorias, collectionDocument
       const fileResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Cookie': document.cookie },
         body: fileFormData
       });
 
@@ -318,8 +316,7 @@ function initGenericDocumentoModalLogic(collectionCategorias, collectionDocument
         method: 'POST',
         credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
-          'Cookie': document.cookie
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           titulo,
@@ -379,8 +376,7 @@ async function confirmDeleteGenericCategoria(categoriaId, collectionCategorias, 
     const docsResponse = await fetch(
       `${window.DIRECTUS_URL}/items/${collectionDocumentos}?filter[categoria][_eq]=${categoriaId}&fields=id,archivo`,
       {
-        credentials: 'include',
-        headers: { 'Cookie': document.cookie }
+        credentials: 'include'
       }
     );
 
@@ -392,14 +388,12 @@ async function confirmDeleteGenericCategoria(categoriaId, collectionCategorias, 
         if (doc.archivo) {
           await fetch(`${window.DIRECTUS_URL}/files/${doc.archivo}`, {
             method: 'DELETE',
-            credentials: 'include',
-            headers: { 'Cookie': document.cookie }
+            credentials: 'include'
           });
         }
         await fetch(`${window.DIRECTUS_URL}/items/${collectionDocumentos}/${doc.id}`, {
           method: 'DELETE',
-          credentials: 'include',
-          headers: { 'Cookie': document.cookie }
+          credentials: 'include'
         });
       }
     }

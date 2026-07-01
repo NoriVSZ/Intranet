@@ -5,6 +5,187 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'comite_etico_documentos': {
+    title: 'Agregar contenido',
+    collection: 'comite_etico_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: false,
+        label: 'Archivo PDF',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word',
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Numero para ordenar los documentos'
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoria',
+      }
+    ]
+  },
+  'comite_etico_miembros': {
+    title: 'Agregar Miembro',
+    collection: 'comite_etico_miembros',
+    fields: [
+      {
+        name: 'cargo',
+        type: 'text',
+        required: true,
+        label: 'Cargo',
+        placeholder: 'Ej: Presidente, Vicepresidente, Secretario'
+      },
+      {
+        name: 'persona',
+        type: 'text',
+        required: true,
+        label: 'Nombre Completo',
+        placeholder: 'Ej: E.U Maritza Fuenzalida Méndez'
+      },
+      {
+        name: 'descripcion',
+        type: 'textarea',
+        required: false,
+        label: 'Descripción / Formación',
+        placeholder: 'Ej: Enfermera de la Universidad de Chile. Magister en Gestión...'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los miembros en la tabla'
+      }
+    ]
+  },
+  
+  'comite_etico_requisitos': {
+    title: 'Agregar Requisito',
+    collection: 'comite_etico_requisitos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Requisito',
+        placeholder: 'Ej: Formulario de Postulación'
+      },
+      {
+        name: 'descripcion',
+        type: 'textarea',
+        required: false,
+        label: 'Descripción',
+        placeholder: 'Descripción del requisito...'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: false,
+        label: 'Archivo Adjunto',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los requisitos'
+      }
+    ]
+  },
+  
+  'comite_etico_memoria': {
+    title: 'Subir Documento de Memoria',
+    collection: 'comite_etico_memoria',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Memoria Anual 2024'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
+  
+  'comite_etico_reglamento': {
+    title: 'Subir Reglamento',
+    collection: 'comite_etico_reglamento',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Reglamento del Comité Ético-Científico'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      }
+    ]
+  },
+  
+  'comite_etico_resolucion': {
+    title: 'Subir Resolución',
+    collection: 'comite_etico_resolucion',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Resolución N° 123/2024'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Documento en formato PDF'
+      }
+    ]
+  },
   'docs_direccion_medica': {
     title: 'Agregar documento',
     collection: 'docs_direccion_medica',

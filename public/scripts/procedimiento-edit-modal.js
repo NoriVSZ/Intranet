@@ -5,6 +5,40 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'comite_etico_miembros': {
+    title: 'Modificar Miembro',
+    fields: ['cargo', 'persona', 'descripcion', 'orden']
+  },
+  
+  'comite_etico_requisitos': {
+    title: 'Modificar Requisito',
+    fields: ['titulo', 'descripcion', 'archivo', 'orden']
+  },
+  
+  'comite_etico_memoria': {
+    title: 'Modificar Documento de Memoria',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  
+  'comite_etico_reglamento': {
+    title: 'Modificar Reglamento',
+    fields: ['titulo', 'archivo']
+  },
+  
+  'comite_etico_resolucion': {
+    title: 'Modificar Resolución',
+    fields: ['titulo', 'archivo']
+  },
+  
+  'comite_etico_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'categoria', 'orden']
+  },
+  
+  'comite_etico_categorias': {
+    title: 'Modificar Categoría',
+    fields: ['nombre', 'orden']
+  },
   'relaciones_publicas_galeria': {
     title: 'Titulo para Galeria',
     fields: ['titulo', 'imagen_portada', 'orden']
@@ -142,6 +176,14 @@ const editConfigs = {
     fields: ['titulo', 'archivo', 'orden']
   },
   'acreditacion_categorias': {
+    title: 'Modificar Categoría',
+    fields: ['nombre', 'orden']
+  },
+  'apuntes_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'categoria', 'orden']
+  },
+  'apuntes_categorias': {
     title: 'Modificar Categoría',
     fields: ['nombre', 'orden']
   },

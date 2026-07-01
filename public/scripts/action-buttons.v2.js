@@ -41,6 +41,60 @@ async function confirmDelete(button) {
   }
 }
 
+async function confirmDeleteCategoria(categoriaId, nombre) {
+  if (!confirm(`¿Eliminar "${nombre}"?\n\nSe eliminarán también los documentos asociados.`)) {
+    return;
+  }
+
+  try {
+    const docsResponse = await fetch(`${window.DIRECTUS_URL}/items/acreditacion_documentos?filter[categoria][_eq]=${categoriaId}&fields=id`, {
+      credentials: 'include',
+      headers: { 'Cookie': document.cookie }
+    });
+
+    if (docsResponse.ok) {
+      const docsData = await docsResponse.json();
+      const docs = docsData.data || [];
+
+      for (const doc of docs) {
+        const deleteResponse = await fetch('/api/delete-item', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ collection: 'acreditacion_documentos', id: doc.id })
+        });
+
+        if (!deleteResponse.ok) {
+          const errorData = await deleteResponse.json().catch(() => ({}));
+          throw new Error(errorData.error || 'Error al eliminar un documento asociado');
+        }
+      }
+    }
+
+    const categoryResponse = await fetch('/api/delete-item', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ collection: 'acreditacion_categorias', id: categoriaId })
+    });
+
+    if (!categoryResponse.ok) {
+      const errorData = await categoryResponse.json().catch(() => ({}));
+      throw new Error(errorData.error || 'Error al eliminar la categoría');
+    }
+
+    alert('Categoría eliminada correctamente');
+    location.reload();
+  } catch (error) {
+    console.error('Error al eliminar categoría:', error);
+    alert(`Error: ${error.message}`);
+  }
+}
+
 // Función placeholder para modificar (se implementará después con el modal)
 function openEditModal(button) {
   const itemId = button.getAttribute('data-item-id');
@@ -55,6 +109,7 @@ function openEditModal(button) {
 
 // Hacer funciones globales
 window.confirmDelete = confirmDelete;
+window.confirmDeleteCategoria = confirmDeleteCategoria;
 window.openEditModal = openEditModal;
 
 console.log('action-buttons.v2.js cargado')
