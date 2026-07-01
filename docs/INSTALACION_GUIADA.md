@@ -25,14 +25,14 @@ margin: "1in"
 
 ## Tabla de Contenidos:
 
-1. [Preparacion del entorno](#1-Preparar_el_entorno)
-2. [Copiar a una carpeta de trabajo](#2-Copiar-todo-a-una-carpeta-de-trabajo)
-3. [Intalación de docker en Ubuntu](#3-Instalar-Docker-en-Ubuntu)
-4. [Cargar Imagenes Docker](#4-Cargar-las-Imagenes-Docker)
-5. [Creación y restauración de volumenes](#5-Crear-y-restaurar-volumenes)
-6. [Verificación de archivos importantes](#6-Verificar-Archivos-Importantes)
-7. [Levantar el proyecto](#7-Levantar-el-proyecto)
-8. [Comandos de utilidad](#8-Comandos-de-Utilidad)
+1. [Preparacion del entorno](#1-preparar-el-entorno)
+2. [Copiar a una carpeta de trabajo](#2-copiar-todo-a-una-carpeta-de-trabajo)
+3. [Intalación de docker en Ubuntu](#3-instalar-docker-en-ubuntu)
+4. [Cargar Imagenes Docker](#4-cargar-las-imagenes-docker)
+5. [Creación y restauración de volumenes](#5-crear-y-restaurar-volumenes)
+6. [Verificación de archivos importantes](#6-verificar-archivos-importantes)
+7. [Levantar el proyecto](#7-levantar-el-proyecto)
+8. [Comandos de utilidad](#8-comandos-de-utilidad)
 9. [Modificacion de codigo y reconstruccion](#9-modificar-codigo-y-reconstruir)
 
 ---
@@ -220,7 +220,7 @@ docker compose logs intranet-db # centrado
 
 ```
 
-### modificar codigo y reconstruir
+## 9. modificar codigo y reconstruir
 
 ```bash
 nano ~/intranet-fach/src/components/alguncomponente.astro # pages, layouts, etc
