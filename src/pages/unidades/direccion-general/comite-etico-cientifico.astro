@@ -1,13 +1,1237 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS DESDE DIRECTUS ===
+let miembros: any[] = [];
+let requisitos: any[] = [];
+let categorias: any[] = [];
+let documentosPorCategoria: Record<string, any[]> = {};
+let memoriaDocs: any[] = [];
+let reglamentoDoc: any = null;  // Solo un documento (el más reciente)
+let resolucionDocs: any[] = [];
+
+try {
+  // Cargar miembros
+  const miembrosData = await directus.request(
+    readItems('comite_etico_miembros', {
+      fields: ['id', 'persona', 'cargo', 'descripcion', 'orden'],
+      sort: ['orden']
+    })
+  );
+  miembros = miembrosData || [];
+
+  // Cargar requisitos
+  // const requisitosData = await directus.request(
+  //   readItems('comite_etico_requisitos', {
+  //     fields: ['id', 'titulo', 'descripcion', 'archivo', 'orden'],
+  //     sort: ['orden']
+  //   })
+  // );
+  // requisitos = requisitosData || [];
+
+  // Cargar categorías de documentos
+  const categoriasData = await directus.request(
+    readItems('comite_etico_categorias', {
+      fields: ['id', 'nombre', 'orden'],
+      sort: ['orden']
+    })
+  );
+  categorias = categoriasData || [];
+
+  // Cargar documentos del centro
+  const docsData = await directus.request(
+    readItems('comite_etico_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'categoria.id', 'categoria.nombre', 'orden', 'fecha_subida'],
+      sort: ['orden']
+    })
+  );
+
+  // Agrupar documentos por categoría
+  (docsData || []).forEach((doc: any) => {
+    const catId = typeof doc.categoria === 'string' ? doc.categoria : doc.categoria?.id;
+    if (catId) {
+      if (!documentosPorCategoria[catId]) {
+        documentosPorCategoria[catId] = [];
+      }
+      documentosPorCategoria[catId].push(doc);
+    }
+  });
+
+  // Cargar memoria
+  const memoriaData = await directus.request(
+    readItems('comite_etico_memoria', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['-fecha_subida']
+    })
+  );
+  memoriaDocs = memoriaData || [];
+
+  // Cargar reglamento (solo el primero/más reciente)
+  const reglamentoData = await directus.request(
+    readItems('comite_etico_reglamento', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida'],
+      sort: ['-fecha_subida'],
+      limit: 1
+    })
+  );
+  reglamentoDoc = reglamentoData?.[0] || null;
+
+  // Cargar resolución
+  const resolucionData = await directus.request(
+    readItems('comite_etico_resolucion', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida'],
+      sort: ['-fecha_subida']
+    })
+  );
+  resolucionDocs = resolucionData || [];
+
+} catch (error) {
+  console.error('Error cargando datos del comité ético:', error);
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
+
+// Obtener URL del reglamento
+const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
 ---
 
-<IntranetLayout title="Comite Etico - Cientifico (CEC)">
+<IntranetLayout title="Comité Ético-Científico (CEC)">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">COMITE ETICO - CIENTIFICO (CEC)</h1>
+        <h1 class="entry-title">COMITÉ ÉTICO-CIENTÍFICO (CEC)</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="comite-etico-section">
+    <div class="container">
+      
+      <!-- TABS DE NAVEGACIÓN (REGLAMENTO es un link directo) -->
+      <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="inicio">INICIO</button>
+        <button class="tab-btn" data-tab="miembros">MIEMBROS</button>
+        <button class="tab-btn" data-tab="requisitos">REQUISITOS</button>
+        <button class="tab-btn" data-tab="centro-documentos">CENTRO DE DOCUMENTOS</button>
+        <button class="tab-btn" data-tab="memoria">MEMORIA</button>
+        {reglamentoDoc ? (
+          <a 
+            href={reglamentoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="tab-btn tab-link"
+          >
+            REGLAMENTO
+          </a>
+        ) : (
+          <button class="tab-btn" disabled title="No hay reglamento disponible">REGLAMENTO</button>
+        )}
+        <button class="tab-btn" data-tab="resolucion">RESOLUCIÓN</button>
+      </nav>
+
+      <!-- CONTENIDO DE TABS -->
+      <div class="tab-content-wrapper">
+
+        <!-- TAB: INICIO (HARDCODEADO) -->
+        <div id="tab-inicio" class="tab-pane active">
+          <div class="inicio-hardcoded">
+            <!-- Antecedentes Generales -->
+            <div class="content-section">
+              <h2 class="section-title">Antecedentes Generales:</h2>
+              <div class="text-content">
+                <p>El Comité de Evaluación Ético-Científico del Hospital de la Fuerza Aérea de Chile, en adelante el CEC, comienza a funcionar al alero del Comité de Ética del Hospital, desde el año 1994.</p>
+                <p>Se define como entidad colegiada, constituida en una institución pública en conformidad a las normas establecidas en el Decreto Nº 114, que aprueba el Reglamento de la Ley N° 20.120, que tiene por función esencial proteger los derechos, la seguridad y el bienestar de los sujetos de investigación y es la única entidad facultada para autorizar la aprobación Ética de proyectos de estudio clínico en el Hospital de la Fuerza Aérea de Chile y demás reparticiones clínicas de esta institución.</p>
+              </div>
+            </div>
+
+            <!-- Comité Acreditado -->
+            <div class="content-section">
+              <h3 class="section-subtitle">COMITÉ ACREDITADO POR SEREMI DE SALUD REACREDITADO EL 21-11-2024 POR SEREMI (RESOL. EX. 3606)</h3>
+            </div>
+
+            <!-- Datos de Contacto -->
+            <div class="content-section">
+              <h3 class="section-subtitle">Datos de Contacto:</h3>
+              <div class="contacto-grid">
+                <div class="contacto-item">
+                  <strong>Presidente:</strong> Maritza Fuenzalida Méndez, maritza.fuenzalida@fach.mil.cl
+                </div>
+                <div class="contacto-item">
+                  <strong>Vicepresidente:</strong> Dr. Gonzalo Suárez Saavedra
+                </div>
+                <div class="contacto-item">
+                  <strong>Secretario Ejecutivo:</strong> Klgo. Manuel Alvear Catalán
+                </div>
+                <div class="contacto-item">
+                  <strong>Secretaria Administrativa:</strong> Sra. Madeline Rivera López
+                </div>
+                <div class="contacto-item">
+                  <strong>Fono:</strong> 229766095 Anexo: 26095
+                </div>
+                <div class="contacto-item">
+                  <strong>Email:</strong> cec@hospitalfach.cl / cec.hcfa@gmail.com
+                </div>
+              </div>
+            </div>
+
+            <!-- Horario de Atención -->
+            <div class="content-section">
+              <h3 class="section-subtitle">Horario de atención:</h3>
+              <p>Lunes a jueves de 7:30 a 16:30 y viernes de 7:30 a 15:30 hrs.</p>
+            </div>
+
+            <!-- Calendario -->
+            <div class="content-section">
+              <a class="section-subtitle" onclick="">Calendario de Reuniones Ordinarias y Fechas Límite para la Entrega de Proyectos</ass>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: MIEMBROS -->
+        <div id="tab-miembros" class="tab-pane">
+          <div class="section-header">
+            <h2>MIEMBROS DEL COMITÉ</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('comite_etico_miembros')">
+                Agregar Miembro
+              </button>
+            )}
+          </div>
+
+          {miembros.length > 0 ? (
+            <div class="miembros-table-wrapper">
+              <table class="miembros-table">
+                <thead>
+                  <tr>
+                    <th>Cargo</th>
+                    <th>Nombre</th>
+                    <th>Información Adicional</th>
+                    {canCreate && <th>Acciones</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {miembros.map((miembro) => (
+                    <tr class="miembro-row">
+                      <td class="miembro-cargo">{miembro.cargo}</td>
+                      <td class="miembro-nombre">
+                        <strong>{miembro.persona}</strong>
+                      </td>
+                      <td class="miembro-info">
+                        {miembro.descripcion && <div>{miembro.descripcion}</div>}
+                      </td>
+                      {canCreate && (
+                        <td class="miembro-actions">
+                          <button
+                            class="btn-action-mini btn-edit"
+                            onclick="openEditModal(this); event.stopPropagation();"
+                            data-item-id={miembro.id}
+                            data-collection="comite_etico_miembros"
+                          >
+                            Modificar
+                          </button>
+                          <button
+                            class="btn-action-mini btn-delete"
+                            onclick="confirmDelete(this); event.stopPropagation();"
+                            data-item-id={miembro.id}
+                            data-collection="comite_etico_miembros"
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p class="empty-state">No hay miembros registrados</p>
+          )}
+        </div>
+
+        <!-- TAB: REQUISITOS -->
+        <div id="tab-requisitos" class="tab-pane">
+          <div class="section-header">
+            <h2>REQUISITOS</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('comite_etico_requisitos')">
+                Agregar Requisito
+              </button>
+            )}
+          </div>
+
+          {requisitos.length > 0 ? (
+            <div class="requisitos-list">
+              {requisitos.map((req) => (
+                <div class="requisito-item">
+                  <div class="requisito-content">
+                    <h3>{req.titulo}</h3>
+                    {req.descripcion && <p>{req.descripcion}</p>}
+                    {req.archivo && (
+                      <a 
+                        href={getAssetUrl(req.archivo)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="requisito-file"
+                      >
+                        Ver documento adjunto
+                      </a>
+                    )}
+                  </div>
+                  {canCreate && (
+                    <div class="requisito-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={req.id}
+                        data-collection="comite_etico_requisitos"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={req.id}
+                        data-collection="comite_etico_requisitos"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p class="empty-state">No hay requisitos registrados</p>
+          )}
+        </div>
+
+        <!-- TAB: CENTRO DE DOCUMENTOS -->
+        <div id="tab-centro-documentos" class="tab-pane">
+          <div class="section-header">
+            {canCreate && (
+              <button class="btn-upload" onclick="openCategoriaModal('comite_etico_categorias', 'comite_etico_documentos', 'categoría')">
+                Nueva Categoría
+              </button>
+            )}
+          </div>
+
+          {categorias.length > 0 ? (
+            categorias.map((cat) => {
+              const docs = documentosPorCategoria[cat.id] || [];
+              return (
+                <div class="categoria-group" data-categoria-id={cat.id}>
+                  <div class="categoria-header">
+                    <h3 class="categoria-title">{cat.nombre}</h3>
+                    {canCreate && (
+                      <div class="categoria-actions">
+                        <button
+                          type="button"
+                          class="btn-add-doc"
+                          onclick={`openDocumentoModal('comite_etico_categorias', 'comite_etico_documentos', '${cat.id}', '${cat.nombre.replace(/'/g, "\\'")}', 'documento')`}
+                          title={`Agregar documento a ${cat.nombre}`}
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-delete-cat"
+                          onclick={`confirmDeleteGenericCategoria('${cat.id}', 'comite_etico_categorias', 'comite_etico_documentos', '${cat.nombre.replace(/'/g, "\\'")}')`}
+                          title="Eliminar categoría"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {docs.length > 0 ? (
+                    <div class="docs-list">
+                      {docs.map((doc) => {
+                        const archivoId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+                        const archivoUrl = archivoId ? getAssetUrl(archivoId) : '#';
+                        const filename = typeof doc.archivo === 'object' ? doc.archivo.filename_download : 'Documento';
+
+                        return (
+                          <div class="doc-card">
+                            <div class="doc-info">
+                              <a href={archivoUrl} target="_blank" rel="noopener noreferrer" class="doc-title">
+                                {doc.titulo}
+                              </a>
+                              <span class="doc-filename">{filename}</span>
+                            </div>
+                            {canCreate && (
+                              <div class="doc-actions">
+                                <button
+                                  class="btn-action btn-edit"
+                                  onclick="openEditModal(this); event.stopPropagation();"
+                                  data-item-id={doc.id}
+                                  data-collection="comite_etico_documentos"
+                                  title="Modificar"
+                                >
+                                  Modificar
+                                </button>
+                                <button
+                                  class="btn-action btn-delete"
+                                  onclick="confirmDelete(this); event.stopPropagation();"
+                                  data-item-id={doc.id}
+                                  data-collection="comite_etico_documentos"
+                                  title="Eliminar"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p class="no-docs">No hay documentos en esta categoría</p>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <div class="empty-state">
+              <h3>No hay categorías creadas</h3>
+              <p>{canCreate ? 'Crea una categoría para comenzar' : 'Aún no hay contenido disponible'}</p>
+            </div>
+          )}
+        </div>
+
+        <!-- TAB: MEMORIA -->
+        <div id="tab-memoria" class="tab-pane">
+          <div class="section-header">
+            <h2>MEMORIA</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('comite_etico_memoria')">
+                Subir Documento
+              </button>
+            )}
+          </div>
+
+          {memoriaDocs.length > 0 ? (
+            <div class="memoria-list">
+              {memoriaDocs.map((doc) => (
+                <div class="memoria-item">
+                  <div class="memoria-info">
+                    <a 
+                      href={getAssetUrl(doc.archivo)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="memoria-titulo"
+                    >
+                      {doc.titulo}
+                    </a>
+                    <span class="memoria-fecha">{formatDate(doc.fecha_subida)}</span>
+                  </div>
+                  {canCreate && (
+                    <div class="memoria-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="comite_etico_memoria"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="comite_etico_memoria"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p class="empty-state">No hay documentos de memoria</p>
+          )}
+        </div>
+
+        <!-- TAB: RESOLUCIÓN -->
+        <div id="tab-resolucion" class="tab-pane">
+          <div class="section-header">
+            <h2>RESOLUCIÓN</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('comite_etico_resolucion')">
+                Subir Documento
+              </button>
+            )}
+          </div>
+
+          {resolucionDocs.length > 0 ? (
+            <div class="docs-simple-list">
+              {resolucionDocs.map((doc) => (
+                <div class="doc-simple-item">
+                  <div class="doc-simple-info">
+                    <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="doc-title">
+                      {doc.titulo}
+                    </a>
+                  </div>
+                  {canCreate && (
+                    <div class="doc-simple-actions">
+                      <button
+                        class="btn-action btn-edit"
+                        onclick="openEditModal(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="comite_etico_resolucion"
+                      >
+                        Modificar
+                      </button>
+                      <button
+                        class="btn-action btn-delete"
+                        onclick="confirmDelete(this); event.stopPropagation();"
+                        data-item-id={doc.id}
+                        data-collection="comite_etico_resolucion"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p class="empty-state">No hay documentos de resolución</p>
+          )}
+        </div>
+
+      </div>
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+    <script is:inline src="/scripts/categoria-documento-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  function activateTab(tabId, updateHash = true) {
+    const tabs = document.querySelectorAll('.tab-btn[data-tab]');
+    const panes = document.querySelectorAll('.tab-pane');
+    
+    tabs.forEach(t => t.classList.remove('active'));
+    panes.forEach(p => p.classList.remove('active'));
+    
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    const pane = document.getElementById(`tab-${tabId}`);
+    
+    if (btn) btn.classList.add('active');
+    if (pane) pane.classList.add('active');
+    
+    if (updateHash) {
+      window.location.hash = tabId;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.tab-btn[data-tab]');
+    
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        if (target) activateTab(target, true);
+      });
+    });
+
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['inicio', 'miembros', 'requisitos', 'centro-documentos', 'memoria', 'resolucion'];
+    
+    if (hash && validTabs.includes(hash)) {
+      activateTab(hash, false);
+    } else {
+      activateTab('inicio', false);
+    }
+
+    window.addEventListener('hashchange', () => {
+      const newHash = window.location.hash.replace('#', '');
+      if (newHash && validTabs.includes(newHash)) {
+        activateTab(newHash, false);
+      }
+    });
+  });
+</script>
+
+<style>
+  .comite-etico-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* TABS */
+  .tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    flex-wrap: nowrap;
+  }
+
+  .tabs-nav::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .tabs-nav::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .tab-btn {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    background: #f8fafc;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: max-content;
+  }
+
+  .tab-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+  }
+
+  .tab-btn.active {
+    background: #47acff;
+    border-color: #47acff;
+    color: #47acff;
+  }
+
+  .tab-btn.tab-link {
+    color: #47acff;
+    background: #47acff;
+    border-color: #47acff;
+  }
+
+  .tab-btn.tab-link:hover {
+    background: #47acff;
+    border-color: #47acff;
+    color: #0284c7;
+  }
+
+  .tab-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .tab-content-wrapper {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0 12px 12px 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .tab-pane {
+    display: none;
+  }
+
+  .tab-pane.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* INICIO HARDCODEADO */
+  .inicio-hardcoded {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .content-section {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .content-section:last-child {
+    border-bottom: none;
+  }
+
+  .section-title {
+    margin: 0 0 1.5rem;
+    font-size: 1.4rem;
+    color: #1e293b;
+    padding-bottom: 0.75rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .section-subtitle {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+    color: #47acff;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+
+  .text-content p {
+    margin: 0 0 1rem;
+    color: #475569;
+    line-height: 1.8;
+    font-size: 1rem;
+  }
+
+  .text-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  .contacto-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .contacto-item {
+    padding: 0.75rem;
+    background: #f8fafc;
+    border-left: 3px solid #47acff;
+    border-radius: 4px;
+    color: #475569;
+    line-height: 1.6;
+  }
+
+  /* SECCIÓN HEADER */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* TABLA DE MIEMBROS */
+  .miembros-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+
+  .miembros-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+
+  .miembros-table thead {
+    background: #f1f5f9;
+  }
+
+  .miembros-table th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 700;
+    color: #334155;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+  }
+
+  .miembros-table td {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  .miembros-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  .miembro-cargo {
+    font-weight: 600;
+    color: #47acff;
+    white-space: nowrap;
+    width: 200px;
+  }
+
+  .miembro-nombre strong {
+    display: block;
+    color: #1e293b;
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .miembro-email a {
+    color: #47acff;
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+
+  .miembro-email a:hover {
+    text-decoration: underline;
+  }
+
+  .miembro-info {
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .miembro-info div {
+    margin-bottom: 0.5rem;
+  }
+
+  .miembro-actions {
+    display: flex;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* REQUISITOS */
+  .requisitos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .requisito-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .requisito-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .requisito-content h3 {
+    margin: 0 0 0.5rem;
+    color: #1e293b;
+    font-size: 1.1rem;
+  }
+
+  .requisito-content p {
+    margin: 0 0 0.75rem;
+    color: #64748b;
+    line-height: 1.6;
+  }
+
+  .requisito-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .requisito-file:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .requisito-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  /* CENTRO DE DOCUMENTOS (Categorías) */
+  .categoria-group {
+    margin-bottom: 2.5rem;
+    padding: 1.5rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .categoria-group .categoria-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+    gap: 1rem;
+  }
+
+  .categoria-group .categoria-title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+  }
+
+  .categoria-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .btn-add-doc {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-add-doc:hover {
+    background: #358fd4;
+    transform: scale(1.1);
+  }
+
+  .btn-delete-cat {
+    background: #f44336;
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-delete-cat:hover {
+    background: #d32f2f;
+    transform: scale(1.1);
+  }
+
+  .docs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .doc-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .doc-card:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .doc-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .doc-title {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  .doc-title:hover {
+    color: #47acff;
+  }
+
+  .doc-filename {
+    color: #64748b;
+    font-size: 0.8rem;
+  }
+
+  .doc-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .doc-actions-mini {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* MEMORIA (Lista simple en una columna) */
+  .memoria-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .memoria-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .memoria-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .memoria-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+  }
+
+  .memoria-titulo {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: color 0.2s;
+  }
+
+  .memoria-titulo:hover {
+    color: #47acff;
+  }
+
+  .memoria-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+  }
+
+  .memoria-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    margin-left: 1rem;
+  }
+
+
+  .btn-action-mini {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-action-mini.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action-mini.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  /* RESOLUCIÓN (Lista simple) */
+  .docs-simple-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .doc-simple-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .doc-simple-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .doc-simple-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+  }
+
+  .doc-icon {
+    font-size: 1.5rem;
+  }
+
+  .doc-simple-info .doc-title {
+    color: #1e293b;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  .doc-simple-info .doc-title:hover {
+    color: #47acff;
+  }
+
+  .doc-simple-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* ESTADOS VACÍOS */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    color: #64748b;
+  }
+
+  .empty-state h3 {
+    margin: 0 0 0.5rem;
+    color: #1e293b;
+    font-size: 1.3rem;
+  }
+
+  .no-docs {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+  }
+</style>
