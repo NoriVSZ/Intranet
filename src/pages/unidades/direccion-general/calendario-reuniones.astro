@@ -1,0 +1,387 @@
+---
+export const prerender = false;
+
+import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS ===
+let entregasDocs: any[] = [];
+let reunionesCEC: any[] = [];
+
+try {
+  const calendarioData = await directus.request(
+    readItems('comite_etico_calendario', {
+      fields: ['id', 'tipo', 'dia', 'fecha', 'orden'],
+      sort: ['orden']
+    })
+  );
+
+  // Separar en dos arrays según el tipo
+  entregasDocs = (calendarioData || []).filter(item => item.tipo === 'entrega');
+  reunionesCEC = (calendarioData || []).filter(item => item.tipo === 'reunion');
+  
+} catch (error) {
+  console.error('Error cargando calendario:', error);
+}
+---
+
+<IntranetLayout title="Calendario de Reuniones - CEC">
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">COMITÉ ÉTICO-CIENTÍFICO (CEC)</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="comite-etico-section">
+    <div class="container">
+      
+      <!-- TABS DE NAVEGACIÓN -->
+      <nav class="tabs-nav">
+        <a href="/unidades/direccion-general/comite-etico-cientifico" class="tab-btn">INICIO</a>
+        <a href="/unidades/direccion-general/comite-etico-cientifico#miembros" class="tab-btn">MIEMBROS</a>
+        <a href="/unidades/direccion-general/comite-etico-cientifico#requisitos" class="tab-btn">REQUISITOS</a>
+        <a href="/unidades/direccion-general/comite-etico-cientifico#centro-documentos" class="tab-btn">CENTRO DE DOCUMENTOS</a>
+        <a href="/unidades/direccion-general/comite-etico-cientifico#memoria" class="tab-btn">MEMORIA</a>
+        <button class="tab-btn active" disabled>CALENDARIO</button>
+        <a href="/unidades/direccion-general/comite-etico-cientifico#resolucion" class="tab-btn">RESOLUCIÓN</a>
+      </nav>
+
+      <!-- CONTENIDO -->
+      <div class="tab-content-wrapper">
+        <div class="tab-pane active">
+          <div class="section-header">
+            <h2>CALENDARIO DE REUNIONES ORDINARIAS Y FECHAS LÍMITE PARA LA ENTREGA DE PROYECTOS</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('comite_etico_calendario')">
+                Agregar Fecha
+              </button>
+            )}
+          </div>
+
+          <div class="calendario-grid">
+            <!-- TABLA 1: FECHAS DE ENTREGA -->
+            <div class="calendario-columna">
+              <h3 class="calendario-titulo entrega">Fechas de entrega de documentos</h3>
+              {entregasDocs.length > 0 ? (
+                <table class="calendario-table">
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entregasDocs.map((item) => (
+                      <tr>
+                        <td class="cal-dia">{item.dia}</td>
+                        <td class="cal-fecha">{item.fecha}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p class="empty-state-small">No hay fechas de entrega</p>
+              )}
+            </div>
+
+            <!-- TABLA 2: FECHAS DE REUNIONES -->
+            <div class="calendario-columna">
+              <h3 class="calendario-titulo reunion">Fechas de reuniones CEC</h3>
+              {reunionesCEC.length > 0 ? (
+                <table class="calendario-table">
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reunionesCEC.map((item) => (
+                      <tr>
+                        <td class="cal-dia">{item.dia}</td>
+                        <td class="cal-fecha">{item.fecha}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p class="empty-state-small">No hay fechas de reuniones</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .comite-etico-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* TABS */
+  .tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    flex-wrap: nowrap;
+  }
+
+  .tabs-nav::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .tabs-nav::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .tab-btn {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    background: #f8fafc;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: max-content;
+  }
+
+  .tab-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #47acff;
+  }
+
+  .tab-btn.active {
+    background: #47acff;
+    border-color: #47acff;
+    cursor: default;
+  }
+
+  .tab-btn:disabled {
+    opacity: 1;
+  }
+
+  .tab-content-wrapper {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0 12px 12px 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .tab-pane {
+    display: none;
+  }
+
+  .tab-pane.active {
+    display: block;
+  }
+
+  /* SECCIÓN HEADER */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* GRID DE CALENDARIO (2 columnas) */
+  .calendario-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .calendario-columna {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .calendario-titulo {
+    margin: 0 0 1.5rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 1rem;
+    border-radius: 8px;
+    text-transform: uppercase;
+  }
+
+
+  .calendario-titulo.entrega {
+    background: #dbeafe;
+    border: 2px solid #3b82f6;
+  }
+
+  .calendario-titulo.reunion {
+    background: #dbeafe;
+    border: 2px solid #3b82f6;
+  }
+
+  /* TABLA */
+  .calendario-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+
+  .calendario-table thead {
+    background: #f1f5f9;
+  }
+
+  .calendario-table th {
+    padding: 0.75rem;
+    text-align: center;
+    font-weight: 700;
+    color: #334155;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+  }
+
+  .calendario-table td {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+  }
+
+  .calendario-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  .cal-dia {
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+  }
+
+  .cal-fecha {
+    color: #1e293b;
+    font-weight: 500;
+  }
+
+  .empty-state-small {
+    text-align: center;
+    padding: 2rem;
+    color: #94a3b8;
+    font-style: italic;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .tabs-nav {
+      gap: 0.25rem;
+    }
+
+    .tab-btn {
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+    }
+
+    .tab-content-wrapper {
+      padding: 1.5rem;
+    }
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .calendario-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+</style>

@@ -1,5 +1,64 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS ===
+let contenido: any = null;
+let documentos: any[] = [];
+
+try {
+  // Cargar contenido (solo imágenes, sin título)
+  const contenidoData = await directus.request(
+    readItems('medicina_nuclear_contenido', {
+      fields: ['id', 'imagen_superior', 'imagen_inferior'],
+      limit: 1
+    })
+  );
+  contenido = contenidoData?.[0] || null;
+
+  // Cargar documentos de la tabla (SIEMPRE, independiente del contenido)
+  const documentosData = await directus.request(
+    readItems('medicina_nuclear_documentos', {
+      fields: ['id',  'titulo', 'archivo', 'descripcion', 'orden'],
+      sort: ['orden']
+    })
+  );
+  documentos = documentosData || [];
+} catch (error) {
+  console.error('Error cargando medicina nuclear:', error);
+}
 ---
 
 <IntranetLayout title="Medicina Nuclear">
@@ -10,4 +69,361 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="medicina-nuclear-section">
+    <div class="container">
+      
+      <div class="contenido-wrapper">
+        <!-- IMAGEN SUPERIOR (opcional) -->
+        {contenido?.imagen_superior && (
+          <div class="imagen-superior-wrapper">
+            <img 
+              src={getAssetUrl(contenido.imagen_superior)} 
+              alt="Imagen superior"
+              class="imagen-superior"
+            />
+            {canCreate && (
+              <button
+                class="btn-edit-imagen"
+                onclick="openEditModal(this)"
+                data-item-id={contenido.id}
+                data-collection="medicina_nuclear_contenido"
+                title="Editar imágenes"
+              >
+                Editar
+              </button>
+            )}
+          </div>
+        )}
+
+        <!-- TABLA DE DOCUMENTOS (SIEMPRE VISIBLE) -->
+        <div class="tabla-section">
+          <div class="tabla-header">
+            <h3>Documentos</h3>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('medicina_nuclear_documentos')">
+              Agregar Documento
+              </button>
+            )}
+          </div>
+
+          {documentos.length > 0 ? (
+            <div class="tabla-wrapper">
+              <table class="documentos-table">
+                <thead>
+                  <tr>
+                    <th>DOCUMENTO</th>
+                    <th>TEMA</th>
+                    {canCreate && <th class="acciones-col">Acciones</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {documentos.map((doc) => (
+                    <tr>
+                      <td class="doc-columna">
+                        {doc.archivo ? (
+                          <a 
+                            href={getAssetUrl(doc.archivo)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="doc-link"
+                          >
+                            {doc.titulo}
+                          </a>
+                        ) : (
+                          doc.titulo
+                        )}
+                      </td>
+                      <td class="tema-columna">{doc.descripcion}</td>
+                      {canCreate && (
+                        <td class="acciones-cell">
+                          <button
+                            class="btn-action btn-edit"
+                            onclick="openEditModal(this)"
+                            data-item-id={doc.id}
+                            data-collection="medicina_nuclear_documentos"
+                          >
+                            Modificar
+                          </button>
+                          <button
+                            class="btn-action btn-delete"
+                            onclick="confirmDelete(this)"
+                            data-item-id={doc.id}
+                            data-collection="medicina_nuclear_documentos"
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p class="empty-state">No hay documentos registrados</p>
+          )}
+        </div>
+
+        <!-- IMAGEN INFERIOR (opcional) -->
+        {contenido?.imagen_inferior && (
+          <div class="imagen-inferior-wrapper">
+            <img 
+              src={getAssetUrl(contenido.imagen_inferior)} 
+              alt="Imagen inferior"
+              class="imagen-inferior"
+            />
+          </div>
+        )}
+
+        <!-- BOTÓN PARA CREAR CONTENIDO (si no existe) -->
+        {!contenido && canCreate && (
+          <div class="crear-contenido">
+            <button class="btn-upload" onclick="openDynamicModal('medicina_nuclear_contenido')">
+              Agregar Imágenes
+            </button>
+          </div>
+        )}
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .medicina-nuclear-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .contenido-wrapper {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  /* IMAGEN SUPERIOR */
+  .imagen-superior-wrapper {
+    position: relative;
+    margin-bottom: 2rem;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+  }
+
+  .imagen-superior {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .btn-edit-imagen {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: rgba(71, 172, 255, 0.9);
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    opacity: 0;
+  }
+
+  .imagen-superior-wrapper:hover .btn-edit-imagen {
+    opacity: 1;
+  }
+
+  .btn-edit-imagen:hover {
+    background: #47acff;
+    transform: scale(1.05);
+  }
+
+  /* TABLA DE DOCUMENTOS */
+  .tabla-section {
+    margin-bottom: 2rem;
+  }
+
+  .tabla-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .tabla-header h3 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .tabla-wrapper {
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+
+  .documentos-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    text-transform: uppercase;
+  }
+
+  .documentos-table thead {
+    background: #f1f5f9;
+  }
+
+  .documentos-table th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 700;
+    color: #334155;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+  }
+
+  .documentos-table th.acciones-col {
+    text-align: center;
+    width: 200px;
+  }
+
+  .documentos-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  .documentos-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  .doc-columna {
+    font-weight: 600;
+    color: #1e293b;
+    width: 40%;
+  }
+
+  .tema-columna {
+    color: #475569;
+    line-height: 1.6;
+  }
+
+  .acciones-cell {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* IMAGEN INFERIOR */
+  .imagen-inferior-wrapper {
+    margin-top: 2rem;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .imagen-inferior {
+    max-width: 100%;
+    height: auto;
+    max-height: 300px;
+    object-fit: contain;
+  }
+
+  /* BOTÓN CREAR CONTENIDO */
+  .crear-contenido {
+    text-align: center;
+    padding: 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+    margin-top: 2rem;
+  }
+
+  /* ESTADO VACÍO */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+    color: #64748b;
+    font-style: italic;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .contenido-wrapper {
+      padding: 1.5rem;
+    }
+
+    .imagen-superior {
+      max-height: 250px;
+    }
+
+    .tabla-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .documentos-table {
+      font-size: 0.9rem;
+    }
+
+    .documentos-table th,
+    .documentos-table td {
+      padding: 0.75rem;
+    }
+
+    .acciones-cell {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+  }
+</style>

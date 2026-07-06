@@ -186,7 +186,15 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
 
             <!-- Comité Acreditado -->
             <div class="content-section">
-              <h3 class="section-subtitle">COMITÉ ACREDITADO POR SEREMI DE SALUD REACREDITADO EL 21-11-2024 POR SEREMI (RESOL. EX. 3606)</h3>
+              <a 
+                href="/assets/pdf/acreditacion-cec.pdf" 
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pdf-acreditacion-link"
+              >
+                <h3 class="section-subtitle">COMITÉ ACREDITADO POR SEREMI DE SALUD REACREDITADO EL 21-11-2024 POR SEREMI (RESOL. EX. 3606)</h3>
+                <span class="pdf-icon">Ver documento de acreditación</span>
+              </a>
             </div>
 
             <!-- Datos de Contacto -->
@@ -222,7 +230,10 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
 
             <!-- Calendario -->
             <div class="content-section">
-              <a class="section-subtitle" onclick="">Calendario de Reuniones Ordinarias y Fechas Límite para la Entrega de Proyectos</ass>
+              <a href="/unidades/direccion-general/calendario-reuniones" class="calendario-link">
+                <h3 class="section-subtitle">Calendario de Reuniones Ordinarias y Fechas Límite para la Entrega de Proyectos</h3>
+                <span class="ver-calendario">Ver calendario</span>
+              </a>
             </div>
           </div>
         </div>
@@ -1234,4 +1245,64 @@ const reglamentoUrl = reglamentoDoc ? getAssetUrl(reglamentoDoc.archivo) : '#';
     border-radius: 8px;
     border: 2px dashed #cbd5e1;
   }
+
+  /* PDF ACREDITACIÓN */
+.pdf-acreditacion-link {
+  display: block;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.pdf-acreditacion-link:hover {
+  transform: translateX(4px);
+}
+
+.pdf-acreditacion-link .section-subtitle {
+  color: #47acff;
+  transition: color 0.2s;
+}
+
+.pdf-acreditacion-link:hover .section-subtitle {
+  color: #358fd4;
+}
+
+.pdf-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #47acff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+/* CALENDARIO LINK */
+.calendario-link {
+  display: block;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.calendario-link:hover {
+  transform: translateX(4px);
+}
+
+.calendario-link .section-subtitle {
+  color: #47acff;
+  transition: color 0.2s;
+}
+
+.calendario-link:hover .section-subtitle {
+  color: #358fd4;
+}
+
+.ver-calendario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #47acff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
 </style>
