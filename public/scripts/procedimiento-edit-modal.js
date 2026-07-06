@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'nefrologia_categorias': {
+    title: 'Modificar Categoría',
+    fields: ['nombre', 'orden']
+  },
+  'nefrologia_documentos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'categoria', 'orden']
+  },
   'medicina_nuclear_contenido':{
     title: 'Editar Contenido',
     fields: ['imagen_superior', 'imagen_inferior']
