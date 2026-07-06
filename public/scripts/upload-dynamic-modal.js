@@ -5,6 +5,65 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'proa_archivos': {
+    title: 'Subir Archivo',
+    collection: 'proa_archivos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Archivo',
+        placeholder: 'Ej: Protocolo de Uso de Antibióticos'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Sube el archivo PDF del protocolo'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los archivos'
+      }
+    ]
+  },
+
+  'proa_videos': {
+    title: 'Subir Cápsula Educativa',
+    collection: 'proa_videos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Video',
+        placeholder: 'Ej: Uso correcto de antimicrobianos'
+      },
+      {
+        name: 'video',
+        type: 'file',
+        required: true,
+        label: 'Archivo de Video',
+        accept: 'video/*',
+        help: 'Sube el video en formato MP4'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los videos'
+      }
+    ]
+  },
   'nefrologia_categorias': {
     title: 'Nueva Categoría',
     collection: 'nefrologia_categorias',

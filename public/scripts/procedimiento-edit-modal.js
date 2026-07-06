@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'proa_archivos': {
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'proa_videos': {
+    title: 'Modificar Video',
+    fields: ['titulo', 'video', 'orden']
+  },
   'nefrologia_categorias': {
     title: 'Modificar Categoría',
     fields: ['nombre', 'orden']
