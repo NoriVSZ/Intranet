@@ -1,13 +1,427 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS ===
+let archivos: any[] = [];
+let videos: any[] = [];
+
+try {
+  // Cargar archivos
+  const archivosData = await directus.request(
+    readItems('proa_archivos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+  archivos = archivosData || [];
+
+  // Cargar videos
+  const videosData = await directus.request(
+    readItems('proa_videos', {
+      fields: ['id', 'titulo', 'video', 'fecha_subida', 'orden'],
+      sort: ['-fecha_subida']
+    })
+  );
+  videos = videosData || [];
+} catch (error) {
+  console.error('Error cargando PROA:', error);
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
 ---
 
-<IntranetLayout title="Protocolos">
+<IntranetLayout title="Protocolos Antimicrobianos (PROA)">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">PROTOCOLOS</h1>
+        <h1 class="entry-title">PROTOCOLOS ANTIMICROBIANOS (PROA)</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="proa-section">
+    <div class="container">
+      
+      <!-- SECCIÓN 1: ARCHIVOS -->
+      <div class="seccion-archivos">
+        <div class="seccion-header">
+          <h2 class="seccion-titulo">Protocolos y Documentos</h2>
+          {canCreate && (
+            <button class="btn-upload" onclick="openDynamicModal('proa_archivos')">
+              Subir Archivo
+            </button>
+          )}
+        </div>
+
+        {archivos.length > 0 ? (
+          <div class="archivos-list">
+            {archivos.map((archivo) => (
+              <div class="archivo-item">
+                <a 
+                  href={getAssetUrl(archivo.archivo)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="archivo-titulo"
+                >
+                  {archivo.titulo}
+                </a>
+                {canCreate && (
+                  <div class="archivo-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this)"
+                      data-item-id={archivo.id}
+                      data-collection="proa_archivos"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this)"
+                      data-item-id={archivo.id}
+                      data-collection="proa_archivos"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p class="empty-state">No hay archivos disponibles</p>
+        )}
+      </div>
+
+      <!-- SECCIÓN 2: CÁPSULAS EDUCATIVAS (VIDEOS) -->
+      <div class="seccion-videos">
+        <div class="seccion-header">
+          <h2 class="seccion-titulo">Cápsulas Educativas</h2>
+          {canCreate && (
+            <button class="btn-upload" onclick="openDynamicModal('proa_videos')">
+              Subir Video
+            </button>
+          )}
+        </div>
+
+        {videos.length > 0 ? (
+          <div class="videos-grid">
+            {videos.map((video) => (
+              <div class="video-card">
+                <div class="video-wrapper">
+                  <video 
+                    controls 
+                    class="video-player"
+                    preload="metadata"
+                  >
+                    <source src={getAssetUrl(video.video)} type="video/mp4" />
+                    Tu navegador no soporta el elemento de video.
+                  </video>
+                </div>
+                <div class="video-info">
+                  <h3 class="video-titulo">{video.titulo}</h3>
+                  <span class="video-fecha">{formatDate(video.fecha_subida)}</span>
+                </div>
+                {canCreate && (
+                  <div class="video-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this)"
+                      data-item-id={video.id}
+                      data-collection="proa_videos"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this)"
+                      data-item-id={video.id}
+                      data-collection="proa_videos"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p class="empty-state">No hay cápsulas educativas disponibles</p>
+        )}
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .proa-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* SECCIONES */
+  .seccion-archivos,
+  .seccion-videos {
+    margin-bottom: 4rem;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .seccion-titulo {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* ARCHIVOS LIST */
+  .archivos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .archivo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .archivo-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    box-shadow: 0 2px 8px rgba(71, 172, 255, 0.15);
+  }
+
+  .archivo-titulo {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    flex: 1;
+    transition: color 0.2s;
+  }
+
+  .archivo-titulo:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .archivo-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    margin-left: 1rem;
+  }
+
+  /* VIDEOS GRID */
+  .videos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 2rem;
+  }
+
+  .video-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+  }
+
+  .video-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    border-color: #47acff;
+  }
+
+  .video-wrapper {
+    width: 100%;
+    background: #000;
+    position: relative;
+    padding-top: 56.25%; /* Aspect ratio 16:9 */
+  }
+
+  .video-player {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .video-info {
+    padding: 1.25rem;
+  }
+
+  .video-titulo {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    color: #1e293b;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .video-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+  }
+
+  .video-actions {
+    padding: 0 1.25rem 1.25rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* ESTADO VACÍO */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    color: #64748b;
+    font-style: italic;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .seccion-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .videos-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .archivo-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .archivo-actions {
+      margin-left: 0;
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
