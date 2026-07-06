@@ -1,13 +1,495 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS ===
+let categorias: any[] = [];
+let documentosPorCategoria: Record<string, any[]> = {};
+
+try {
+  // Cargar categorías
+  const categoriasData = await directus.request(
+    readItems('nefrologia_categorias', {
+      fields: ['id', 'nombre', 'orden'],
+      sort: ['orden', 'nombre']
+    })
+  );
+  categorias = categoriasData || [];
+
+  // Cargar documentos
+  const documentosData = await directus.request(
+    readItems('nefrologia_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'categoria.id', 'categoria.nombre', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+
+  // Agrupar documentos por categoría
+  (documentosData || []).forEach((doc: any) => {
+    const catId = typeof doc.categoria === 'string' ? doc.categoria : doc.categoria?.id;
+    if (catId) {
+      if (!documentosPorCategoria[catId]) {
+        documentosPorCategoria[catId] = [];
+      }
+      documentosPorCategoria[catId].push(doc);
+    }
+  });
+
+} catch (error) {
+  console.error('Error cargando nefrología:', error);
+}
 ---
 
-<IntranetLayout title="Nefrologia">
+<IntranetLayout title="Nefrología">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">NEFROLOGIA</h1>
+        <h1 class="entry-title">NEFROLOGÍA</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="nefrologia-section">
+    <div class="container">
+      
+      <!-- DESCRIPCIÓN INICIAL -->
+      <div class="descripcion-intro">
+        <p class="intro-text">Rama de la medicina que se ocupa del riñón y sus enfermedades</p>
+        {canCreate && (
+          <button class="btn-add-categoria" onclick="openCategoriaModal('nefrologia_categorias', 'nefrologia_documentos', 'categoría')">
+            Nueva Categoría
+          </button>
+        )}
+      </div>
+
+      <!-- CATEGORÍAS Y DOCUMENTOS -->
+      {categorias.length > 0 ? (
+        <div class="categorias-container">
+          {categorias.map((cat) => {
+            const docs = documentosPorCategoria[cat.id] || [];
+            return (
+              <div class="categoria-card" data-categoria-id={cat.id}>
+                <div class="categoria-header">
+                  <div>
+                    <h3 class="categoria-nombre">{cat.nombre}</h3>
+                  </div>
+                  {canCreate && (
+                    <div class="categoria-actions-header">
+                      <button
+                        type="button"
+                        class="btn-add-doc"
+                        onclick={`openDynamicModal('nefrologia_documentos', { categoria: '${cat.id}' })`}
+                        title={`Agregar documento a ${cat.nombre}`}
+                      >
+                        Agregar Documento
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-delete-cat"
+                        onclick={`confirmDeleteGenericCategoria('${cat.id}', 'nefrologia_categorias', 'nefrologia_documentos', '${cat.nombre.replace(/'/g, "\\'")}')`}
+                        title="Eliminar categoría"
+                      >
+                        -
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {docs.length > 0 ? (
+                  <div class="documentos-list">
+                    {docs.map((doc) => (
+                      <div class="documento-item">
+                        <div class="documento-info">
+                          {doc.archivo ? (
+                            <a 
+                              href={getAssetUrl(doc.archivo)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="documento-titulo-link"
+                            >
+                              {doc.titulo}
+                            </a>
+                          ) : (
+                            <span class="documento-titulo">{doc.titulo}</span>
+                          )}
+                          {doc.descripcion && (
+                            <p class="documento-descripcion">{doc.descripcion}</p>
+                          )}
+                        </div>
+                        {canCreate && (
+                          <div class="documento-actions">
+                            <button
+                              class="btn-action btn-edit"
+                              onclick="openEditModal(this); event.stopPropagation();"
+                              data-item-id={doc.id}
+                              data-collection="nefrologia_documentos"
+                            >
+                              Modificar
+                            </button>
+                            <button
+                              class="btn-action btn-delete"
+                              onclick="confirmDelete(this); event.stopPropagation();"
+                              data-item-id={doc.id}
+                              data-collection="nefrologia_documentos"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p class="no-documentos">No hay documentos en esta categoría</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <h3>No hay categorías creadas</h3>
+          <p>{canCreate ? 'Crea una categoría para comenzar' : 'Aún no hay contenido disponible'}</p>
+        </div>
+      )}
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+    <script is:inline src="/scripts/categoria-documento-modal.js"></script>
+  </>
+)}
+
+<style>
+  .nefrologia-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* DESCRIPCIÓN INICIAL */
+  .descripcion-intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 3rem;
+    padding: 2rem;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-radius: 12px;
+    border-left: 4px solid #47acff;
+    position: relative;
+  }
+
+  .intro-text {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #1e293b;
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .btn-add-categoria {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    margin-left: 1rem;
+  }
+
+  .btn-add-categoria:hover {
+    background: #358fd4;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* CATEGORÍAS CONTAINER */
+  .categorias-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* CATEGORÍA CARD */
+  .categoria-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+  }
+
+  .categoria-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    border-color: #47acff;
+  }
+
+  .categoria-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+    gap: 1rem;
+  }
+
+  .categoria-nombre {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+    color: #1e293b;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .categoria-actions-header {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .btn-add-doc {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-add-doc:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+  }
+
+  .btn-delete-cat {
+    background: #f44336;
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  .btn-delete-cat:hover {
+    background: #d32f2f;
+    transform: scale(1.05);
+  }
+
+  /* DOCUMENTOS LIST */
+  .documentos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .documento-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+    gap: 1rem;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    box-shadow: 0 2px 8px rgba(71, 172, 255, 0.15);
+  }
+
+  .documento-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .documento-titulo-link {
+    display: inline-block;
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.2s;
+  }
+
+  .documento-titulo-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .documento-titulo {
+    display: inline-block;
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .documento-descripcion {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .no-documentos {
+    text-align: center;
+    padding: 2rem;
+    color: #94a3b8;
+    font-style: italic;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  /* ESTADO VACÍO */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .empty-state h3 {
+    margin: 0 0 0.5rem;
+    color: #1e293b;
+    font-size: 1.3rem;
+  }
+
+  .empty-state p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .descripcion-intro {
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .btn-add-categoria {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .categoria-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .categoria-actions-header {
+      width: 100%;
+      flex-direction: column;
+    }
+
+    .btn-add-doc {
+      width: 100%;
+    }
+
+    .documento-item {
+      flex-direction: column;
+    }
+
+    .documento-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
