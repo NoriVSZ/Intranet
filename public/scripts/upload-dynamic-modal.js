@@ -5,6 +5,49 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'urgencia_archivos': {
+    title: 'Subir Archivo',
+    collection: 'urgencia_archivos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Archivo',
+        placeholder: 'Ej: Protocolo de Urgencia'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Sube el archivo PDF'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los archivos'
+      }
+    ]
+  },
+  'urgencia_img': {
+    title: 'Subir Imagen de Urgencia',
+    collection: 'urgencia_img',
+    fields: [
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen',
+        accept: 'image/*',
+        help: 'Sube la imagen que se mostrará en la sección de urgencia'
+      }
+    ]
+  },
   'proa_archivos': {
     title: 'Subir Archivo',
     collection: 'proa_archivos',

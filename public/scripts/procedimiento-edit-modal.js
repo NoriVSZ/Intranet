@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'urgencia_archivos':{
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'urgencia_img': {
+    title: 'Cambiar Imagen',
+    fields: ['imagen']
+  },
   'proa_archivos': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'orden']
