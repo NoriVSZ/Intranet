@@ -5,6 +5,103 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'medicina_nuclear_contenido': {
+    title: 'Configurar Contenido de Medicina Nuclear',
+    collection: 'medicina_nuclear_contenido',
+    fields: [
+      {
+        name: 'imagen_superior',
+        type: 'file',
+        required: false,
+        label: 'Imagen Superior',
+        accept: 'image/*',
+        help: 'Imagen grande que aparece arriba'
+      },
+      {
+        name: 'imagen_inferior',
+        type: 'file',
+        required: false,
+        label: 'Imagen Inferior',
+        accept: 'image/*',
+        help: 'Imagen más pequeña que aparece abajo'
+      }
+    ]
+  },
+
+  'medicina_nuclear_documentos': {
+    title: 'Agregar Documento',
+    collection: 'medicina_nuclear_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Titulo del Documento',
+        placeholder: 'Ej: Protocolo de Gammagrafía'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf, .doc, .docx',
+        help: 'Documento en formato PDF o Word'
+      },
+      {
+        name: 'descripcion',
+        type: 'textarea',
+        required: true,
+        label: 'Tema',
+        placeholder: 'Descripción del tema...'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
+  'comite_etico_calendario': {
+    title: 'Agregar Fecha al Calendario',
+    collection: 'comite_etico_calendario',
+    fields: [
+      {
+        name: 'tipo',
+        type: 'select',
+        required: true,
+        label: 'Tipo de fecha',
+        options: [
+          { value: 'entrega', label: 'Fecha de entrega de documentos' },
+          { value: 'reunion', label: 'Fecha de reunión CEC' }
+        ]
+      },
+      {
+        name: 'dia',
+        type: 'text',
+        required: true,
+        label: 'Día',
+        placeholder: 'Ej: Jueves'
+      },
+      {
+        name: 'fecha',
+        type: 'text',
+        required: true,
+        label: 'Fecha',
+        placeholder: 'Ej: 01 de Enero'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar las filas'
+      }
+    ]
+  },
   'comite_etico_documentos': {
     title: 'Agregar contenido',
     collection: 'comite_etico_documentos',

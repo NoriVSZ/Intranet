@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'medicina_nuclear_contenido':{
+    title: 'Editar Contenido',
+    fields: ['imagen_superior', 'imagen_inferior']
+  },
+  'medicina_nuclear_documentos':{
+    title: 'Modificar fecha de evento',
+    fields: ['titulo', 'archivo', 'descripcion', 'orden']
+  },
   'comite_etico_miembros': {
     title: 'Modificar Miembro',
     fields: ['cargo', 'persona', 'descripcion', 'orden']
