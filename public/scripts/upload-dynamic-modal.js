@@ -5,6 +5,62 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'mantenimiento_categorias': {
+    title: 'Nueva Categoría',
+    collection: 'mantenimiento_categorias',
+    fields: [
+      {
+        name: 'nombre',
+        type: 'text',
+        required: true,
+        label: 'Nombre de la Categoría',
+        placeholder: 'Ej: Protocolos de Mantenimiento'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar las categorías'
+      }
+    ]
+  },
+  'mantenimiento_documentos': {
+    title: 'Agregar Documento',
+    collection: 'mantenimiento_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Documento',
+        placeholder: 'Ej: Protocolo de Mantenimiento'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo PDF',
+        accept: '.pdf',
+        help: 'Sube el archivo PDF del documento'
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoría (Automáticamente asignada)',
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
   'urgencia_archivos': {
     title: 'Subir Archivo',
     collection: 'urgencia_archivos',

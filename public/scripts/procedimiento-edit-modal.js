@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'mantenimiento_documentos':{
+    title: 'Modificar Documento',
+    fields: ['titulo', 'archivo', 'categoria', 'orden']
+  },
+  'mantenimiento_categorias':{
+    title: 'Modificar Categoría',
+    fields: ['nombre', 'orden']
+  },
   'urgencia_archivos':{
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'orden']
