@@ -1,5 +1,64 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+//=== VERIFICAR SESIÓN Y ROL ===
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+//=== CARGAR DATOS ===
+let archivos: any[] = [];
+let foto: any = null;
+
+try {
+  // Cargar archivos
+  const archivosData = await directus.request(
+    readItems('urgencia_archivos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden']
+    })
+  );
+  archivos = archivosData || [];
+
+  // Cargar la única foto
+  const fotoData = await directus.request(
+    readItems('urgencia_img', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  foto = fotoData?.[0] || null;
+} catch (error) {
+  console.error('Error cargando urgencia:', error);
+}
 ---
 
 <IntranetLayout title="Urgencia">
@@ -10,4 +69,296 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="urgencia-section">
+    <div class="container">
+      
+      <!-- SECCIÓN 1: ARCHIVOS -->
+      <div class="seccion-archivos">
+        <div class="seccion-header">
+          {canCreate && (
+            <button class="btn-upload" onclick="openDynamicModal('urgencia_archivos')">
+              Subir Archivo
+            </button>
+          )}
+        </div>
+
+        {archivos.length > 0 ? (
+          <div class="archivos-list">
+            {archivos.map((archivo) => (
+              <div class="archivo-item">
+                <a 
+                  href={getAssetUrl(archivo.archivo)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="archivo-titulo"
+                >
+                  {archivo.titulo}
+                </a>
+                {canCreate && (
+                  <div class="archivo-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this)"
+                      data-item-id={archivo.id}
+                      data-collection="urgencia_archivos"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this)"
+                      data-item-id={archivo.id}
+                      data-collection="urgencia_archivos"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p class="empty-state">No hay archivos disponibles</p>
+        )}
+      </div>
+
+      <!-- SECCIÓN 2: FOTO ÚNICA -->
+      <div class="seccion-foto">
+        <div class="seccion-header">
+          {canCreate && foto && (
+            <button 
+              class="btn-upload" 
+              onclick="openEditModal(this)"
+              data-item-id={foto.id}
+              data-collection="urgencia_img"
+            >
+              Cambiar Imagen
+            </button>
+          )}
+        </div>
+
+        {foto?.imagen ? (
+          <div class="foto-unic-wrapper">
+            <img 
+              src={getAssetUrl(foto.imagen)}
+              alt="Imagen de Urgencia"
+              class="foto-unica"
+              loading="lazy"
+            />
+          </div>
+        ) : (
+          <div class="foto-vacia">
+            <p>No hay imagen cargada</p>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('urgencia_img')">
+                Subir Imagen
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .urgencia-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* SECCIONES */
+  .seccion-archivos,
+  .seccion-foto {
+    margin-bottom: 4rem;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+  }
+
+  .seccion-titulo {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* ARCHIVOS LIST */
+  .archivos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .archivo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .archivo-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    box-shadow: 0 2px 8px rgba(71, 172, 255, 0.15);
+  }
+
+  .archivo-titulo {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    flex: 1;
+    transition: color 0.2s;
+  }
+
+  .archivo-titulo:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .archivo-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    margin-left: 1rem;
+  }
+
+  /* FOTO ÚNICA */
+  .foto-unic-wrapper {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .foto-unica {
+    width: 100%;
+    height: auto;
+    max-height: 600px;
+    object-fit: contain;
+    display: block;
+    background: #f8fafc;
+  }
+
+  /* FOTO VACÍA */
+  .foto-vacia {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .foto-vacia p {
+    margin: 0 0 1rem;
+    color: #64748b;
+    font-style: italic;
+  }
+
+  /* ESTADO VACÍO */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    color: #64748b;
+    font-style: italic;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .seccion-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .archivo-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .archivo-actions {
+      margin-left: 0;
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
