@@ -5,6 +5,63 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'recaudacion_categorias': {
+    title: 'Nueva Categoría',
+    collection: 'recaudacion_categorias',
+    fields: [
+      {
+        name: 'nombre',
+        type: 'text',
+        required: true,
+        label: 'Nombre de la Categoría',
+        placeholder: 'Ej: Aranceles 2026'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar las categorías'
+      }
+    ]
+  },
+
+  'recaudacion_documentos': {
+    title: 'Agregar Archivo',
+    collection: 'recaudacion_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Archivo',
+        placeholder: 'Ej: Tabla de Aranceles Enero 2026'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '*',
+        help: 'PDF, Excel, Word, imagen, etc.'
+      },
+      {
+        name: 'categoria',
+        type: 'select',
+        required: true,
+        label: 'Categoría'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los archivos'
+      }
+    ]
+  },
   'mantenimiento_categorias': {
     title: 'Nueva Categoría',
     collection: 'mantenimiento_categorias',

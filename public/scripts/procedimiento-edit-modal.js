@@ -5,6 +5,15 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'recaudacion_categorias': {
+    title: 'Editar Categoría',
+    fields: ['nombre', 'orden']
+  },
+
+  'recaudacion_documentos': {
+    title: 'Editar Archivo',
+    fields: ['titulo', 'archivo', 'categoria', 'orden']
+  },
   'mantenimiento_documentos':{
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'categoria', 'orden']
