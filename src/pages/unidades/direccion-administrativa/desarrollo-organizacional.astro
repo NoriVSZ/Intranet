@@ -30,12 +30,12 @@ try {
   console.error('Error verificando rol:', error);
 }
 
-// TABS HORIZONTALES SUPERIORES
+// TABS HORIZONTALES
 let mision: any = null;
 let quienesSomos: any[] = [];
 let historia: any = null;
 
-// TABS VERTICALES LATERALES
+// TABS VERTICALES
 let anexos: any[] = [];
 let actividades: any[] = [];
 let programaAnual: any = null;
@@ -51,8 +51,8 @@ try {
   // QUIENES SOMOS
   const qsData = await directus.request(
     readItems('desarrollo_quienes_somos', {
-      fields: ['id', 'foto', 'nombre', 'cargo', 'orden_personal'],
-      sort: ['orden_personal']
+      fields: ['id', 'foto', 'nombre', 'cargo', 'orden'],
+      sort: ['orden']
     })
   );
   quienesSomos = qsData || [];
@@ -66,27 +66,27 @@ try {
   // ANEXOS
   const anexosData = await directus.request(
     readItems('desarrollo_anexos', {
-      fields: ['id', 'cargo', 'persona', 'anexo', 'orden'],
-      sort: ['orden']
+      fields: ['id', 'cargo', 'persona', 'anexo', 'orden_personal'],
+      sort: ['orden_personal']
     })
   );
   anexos = anexosData || [];
 
-  // ACTIVIDADES
-  const actData = await directus.request(
-    readItems('desarrollo_actividades', {
-      fields: ['id', 'titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'galeria.id', 'galeria.filename_download', 'orden'],
-      sort: ['-fecha_subida']
-    })
-  );
-  actividades = actData || [];
+  // ACTIVIDADES (SIN medios para probar)
+const actData = await directus.request(
+  readItems('desarrollo_actividades', {
+    fields: ['id', 'titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'orden'],
+    sort: ['-fecha_subida']
+  })
+);
+actividades = actData || [];
+console.log('Actividades sin medios:', actividades);
 
-  // PROGRAMA ANUAL (solo uno)
+  // PROGRAMA ANUAL
   const progData = await directus.request(
     readItems('desarrollo_programa_anual', {
-      fields: ['id', 'titulo', 'archivo', 'fecha_subida'],
-      limit: 1,
-      sort: ['-fecha_subida']
+      fields: ['id', 'archivo'],
+      limit: 1
     })
   );
   programaAnual = progData?.[0] || null;
@@ -123,7 +123,19 @@ function formatDate(fecha: string | undefined): string {
   });
 }
 
-// Definición de todos los tabs
+// Helper para preparar medios (similar a enfermería)
+function prepararMediosParaModal(actividad: any) {
+  if (!actividad.medios || actividad.medios.length === 0) return [];
+
+  return actividad.medios
+    .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
+    .map((medio: any) => ({
+      tipo: medio.tipo_medio || 'imagen',
+      url: getAssetUrl(medio.archivo),
+    }));
+}
+
+// Definición de tabs
 const tabsHorizontales = [
   { id: 'h1', nombre: 'MISIÓN' },
   { id: 'h2', nombre: 'QUIÉNES SOMOS' },
@@ -136,8 +148,6 @@ const tabsVerticales = [
   { id: 'v3', nombre: 'PROGRAMA ANUAL' },
   { id: 'v4', nombre: 'TALLERES ONLINE' }
 ];
-
-const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
 ---
 
 <IntranetLayout title="Desarrollo Organizacional">
@@ -152,7 +162,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
   <section class="desarrollo-section">
     <div class="container">
       
-      <!-- TABS HORIZONTALES SUPERIORES -->
+      <!-- TABS HORIZONTALES -->
       <nav class="tabs-horizontales">
         {tabsHorizontales.map((tab, index) => (
           <button 
@@ -165,7 +175,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
         ))}
       </nav>
 
-      <!-- CONTENEDOR PRINCIPAL: TABS VERTICALES + CONTENIDO -->
+      <!-- CONTENEDOR PRINCIPAL -->
       <div class="contenido-wrapper">
         
         <!-- TABS VERTICALES -->
@@ -192,7 +202,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
                   <div class="mision-imagen">
                     <img src={getAssetUrl(mision.imagen)} alt={mision.titulo} />
                     {canCreate && (
-                      <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={mision.id} data-collection="desarrollo_mision">Edit</button>
+                      <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={mision.id} data-collection="desarrollo_mision">✏️</button>
                     )}
                   </div>
                 )}
@@ -252,7 +262,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
               <div class="historia-content">
                 <div class="historia-texto" set:html={historia.texto.replace(/\n/g, '<br>')}></div>
                 {canCreate && (
-                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">Editar</button>
+                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">✏️ Editar</button>
                 )}
               </div>
             ) : (
@@ -304,91 +314,116 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
             )}
           </div>
 
-          <!-- ACTIVIDADES -->
+          <!-- ACTIVIDADES (GALERÍA TIPO ENFERMERÍA) -->
           <div class="contenido-pane" data-tab="v2">
-            <div class="seccion-header">
-              <h2>Actividades Realizadas</h2>
-              {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('desarrollo_actividades')">Agregar Actividad</button>
-              )}
-            </div>
+            <div class="galeria-container">
+              <div class="galeria-header-section">
+                <h2>Actividades Realizadas</h2>
+                {canCreate && (
+                  <button
+                    type="button"
+                    onclick="openActividadUploadModal('desarrollo_actividades', 'desarrollo_actividades_medios', 'Agregar Actividad')"
+                    class="btn-add-categoria"
+                    title="Agregar actividad"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
 
-            {aniosDisponibles.length > 0 ? (
-              <div class="actividades-container">
-                <div class="filtros-anio">
+              {aniosDisponibles.length > 0 ? (
+                <div class="actividades-container">
+                  <div class="filtros-anio">
+                    {aniosDisponibles.map((anio, idx) => (
+                      <button 
+                        class={`filtro-btn ${idx === 0 ? 'active' : ''}`} 
+                        data-anio={anio}
+                        onclick="filtrarActividades(this)"
+                      >
+                        {anio}
+                      </button>
+                    ))}
+                  </div>
+
                   {aniosDisponibles.map((anio, idx) => (
-                    <button 
-                      class={`filtro-btn ${idx === 0 ? 'active' : ''}`} 
-                      data-anio={anio}
-                      onclick="filtrarActividades(this)"
-                    >
-                      {anio}
-                    </button>
+                    <div class={`actividades-anio ${idx === 0 ? 'active' : ''}`} data-anio-content={anio}>
+                      <h3 class="anio-titulo">Año {anio}</h3>
+                      <div class="galeria-grid">
+                        {actividadesPorAnio[anio].map((act) => {
+                          const portadaUrl = act.imagen_portada ? getAssetUrl(act.imagen_portada) : '';
+                          const medios = prepararMediosParaModal(act);
+                          const mediosJson = JSON.stringify(medios).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
+                          const fechaFormateada = formatDate(act.fecha_subida);
+
+                          return (
+                            <article class="galeria-articulo">
+                              {portadaUrl ? (
+                                <div
+                                  class="galeria-portada-wrapper"
+                                  onclick={`openArticuloGaleria(${mediosJson}, 0)`}
+                                  role="button"
+                                  tabindex="0"
+                                >
+                                  <img
+                                    src={portadaUrl}
+                                    alt={act.titulo}
+                                    class="galeria-portada"
+                                    loading="lazy"
+                                  />
+                                  <div class="galeria-overlay">
+                                    <span class="galeria-ver">Ver Galería</span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div class="galeria-portada-wrapper placeholder">
+                                  📄
+                                </div>
+                              )}
+                              <div class="galeria-info">
+                                <h4
+                                  class="galeria-titulo"
+                                  onclick={`openArticuloGaleria(${mediosJson})`}
+                                >
+                                  {act.titulo}
+                                </h4>
+                                {fechaFormateada && (
+                                  <span class="galeria-fecha">{fechaFormateada}</span>
+                                )}
+                                {act.descripcion && (
+                                  <p class="galeria-descripcion">{act.descripcion}</p>
+                                )}
+                              </div>
+                              {canCreate && (
+                                <div class="galeria-actions">
+                                  <button
+                                    class="btn-action btn-edit"
+                                    onclick="openEditModal(this)"
+                                    data-item-id={act.id}
+                                    data-collection="desarrollo_actividades"
+                                  >
+                                    Modificar
+                                  </button>
+                                  <button
+                                    class="btn-action btn-delete"
+                                    onclick="confirmDelete(this)"
+                                    data-item-id={act.id}
+                                    data-collection="desarrollo_actividades"
+                                  >
+                                    Eliminar
+                                  </button>
+                                </div>
+                              )}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
                   ))}
                 </div>
-
-                {aniosDisponibles.map((anio, idx) => (
-                  <div class={`actividades-anio ${idx === 0 ? 'active' : ''}`} data-anio-content={anio}>
-                    <h3 class="anio-titulo">Año {anio}</h3>
-                    <div class="actividades-galeria">
-                      {actividadesPorAnio[anio].map((act) => {
-                        const tienePdf = act.archivo_pdf;
-                        const tieneGaleria = act.galeria?.length > 0;
-                        const urlAbrir = tienePdf 
-                          ? getAssetUrl(act.archivo_pdf) 
-                          : (act.imagen_portada ? getAssetUrl(act.imagen_portada) : '#');
-
-                        return (
-                          <div class="actividad-card">
-                            {act.imagen_portada ? (
-                              <a href={urlAbrir} target="_blank" rel="noopener noreferrer" class="actividad-imagen-link">
-                                <img src={getAssetUrl(act.imagen_portada)} alt={act.titulo} class="actividad-imagen" />
-                                {tienePdf && <span class="badge-pdf">PDF</span>}
-                                {tieneGaleria && <span class="badge-galeria">🖼️ {act.galeria.length}</span>}
-                              </a>
-                            ) : (
-                              <div class="actividad-imagen-link placeholder">📄</div>
-                            )}
-
-                            <div class="actividad-info">
-                              <h4>{act.titulo}</h4>
-                              {act.fecha_subida && (
-                                <span class="actividad-fecha">{formatDate(act.fecha_subida)}</span>
-                              )}
-                              {act.descripcion && <p>{act.descripcion}</p>}
-                            </div>
-
-                            {tieneGaleria && (
-                              <div class="actividad-galeria-mini">
-                                {act.galeria.map((img: any) => (
-                                  <a 
-                                    href={getAssetUrl(img.id)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="galeria-thumb"
-                                  >
-                                    <img src={getAssetUrl(img.id)} alt={img.filename_download} />
-                                  </a>
-                                ))}
-                              </div>
-                            )}
-
-                            {canCreate && (
-                              <div class="actividad-actions">
-                                <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={act.id} data-collection="desarrollo_actividades">Editar</button>
-                                <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={act.id} data-collection="desarrollo_actividades">Eliminar</button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p class="empty-state">No hay actividades registradas</p>
-            )}
+              ) : (
+                <p class="no-archivos">No hay actividades registradas</p>
+              )}
+            </div>
           </div>
 
           <!-- PROGRAMA ANUAL -->
@@ -404,6 +439,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
 
             {programaAnual ? (
               <div class="programa-card">
+                <div class="programa-icon"></div>
                 <div class="programa-info">
                   <h3>{programaAnual.titulo || 'Programa Anual'}</h3>
                   {programaAnual.fecha_subida && (
@@ -487,15 +523,16 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     <script is:inline src="/scripts/action-buttons.v2.js"></script>
     <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
     <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+    <script is:inline src="/scripts/actividad-upload-modal.js"></script>
   </>
 )}
+<script is:inline src="/scripts/galeria-preview-modal.js"></script>
 
 <script is:inline>
-  // Función para cambiar de tab (horizontales o verticales)
+  // Función para cambiar de tab
   window.switchTab = function(tabId, updateHash = true) {
     const isHorizontal = tabId.startsWith('h');
     
-    // Desactivar todos los tabs
     document.querySelectorAll('.tab-h-btn').forEach(function(btn) {
       btn.classList.remove('active');
     });
@@ -503,12 +540,10 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
       btn.classList.remove('active');
     });
     
-    // Desactivar todos los paneles
     document.querySelectorAll('.contenido-pane').forEach(function(pane) {
       pane.classList.remove('active');
     });
     
-    // Activar el tab seleccionado
     if (isHorizontal) {
       var selectedBtn = document.querySelector('[data-tab-h="' + tabId + '"]');
       if (selectedBtn) selectedBtn.classList.add('active');
@@ -517,11 +552,9 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
       if (selectedBtn) selectedBtn.classList.add('active');
     }
     
-    // Activar el panel correspondiente
     var selectedPane = document.querySelector('.contenido-pane[data-tab="' + tabId + '"]');
     if (selectedPane) selectedPane.classList.add('active');
     
-    // Actualizar hash
     if (updateHash) {
       window.location.hash = tabId;
     }
@@ -537,10 +570,19 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     });
   };
 
+  // Funciones de galería
+  window.openArticuloGaleria = function(medios, startIndex) {
+    if (startIndex === undefined) startIndex = 0;
+    if (typeof window.openGaleriaPreviewModal === 'function') {
+      window.openGaleriaPreviewModal(medios, startIndex);
+    } else {
+      console.error('galeria-preview-modal.js no cargado');
+    }
+  };
+
   // Tabs válidos
   var validTabs = ['h1', 'h2', 'h3', 'v1', 'v2', 'v3', 'v4'];
 
-  // Al cargar la página
   document.addEventListener('DOMContentLoaded', function() {
     var hash = window.location.hash.replace('#', '');
     
@@ -549,11 +591,9 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
       return;
     }
     
-    // Activar primer tab horizontal por defecto
     switchTab('h1', false);
   });
 
-  // Escuchar cambios en hash
   window.addEventListener('hashchange', function() {
     var hash = window.location.hash.replace('#', '');
     if (hash && validTabs.includes(hash)) {
@@ -575,14 +615,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     border-bottom: 2px solid #e2e8f0;
   }
 
-  .tabs-horizontales::-webkit-scrollbar {
-    height: 6px;
-  }
-
-  .tabs-horizontales::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 3px;
-  }
+  .tabs-horizontales::-webkit-scrollbar { height: 6px; }
+  .tabs-horizontales::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 
   .tab-h-btn {
     padding: 0.75rem 1.5rem;
@@ -597,16 +631,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     font-size: 0.9rem;
   }
 
-  .tab-h-btn:hover {
-    background: #f1f5f9;
-    color: #47acff;
-  }
-
-  .tab-h-btn.active {
-    background: #47acff;
-    color: #fff;
-    border-color: #47acff;
-  }
+  .tab-h-btn:hover { background: #f1f5f9; color: #47acff; }
+  .tab-h-btn.active { background: #47acff; color: #fff; border-color: #47acff; }
 
   /* CONTENEDOR PRINCIPAL */
   .contenido-wrapper {
@@ -627,14 +653,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     padding-right: 0.5rem;
   }
 
-  .tabs-verticales::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .tabs-verticales::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 3px;
-  }
+  .tabs-verticales::-webkit-scrollbar { width: 6px; }
+  .tabs-verticales::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 
   .tab-v-btn {
     padding: 0.75rem 1rem;
@@ -649,17 +669,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     font-size: 0.85rem;
   }
 
-  .tab-v-btn:hover {
-    background: #f1f5f9;
-    color: #47acff;
-    border-color: #47acff;
-  }
-
-  .tab-v-btn.active {
-    background: #47acff;
-    color: #fff;
-    border-color: #47acff;
-  }
+  .tab-v-btn:hover { background: #f1f5f9; color: #47acff; border-color: #47acff; }
+  .tab-v-btn.active { background: #47acff; color: #fff; border-color: #47acff; }
 
   /* ÁREA DE CONTENIDO */
   .contenido-area {
@@ -671,14 +682,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     min-height: 500px;
   }
 
-  .contenido-pane {
-    display: none;
-  }
-
-  .contenido-pane.active {
-    display: block;
-    animation: fadeIn 0.3s ease;
-  }
+  .contenido-pane { display: none; }
+  .contenido-pane.active { display: block; animation: fadeIn 0.3s ease; }
 
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
@@ -702,11 +707,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     border: 2px solid #e2e8f0;
   }
 
-  .mision-imagen img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
+  .mision-imagen img { width: 100%; height: 100%; object-fit: cover; }
 
   .btn-edit-float {
     position: absolute;
@@ -725,16 +726,8 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
 
   .mision-imagen:hover .btn-edit-float { opacity: 1; }
 
-  .mision-titulo {
-    margin: 0 0 1rem;
-    color: #1e293b;
-    font-size: 1.5rem;
-  }
-
-  .mision-contenido {
-    color: #475569;
-    line-height: 1.7;
-  }
+  .mision-titulo { margin: 0 0 1rem; color: #1e293b; font-size: 1.5rem; }
+  .mision-contenido { color: #475569; line-height: 1.7; }
 
   /* QUIÉNES SOMOS */
   .integrantes-grid {
@@ -767,11 +760,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     background: #f1f5f9;
   }
 
-  .integrante-foto img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
+  .integrante-foto img { width: 100%; height: 100%; object-fit: cover; }
 
   .foto-placeholder {
     width: 100%;
@@ -782,33 +771,12 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     font-size: 3rem;
   }
 
-  .integrante-info h3 {
-    margin: 0 0 0.3rem;
-    color: #1e293b;
-    font-size: 1rem;
-  }
-
-  .integrante-info p {
-    margin: 0;
-    color: #64748b;
-    font-size: 0.9rem;
-  }
-
-  .integrante-actions {
-    display: flex;
-    gap: 0.4rem;
-    justify-content: center;
-    margin-top: 1rem;
-  }
+  .integrante-info h3 { margin: 0 0 0.3rem; color: #1e293b; font-size: 1rem; }
+  .integrante-info p { margin: 0; color: #64748b; font-size: 0.9rem; }
+  .integrante-actions { display: flex; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
 
   /* HISTORIA */
-  .historia-content {
-    position: relative;
-    color: #475569;
-    line-height: 1.8;
-    font-size: 1.05rem;
-  }
-
+  .historia-content { position: relative; color: #475569; line-height: 1.8; font-size: 1.05rem; }
   .historia-texto { max-width: 800px; }
 
   /* SECCIÓN HEADER */
@@ -821,11 +789,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     border-bottom: 3px solid #47acff;
   }
 
-  .seccion-header h2 {
-    margin: 0;
-    font-size: 1.4rem;
-    color: #1e293b;
-  }
+  .seccion-header h2 { margin: 0; font-size: 1.4rem; color: #1e293b; }
 
   .btn-upload {
     background: #47acff;
@@ -844,12 +808,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
   /* TABLA ANEXOS */
   .tabla-wrapper { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
 
-  .anexos-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: #fff;
-  }
-
+  .anexos-table { width: 100%; border-collapse: collapse; background: #fff; }
   .anexos-table thead { background: #f1f5f9; }
 
   .anexos-table th {
@@ -862,23 +821,45 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     text-transform: uppercase;
   }
 
-  .anexos-table td {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
+  .anexos-table td { padding: 1rem; border-bottom: 1px solid #e2e8f0; }
   .anexos-table tbody tr:hover { background: #f8fafc; }
+  .anexo-cell { font-family: 'Courier New', monospace; font-weight: 600; color: #47acff; }
+  .acciones-cell { display: flex; gap: 0.4rem; white-space: nowrap; }
 
-  .anexo-cell {
-    font-family: 'Courier New', monospace;
-    font-weight: 600;
-    color: #47acff;
+  /* GALERÍA DE ACTIVIDADES (tipo enfermería) */
+  .galeria-container { width: 100%; }
+
+  .galeria-header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
   }
 
-  .acciones-cell {
-    display: flex;
-    gap: 0.4rem;
+  .galeria-header-section h2 { margin: 0; }
+
+  .btn-add-categoria {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     white-space: nowrap;
+  }
+
+  .btn-add-categoria:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
   }
 
   /* FILTROS DE AÑO */
@@ -906,139 +887,119 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
   .actividades-anio { display: none; }
   .actividades-anio.active { display: block; }
 
-  .anio-titulo {
-    margin: 0 0 1rem;
-    color: #47acff;
-    font-size: 1.2rem;
+  .anio-titulo { margin: 0 0 1rem; color: #47acff; font-size: 1.2rem; }
+
+  /* GALERÍA GRID */
+  .galeria-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
   }
 
-  /* GALERÍA DE ACTIVIDADES */
-  .actividades-galeria {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  .galeria-articulo {
+    display: flex;
+    align-items: center;
     gap: 1.5rem;
-  }
-
-  .actividad-card {
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
     transition: all 0.2s;
   }
 
-  .actividad-card:hover {
+  .galeria-articulo:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
     border-color: #47acff;
-    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.15);
+    transform: translateX(4px);
   }
 
-  .actividad-imagen-link {
-    display: block;
+  .galeria-portada-wrapper {
     position: relative;
-    aspect-ratio: 16/9;
-    background: #f1f5f9;
+    width: 180px;
+    height: 180px;
+    flex-shrink: 0;
     overflow: hidden;
-  }
-
-  .actividad-imagen {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s;
-  }
-
-  .actividad-imagen-link:hover .actividad-imagen {
-    transform: scale(1.05);
-  }
-
-  .actividad-imagen-link.placeholder {
+    cursor: pointer;
+    border-radius: 8px;
+    background: #f1f5f9;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 3rem;
   }
 
-  .badge-pdf {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    background: #ef4444;
-    color: #fff;
-    padding: 0.2rem 0.6rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 700;
+  .galeria-portada {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
   }
 
-  .badge-galeria {
+  .galeria-portada-wrapper:hover .galeria-portada { transform: scale(1.05); }
+
+  .galeria-overlay {
     position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    background: rgba(71, 172, 255, 0.9);
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .galeria-portada-wrapper:hover .galeria-overlay { opacity: 1; }
+
+  .galeria-ver {
     color: #fff;
-    padding: 0.2rem 0.6rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
     font-weight: 600;
-  }
-
-  .actividad-info {
-    padding: 1rem;
-  }
-
-  .actividad-info h4 {
-    margin: 0 0 0.3rem;
-    color: #1e293b;
-    font-size: 1.05rem;
-  }
-
-  .actividad-fecha {
-    display: block;
-    color: #47acff;
     font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
+    background: rgba(71, 172, 255, 0.9);
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
   }
 
-  .actividad-info p {
+  .galeria-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .galeria-titulo {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #1e293b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .galeria-titulo:hover { color: #47acff; }
+
+  .galeria-fecha { font-size: 0.85rem; color: #64748b; }
+
+  .galeria-descripcion {
     margin: 0;
     color: #64748b;
     font-size: 0.9rem;
     line-height: 1.5;
   }
 
-  .actividad-galeria-mini {
-    display: flex;
-    gap: 0.5rem;
-    padding: 0 1rem 1rem;
-    overflow-x: auto;
-  }
+  .galeria-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
 
-  .galeria-thumb {
-    flex-shrink: 0;
-    width: 60px;
-    height: 60px;
-    border-radius: 6px;
-    overflow: hidden;
-    border: 2px solid #e2e8f0;
-    transition: all 0.2s;
-  }
-
-  .galeria-thumb:hover {
-    border-color: #47acff;
-    transform: scale(1.1);
-  }
-
-  .galeria-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .actividad-actions {
-    padding: 0 1rem 1rem;
-    display: flex;
-    gap: 0.4rem;
+  .no-archivos {
+    color: #94a3b8;
+    font-style: italic;
+    text-align: center;
+    padding: 3rem 2rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
   }
 
   /* PROGRAMA ANUAL */
@@ -1053,18 +1014,9 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
   }
 
   .programa-icon { font-size: 3rem; }
-
   .programa-info { flex: 1; }
-
-  .programa-info h3 {
-    margin: 0 0 0.3rem;
-    color: #1e293b;
-  }
-
-  .programa-fecha {
-    color: #94a3b8;
-    font-size: 0.9rem;
-  }
+  .programa-info h3 { margin: 0 0 0.3rem; color: #1e293b; }
+  .programa-fecha { color: #94a3b8; font-size: 0.9rem; }
 
   .btn-descargar {
     background: #47acff;
@@ -1077,7 +1029,6 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
   }
 
   .btn-descargar:hover { background: #358fd4; }
-
   .programa-actions { display: flex; gap: 0.4rem; }
 
   /* TALLERES */
@@ -1108,40 +1059,26 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
     overflow: hidden;
   }
 
-  .taller-imagen {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s;
-  }
-
+  .taller-imagen { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
   .taller-imagen-link:hover .taller-imagen { transform: scale(1.05); }
+  .taller-imagen-link.placeholder { display: flex; align-items: center; justify-content: center; font-size: 3rem; }
 
-  .taller-imagen-link.placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 3rem;
+  .badge-pdf {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: #ef4444;
+    color: #fff;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
   }
 
   .taller-info { padding: 1rem; }
-
-  .taller-info h3 {
-    margin: 0 0 0.3rem;
-    color: #1e293b;
-    font-size: 1rem;
-  }
-
-  .taller-fecha {
-    color: #94a3b8;
-    font-size: 0.85rem;
-  }
-
-  .taller-actions {
-    padding: 0 1rem 1rem;
-    display: flex;
-    gap: 0.4rem;
-  }
+  .taller-info h3 { margin: 0 0 0.3rem; color: #1e293b; font-size: 1rem; }
+  .taller-fecha { color: #94a3b8; font-size: 0.85rem; }
+  .taller-actions { padding: 0 1rem 1rem; display: flex; gap: 0.4rem; }
 
   /* BOTONES ACCIÓN */
   .btn-action {
@@ -1170,22 +1107,13 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
 
   /* RESPONSIVE */
   @media (max-width: 1024px) {
-    .tabs-verticales {
-      width: 200px;
-    }
-    
-    .tab-v-btn {
-      font-size: 0.8rem;
-      padding: 0.6rem 0.8rem;
-    }
-
+    .tabs-verticales { width: 200px; }
+    .tab-v-btn { font-size: 0.8rem; padding: 0.6rem 0.8rem; }
     .mision-layout { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 768px) {
-    .contenido-wrapper {
-      flex-direction: column;
-    }
+    .contenido-wrapper { flex-direction: column; }
     
     .tabs-verticales {
       width: 100%;
@@ -1194,33 +1122,19 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
       flex-wrap: wrap;
     }
     
-    .tab-v-btn {
-      flex: 1;
-      min-width: 120px;
-    }
-    
-    .contenido-area {
-      min-height: 300px;
-    }
-
-    .actividades-galeria { grid-template-columns: 1fr; }
+    .tab-v-btn { flex: 1; min-width: 120px; }
+    .contenido-area { min-height: 300px; }
     .talleres-grid { grid-template-columns: 1fr; }
     .integrantes-grid { grid-template-columns: 1fr; }
     .programa-card { flex-direction: column; text-align: center; }
+    
+    .galeria-articulo { flex-direction: column; align-items: flex-start; }
+    .galeria-portada-wrapper { width: 100%; height: 200px; }
   }
 
   @media (max-width: 640px) {
-    .tab-h-btn {
-      padding: 0.6rem 1rem;
-      font-size: 0.8rem;
-    }
-    
-    .tabs-verticales {
-      flex-direction: column;
-    }
-    
-    .tab-v-btn {
-      width: 100%;
-    }
+    .tab-h-btn { padding: 0.6rem 1rem; font-size: 0.8rem; }
+    .tabs-verticales { flex-direction: column; }
+    .tab-v-btn { width: 100%; }
   }
 </style>
