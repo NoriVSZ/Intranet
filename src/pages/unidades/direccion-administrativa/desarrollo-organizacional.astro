@@ -192,7 +192,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
                   <div class="mision-imagen">
                     <img src={getAssetUrl(mision.imagen)} alt={mision.titulo} />
                     {canCreate && (
-                      <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={mision.id} data-collection="desarrollo_mision">✏️</button>
+                      <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={mision.id} data-collection="desarrollo_mision">Edit</button>
                     )}
                   </div>
                 )}
@@ -204,7 +204,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
             ) : (
               <div class="empty-state">
                 <p>No hay información de misión</p>
-                {canCreate && <button class="btn-upload" onclick="openDynamicModal('desarrollo_mision')">+ Agregar Misión</button>}
+                {canCreate && <button class="btn-upload" onclick="openDynamicModal('desarrollo_mision')">Agregar Misión</button>}
               </div>
             )}
           </div>
@@ -214,7 +214,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
             <div class="seccion-header">
               <h2>Quiénes Somos</h2>
               {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('desarrollo_quienes_somos')">+ Agregar Integrante</button>
+                <button class="btn-upload" onclick="openDynamicModal('desarrollo_quienes_somos')">Agregar Integrante</button>
               )}
             </div>
             {quienesSomos.length > 0 ? (
@@ -252,13 +252,13 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
               <div class="historia-content">
                 <div class="historia-texto" set:html={historia.texto.replace(/\n/g, '<br>')}></div>
                 {canCreate && (
-                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">✏️ Editar</button>
+                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">Editar</button>
                 )}
               </div>
             ) : (
               <div class="empty-state">
                 <p>No hay historia registrada</p>
-                {canCreate && <button class="btn-upload" onclick="openDynamicModal('desarrollo_historia')">+ Agregar Historia</button>}
+                {canCreate && <button class="btn-upload" onclick="openDynamicModal('desarrollo_historia')">Agregar Historia</button>}
               </div>
             )}
           </div>
@@ -268,7 +268,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
             <div class="seccion-header">
               <h2>Nuestros Anexos</h2>
               {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('desarrollo_anexos')">+ Agregar Anexo</button>
+                <button class="btn-upload" onclick="openDynamicModal('desarrollo_anexos')">Agregar Anexo</button>
               )}
             </div>
             {anexos.length > 0 ? (
@@ -309,7 +309,7 @@ const todosLosTabs = [...tabsHorizontales, ...tabsVerticales];
             <div class="seccion-header">
               <h2>Actividades Realizadas</h2>
               {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('desarrollo_actividades')">+ Agregar Actividad</button>
+                <button class="btn-upload" onclick="openDynamicModal('desarrollo_actividades')">Agregar Actividad</button>
               )}
             </div>
 
