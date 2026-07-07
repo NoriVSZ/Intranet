@@ -5,6 +5,10 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'desarrollo_actividades': { 
+    title: 'Editar Actividad', 
+    fields: ['titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'galeria', 'orden'] 
+  },
   'estadisticas_inicio': {
     title: 'Cambiar Imagen',
     fields: ['imagen']
