@@ -5,6 +5,77 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'desarrollo_mision': {
+    title: 'Configurar Misión',
+    collection: 'desarrollo_mision',
+    fields: [
+      { name: 'titulo', type: 'text', required: true, label: 'Título' },
+      { name: 'imagen', type: 'file', required: false, label: 'Imagen', accept: 'image/*' },
+      { name: 'texto', type: 'textarea', required: true, label: 'Texto de la Misión' }
+    ]
+  },
+  'desarrollo_quienes_somos': {
+    title: 'Agregar Integrante',
+    collection: 'desarrollo_quienes_somos',
+    fields: [
+      { name: 'foto', type: 'file', required: false, label: 'Foto', accept: 'image/*' },
+      { name: 'nombre', type: 'text', required: true, label: 'Nombre' },
+      { name: 'cargo', type: 'text', required: true, label: 'Cargo' },
+      { name: 'orden_personal', type: 'number', required: false, label: 'Orden' }
+    ]
+  },
+  'desarrollo_historia': {
+    title: 'Configurar Historia',
+    collection: 'desarrollo_historia',
+    fields: [
+      { name: 'texto', type: 'textarea', required: true, label: 'Texto de la Historia' }
+    ]
+  },
+  'desarrollo_anexos': {
+    title: 'Agregar Anexo',
+    collection: 'desarrollo_anexos',
+    fields: [
+      { name: 'cargo', type: 'text', required: true, label: 'Cargo' },
+      { name: 'persona', type: 'text', required: true, label: 'Persona' },
+      { name: 'anexo', type: 'text', required: true, label: 'Anexo' },
+      { name: 'orden', type: 'number', required: false, label: 'Orden' }
+    ]
+  },
+  'desarrollo_programa_anual': {
+    title: 'Subir Programa Anual',
+    collection: 'desarrollo_programa_anual',
+    fields: [
+      { name: 'archivo', type: 'file', required: true, label: 'Archivo PDF', accept: '.pdf' }
+    ]
+  },
+  'desarrollo_talleres': {
+    title: 'Subir Taller Online',
+    collection: 'desarrollo_talleres',
+    fields: [
+      { name: 'titulo', type: 'text', required: true, label: 'Título' },
+      { name: 'imagen_portada', type: 'file', required: false, label: 'Imagen de Portada', accept: 'image/*' },
+      { name: 'archivo_pdf', type: 'file', required: false, label: 'Archivo PDF (opcional)', accept: '.pdf' }
+    ]
+  },
+  'desarrollo_actividades': {
+    title: 'Agregar Actividad',
+    collection: 'desarrollo_actividades',
+    fields: [
+      { name: 'titulo', type: 'text', required: true, label: 'Título' },
+      { name: 'descripcion', type: 'textarea', required: false, label: 'Descripción' },
+      { 
+        name: 'fecha_subida', 
+        type: 'datetime',
+        required: true, 
+        label: 'Fecha de la Actividad',
+        help: 'Fecha en que se realizó la actividad'
+      },
+      { name: 'imagen_portada', type: 'file', required: false, label: 'Imagen de Portada', accept: 'image/*' },
+      { name: 'archivo_pdf', type: 'file', required: false, label: 'Archivo PDF (opcional)', accept: '.pdf' },
+      { name: 'galeria', type: 'multi-file', required: false, label: 'Galería de Imágenes', accept: 'image/*', maxFiles: 10 },
+      { name: 'orden', type: 'number', required: false, label: 'Orden' }
+    ]
+  },
   'estadisticas_inicio': {
     title: 'Subir Imagen de Inicio',
     collection: 'estadisticas_inicio',
@@ -18,7 +89,6 @@ const modalConfigs = {
       }
     ]
   },
-
   'estadisticas_inicio_documentos': {
     title: 'Subir Documento',
     collection: 'estadisticas_inicio_documentos',
@@ -46,7 +116,6 @@ const modalConfigs = {
       }
     ]
   },
-
   'estadisticas_cartillas': {
     title: 'Subir Imagen de Cartillas',
     collection: 'estadisticas_cartillas',
@@ -60,7 +129,6 @@ const modalConfigs = {
       }
     ]
   },
-
   'estadisticas_cartillas_documentos': {
     title: 'Subir Cartilla/Procedimiento',
     collection: 'estadisticas_cartillas_documentos',
@@ -88,7 +156,6 @@ const modalConfigs = {
       }
     ]
   },
-
   'estadisticas_formularios': {
     title: 'Subir Imagen de Formularios',
     collection: 'estadisticas_formularios',
@@ -102,7 +169,6 @@ const modalConfigs = {
       }
     ]
   },
-
   'estadisticas_formularios_documentos': {
     title: 'Subir Formulario',
     collection: 'estadisticas_formularios_documentos',
