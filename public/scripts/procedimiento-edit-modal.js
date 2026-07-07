@@ -5,11 +5,38 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'estadisticas_inicio': {
+    title: 'Cambiar Imagen',
+    fields: ['imagen']
+  },
+  'estadisticas_inicio_documentos': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'estadisticas_cartillas': {
+    title: 'Cambiar Imagen',
+    fields: ['imagen']
+  },
+  'estadisticas_cartillas_documentos': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'estadisticas_formularios': {
+    title: 'Cambiar Imagen',
+    fields: ['imagen']
+  },
+  'estadisticas_formularios_documentos': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'finanzas_documentos': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'recaudacion_categorias': {
     title: 'Editar Categoría',
     fields: ['nombre', 'orden']
   },
-
   'recaudacion_documentos': {
     title: 'Editar Archivo',
     fields: ['titulo', 'archivo', 'categoria', 'orden']
@@ -58,32 +85,26 @@ const editConfigs = {
     title: 'Modificar Miembro',
     fields: ['cargo', 'persona', 'descripcion', 'orden']
   },
-  
   'comite_etico_requisitos': {
     title: 'Modificar Requisito',
     fields: ['titulo', 'descripcion', 'archivo', 'orden']
   },
-  
   'comite_etico_memoria': {
     title: 'Modificar Documento de Memoria',
     fields: ['titulo', 'archivo', 'orden']
   },
-  
   'comite_etico_reglamento': {
     title: 'Modificar Reglamento',
     fields: ['titulo', 'archivo']
   },
-  
   'comite_etico_resolucion': {
     title: 'Modificar Resolución',
     fields: ['titulo', 'archivo']
   },
-  
   'comite_etico_documentos': {
     title: 'Modificar Documento',
     fields: ['titulo', 'archivo', 'categoria', 'orden']
   },
-  
   'comite_etico_categorias': {
     title: 'Modificar Categoría',
     fields: ['nombre', 'orden']

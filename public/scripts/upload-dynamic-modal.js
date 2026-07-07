@@ -5,6 +5,160 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'estadisticas_inicio': {
+    title: 'Subir Imagen de Inicio',
+    collection: 'estadisticas_inicio',
+    fields: [
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen',
+        accept: 'image/*'
+      }
+    ]
+  },
+
+  'estadisticas_inicio_documentos': {
+    title: 'Subir Documento',
+    collection: 'estadisticas_inicio_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '*'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
+
+  'estadisticas_cartillas': {
+    title: 'Subir Imagen de Cartillas',
+    collection: 'estadisticas_cartillas',
+    fields: [
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen',
+        accept: 'image/*'
+      }
+    ]
+  },
+
+  'estadisticas_cartillas_documentos': {
+    title: 'Subir Cartilla/Procedimiento',
+    collection: 'estadisticas_cartillas_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '*'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
+
+  'estadisticas_formularios': {
+    title: 'Subir Imagen de Formularios',
+    collection: 'estadisticas_formularios',
+    fields: [
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen',
+        accept: 'image/*'
+      }
+    ]
+  },
+
+  'estadisticas_formularios_documentos': {
+    title: 'Subir Formulario',
+    collection: 'estadisticas_formularios_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '*'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
+  'finanzas_documentos': {
+    title: 'Subir Documento',
+    collection: 'finanzas_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Documento',
+        placeholder: 'Ej: Documento Importante'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        placeholder: 'Sube el archivo PDF, Word, Excel, etc.',
+        help: 'Documento en formato PDF, Word, Excel, etc.',
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden de visualización',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
   'recaudacion_categorias': {
     title: 'Nueva Categoría',
     collection: 'recaudacion_categorias',
