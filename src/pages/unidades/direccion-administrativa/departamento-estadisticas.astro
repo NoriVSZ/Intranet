@@ -1,13 +1,664 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// INICIO
+let inicioContenido: any = null;
+let inicioDocumentos: any[] = [];
+
+// CARTILLAS
+let cartillasContenido: any = null;
+let cartillasDocumentos: any[] = [];
+
+// FORMULARIOS
+let formulariosContenido: any = null;
+let formulariosDocumentos: any[] = [];
+
+try {
+  // INICIO
+  const inicioData = await directus.request(
+    readItems('estadisticas_inicio', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  inicioContenido = inicioData?.[0] || null;
+
+  const inicioDocsData = await directus.request(
+    readItems('estadisticas_inicio_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+  inicioDocumentos = inicioDocsData || [];
+
+  // CARTILLAS
+  const cartillasData = await directus.request(
+    readItems('estadisticas_cartillas', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  cartillasContenido = cartillasData?.[0] || null;
+
+  const cartillasDocsData = await directus.request(
+    readItems('estadisticas_cartillas_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+  cartillasDocumentos = cartillasDocsData || [];
+
+  // FORMULARIOS
+  const formulariosData = await directus.request(
+    readItems('estadisticas_formularios', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  formulariosContenido = formulariosData?.[0] || null;
+
+  const formulariosDocsData = await directus.request(
+    readItems('estadisticas_formularios_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+  formulariosDocumentos = formulariosDocsData || [];
+
+} catch (error) {
+  console.error('Error cargando estadísticas:', error);
+}
 ---
 
 <IntranetLayout title="Departamento de Estadísticas">
   <Fragment slot="page-header">
     <header class="page-header">
       <div class="container">
-        <h1 class="entry-title">DEPARTAMENTO DE ESTADÍSTICAS</h1>
+        <h1 id="page-title" class="entry-title">DEPARTAMENTO DE ESTADÍSTICAS</h1>
       </div>
     </header>
   </Fragment>
+
+  <section class="estadisticas-section">
+    <div class="container">
+      
+      <!-- TABS -->
+      <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="inicio">INICIO</button>
+        <button class="tab-btn" data-tab="cartillas">CARTILLAS Y/O PROCEDIMIENTOS</button>
+        <button class="tab-btn" data-tab="formularios">FORMULARIOS DE DESCARGA</button>
+      </nav>
+
+      <!-- CONTENIDO -->
+      <div class="tab-content-wrapper">
+
+        <!-- TAB: INICIO -->
+        <div id="tab-inicio" class="tab-pane active">
+          <div class="contenido-grid">
+            <!-- Documentos a la izquierda -->
+            <div class="seccion-documentos">
+              <div class="seccion-header">
+                <h3>Documentos</h3>
+                {canCreate && (
+                  <button class="btn-upload" onclick="openDynamicModal('estadisticas_inicio_documentos')">Subir Documento</button>
+                )}
+              </div>
+
+              {inicioDocumentos.length > 0 ? (
+                <div class="documentos-list">
+                  {inicioDocumentos.map((doc) => (
+                    <div class="documento-item">
+                      <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-titulo-link">
+                        {doc.titulo}
+                      </a>
+                      {canCreate && (
+                        <div class="documento-actions">
+                          <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="estadisticas_inicio_documentos">Modificar</button>
+                          <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="estadisticas_inicio_documentos">Eliminar</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p class="empty-state-small">No hay documentos disponibles</p>
+              )}
+            </div>
+
+            <!-- Imagen a la derecha -->
+            <div class="seccion-imagen">
+              {inicioContenido?.imagen ? (
+                <div class="imagen-wrapper">
+                  <img src={getAssetUrl(inicioContenido.imagen)} alt="Imagen inicio" class="seccion-img" />
+                  {canCreate && (
+                    <button class="btn-edit-imagen" onclick="openEditModal(this)" data-item-id={inicioContenido.id} data-collection="estadisticas_inicio">
+                      Edit
+                    </button>
+                  )}
+                </div>
+              ) : (
+                canCreate && (
+                  <div class="imagen-vacia">
+                    <p>Sin imagen</p>
+                    <button class="btn-upload" onclick="openDynamicModal('estadisticas_inicio')">Subir Imagen</button>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: CARTILLAS -->
+        <div id="tab-cartillas" class="tab-pane">
+          <div class="contenido-grid">
+            <div class="seccion-documentos">
+              <div class="seccion-header">
+                <h3>Cartillas y Procedimientos</h3>
+                {canCreate && (
+                  <button class="btn-upload" onclick="openDynamicModal('estadisticas_cartillas_documentos')">Subir Documento</button>
+                )}
+              </div>
+
+              {cartillasDocumentos.length > 0 ? (
+                <div class="documentos-list">
+                  {cartillasDocumentos.map((doc) => (
+                    <div class="documento-item">
+                      <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-titulo-link">
+                        {doc.titulo}
+                      </a>
+                      {canCreate && (
+                        <div class="documento-actions">
+                          <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="estadisticas_cartillas_documentos">Modificar</button>
+                          <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="estadisticas_cartillas_documentos">Eliminar</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p class="empty-state-small">No hay documentos disponibles</p>
+              )}
+            </div>
+
+            <div class="seccion-imagen">
+              {cartillasContenido?.imagen ? (
+                <div class="imagen-wrapper">
+                  <img src={getAssetUrl(cartillasContenido.imagen)} alt="Imagen cartillas" class="seccion-img" />
+                  {canCreate && (
+                    <button class="btn-edit-imagen" onclick="openEditModal(this)" data-item-id={cartillasContenido.id} data-collection="estadisticas_cartillas">
+                      Edit
+                    </button>
+                  )}
+                </div>
+              ) : (
+                canCreate && (
+                  <div class="imagen-vacia">
+                    <p>No hay imagen cargada</p>
+                    <button class="btn-upload" onclick="openDynamicModal('estadisticas_cartillas')">Subir Imagen</button>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: FORMULARIOS -->
+        <div id="tab-formularios" class="tab-pane">
+          <div class="contenido-grid">
+            <div class="seccion-documentos">
+              <div class="seccion-header">
+                <h3>Formularios de Descarga</h3>
+                {canCreate && (
+                  <button class="btn-upload" onclick="openDynamicModal('estadisticas_formularios_documentos')">Subir Documento</button>
+                )}
+              </div>
+
+              {formulariosDocumentos.length > 0 ? (
+                <div class="documentos-list">
+                  {formulariosDocumentos.map((doc) => (
+                    <div class="documento-item">
+                      <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-titulo-link">
+                        {doc.titulo}
+                      </a>
+                      {canCreate && (
+                        <div class="documento-actions">
+                          <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="estadisticas_formularios_documentos">Modificar</button>
+                          <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="estadisticas_formularios_documentos">Eliminar</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p class="empty-state-small">No hay documentos disponibles</p>
+              )}
+            </div>
+
+            <div class="seccion-imagen">
+              {formulariosContenido?.imagen ? (
+                <div class="imagen-wrapper">
+                  <img src={getAssetUrl(formulariosContenido.imagen)} alt="Imagen formularios" class="seccion-img" />
+                  {canCreate && (
+                    <button class="btn-edit-imagen" onclick="openEditModal(this)" data-item-id={formulariosContenido.id} data-collection="estadisticas_formularios">
+                      Edit
+                    </button>
+                  )}
+                </div>
+              ) : (
+                canCreate && (
+                  <div class="imagen-vacia">
+                    <p>No hay imagen cargada</p>
+                    <button class="btn-upload" onclick="openDynamicModal('estadisticas_formularios')">Subir Imagen</button>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  function updatePageTitle(tabId) {
+    const titleElement = document.getElementById('page-title');
+    if (!titleElement) return;
+
+    const titles = {
+      inicio: 'DEPARTAMENTO DE ESTADÍSTICAS',
+      cartillas: 'DEPARTAMENTO DE ESTADÍSTICAS - CARTILLAS Y/O PROCEDIMIENTOS',
+      formularios: 'DEPARTAMENTO DE ESTADÍSTICAS - FORMULARIOS DE DESCARGA'
+    };
+
+    titleElement.textContent = titles[tabId] || titles.inicio;
+  }
+
+  function activateTab(tabId, updateHash = true) {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panes = document.querySelectorAll('.tab-pane');
+    
+    tabs.forEach(t => t.classList.remove('active'));
+    panes.forEach(p => p.classList.remove('active'));
+    
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    const pane = document.getElementById(`tab-${tabId}`);
+    
+    if (btn) btn.classList.add('active');
+    if (pane) pane.classList.add('active');
+
+    updatePageTitle(tabId);
+    
+    if (updateHash) {
+      window.location.hash = tabId;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.tab-btn');
+    
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab');
+        if (target) activateTab(target, true);
+      });
+    });
+
+    const hash = window.location.hash.replace('#', '');
+    const validTabs = ['inicio', 'cartillas', 'formularios'];
+    
+    if (hash && validTabs.includes(hash)) {
+      activateTab(hash, false);
+    } else {
+      activateTab('inicio', false);
+    }
+
+    window.addEventListener('hashchange', () => {
+      const newHash = window.location.hash.replace('#', '');
+      if (newHash && validTabs.includes(newHash)) {
+        activateTab(newHash, false);
+      }
+    });
+  });
+</script>
+
+<style>
+  .estadisticas-section {
+    padding: 2rem 0 4rem;
+  }
+
+  /* TABS */
+  .tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+    flex-wrap: nowrap;
+  }
+
+  .tabs-nav::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .tabs-nav::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+
+  .tab-btn {
+    padding: 0.75rem 1.5rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    background: #f8fafc;
+    flex-shrink: 0;
+    min-width: max-content;
+  }
+
+  .tab-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+  }
+
+  .tab-btn.active {
+    background: #47acff;
+    border-color: #47acff;
+    color: #47acff;
+  }
+
+  .tab-content-wrapper {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0 12px 12px 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .tab-pane {
+    display: none;
+  }
+
+  .tab-pane.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* IMAGEN */
+  .seccion-imagen {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .imagen-wrapper {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #47acff;
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.2);
+  }
+
+  .seccion-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .btn-edit-imagen {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background: rgba(71, 172, 255, 0.95);
+    color: #fff;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    padding: 0;
+  }
+
+  .imagen-wrapper:hover .btn-edit-imagen {
+    opacity: 1;
+  }
+
+  .imagen-vacia {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 3px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    padding: 0;
+    gap: 0.5rem;
+  }
+
+  .imagen-vacia p {
+    margin: 0;
+    font-size: 0.75rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .imagen-vacia .btn-upload {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+    border-radius: 12px;
+  }
+
+  /* DOCUMENTOS */
+  .seccion-documentos {
+    min-width: 0;
+  }
+
+  .contenido-grid {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .seccion-header h3 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .documentos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .documento-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .documento-titulo-link {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    flex: 1;
+  }
+
+  .documento-titulo-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .empty-state-small {
+    text-align: center;
+    padding: 2rem;
+    color: #94a3b8;
+    font-style: italic;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  @media (max-width: 768px) {
+    .tab-btn {
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+    }
+
+    .tab-content-wrapper {
+      padding: 1.5rem;
+    }
+
+    .seccion-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .documento-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .documento-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>

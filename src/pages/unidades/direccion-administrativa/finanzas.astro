@@ -1,5 +1,51 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      const allowedRoles = ['editor'];
+      canCreate = allowedRoles.includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+let documentos: any[] = [];
+
+try {
+  const documentosData = await directus.request(
+    readItems('finanzas_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'orden'],
+      sort: ['orden']
+    })
+  );
+  documentos = documentosData || [];
+} catch (error) {
+  console.error('Error cargando finanzas:', error);
+}
 ---
 
 <IntranetLayout title="Finanzas">
@@ -10,4 +56,256 @@ import IntranetLayout from '../../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="finanzas-section">
+    <div class="container">
+      
+      <div class="seccion-header">
+        <h2 class="seccion-titulo">Documentos Finanzas</h2>
+        {canCreate && (
+          <button class="btn-upload" onclick="openDynamicModal('finanzas_documentos')">
+            Subir Documento
+          </button>
+        )}
+      </div>
+
+      {documentos.length > 0 ? (
+        <div class="documentos-list">
+          {documentos.map((doc) => {
+            const archivoId = typeof doc.archivo === 'string' ? doc.archivo : doc.archivo?.id;
+            const archivoUrl = archivoId ? getAssetUrl(archivoId) : '#';
+            const filename = typeof doc.archivo === 'object' ? doc.archivo.filename_download : '';
+
+            return (
+              <div class="documento-item">
+                <div class="documento-info">
+                  {doc.archivo ? (
+                    <a 
+                      href={archivoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="documento-titulo-link"
+                    >
+                      {doc.titulo}
+                    </a>
+                  ) : (
+                    <span class="documento-titulo">{doc.titulo}</span>
+                  )}
+                </div>
+                {canCreate && (
+                  <div class="documento-actions">
+                    <button
+                      class="btn-action btn-edit"
+                      onclick="openEditModal(this); event.stopPropagation();"
+                      data-item-id={doc.id}
+                      data-collection="finanzas_documentos"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      class="btn-action btn-delete"
+                      onclick="confirmDelete(this); event.stopPropagation();"
+                      data-item-id={doc.id}
+                      data-collection="finanzas_documentos"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <h3>No hay documentos disponibles</h3>
+          <p>{canCreate ? 'Sube el primer documento para comenzar' : 'Aún no hay contenido disponible'}</p>
+        </div>
+      )}
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .finanzas-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .seccion-titulo {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+    font-weight: 700;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .documentos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .documento-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+    gap: 1rem;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+    box-shadow: 0 2px 8px rgba(71, 172, 255, 0.15);
+  }
+
+  .documento-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .documento-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .documento-titulo-link {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    transition: all 0.2s;
+  }
+
+  .documento-titulo-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .documento-titulo {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 1.05rem;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .empty-state h3 {
+    margin: 0 0 0.5rem;
+    color: #1e293b;
+    font-size: 1.3rem;
+  }
+
+  .empty-state p {
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-edit:hover {
+    background: #1976D2;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  .btn-action.btn-delete:hover {
+    background: #d32f2f;
+  }
+
+  @media (max-width: 768px) {
+    .seccion-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+
+    .documento-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .documento-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>
