@@ -254,43 +254,7 @@ function getImageLayoutClass(imagenes: any[]): string {
           <div id="tab-noticias" class="tab-pane-v">
             <div class="seccion-header">
               <h2>Noticias</h2>
-              {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('redicon_noticias')">Nueva Noticia</button>
-              )}
             </div>
-            {noticias.length > 0 ? (
-              <div class="noticias-grid">
-                {noticias.map((noticia) => (
-                  <article class="noticia-card">
-                    {noticia.imagen_portada && (
-                      <a href={`/redicon/noticias/${noticia.slug}`} class="noticia-portada-link">
-                        <img src={getAssetUrl(noticia.imagen_portada)} alt={noticia.titulo} class="noticia-portada" loading="lazy" />
-                      </a>
-                    )}
-                    <div class="noticia-info">
-                      <h3 class="noticia-titulo">
-                        <a href={`/redicon/noticias/${noticia.slug}`}>{noticia.titulo}</a>
-                      </h3>
-                      <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
-                      {noticia.texto && (
-                        <p class="noticia-resumen">
-                          {noticia.texto.substring(0, 150)}{noticia.texto.length > 150 ? '...' : ''}
-                        </p>
-                      )}
-                      <a href={`/redicon/noticias/${noticia.slug}`} class="noticia-leer-mas">Leer más →</a>
-                    </div>
-                    {canCreate && (
-                      <div class="noticia-actions">
-                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={noticia.id} data-collection="redicon_noticias">Editar</button>
-                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={noticia.id} data-collection="redicon_noticias">Eliminar</button>
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p class="empty-state">No hay noticias disponibles</p>
-            )}
           </div>
 
         </div>

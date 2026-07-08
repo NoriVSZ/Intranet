@@ -1,11 +1,8 @@
 ---
 export const prerender = false;
-export async function getStaticPaths() {
-  return []; // SSR dinámico
-}
 
-import IntranetLayout from '../../../layouts/IntranetLayout.astro';
-import { directus, getAssetUrl } from '../../../lib/directus';
+import IntranetLayout from '../../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../../lib/directus';
 import { readItems } from '@directus/sdk';
 
 const { slug } = Astro.params;
@@ -26,7 +23,7 @@ try {
 }
 
 if (!noticia) {
-  return Astro.redirect('/redicon');
+  return Astro.redirect('/unidades/redicon');
 }
 
 function formatDate(fecha: string | undefined): string {
@@ -60,13 +57,17 @@ function getImageLayoutClass(imagenes: any[]): string {
     <div class="container">
       <article class="noticia-detalle">
         {noticia.imagen_portada && (
-          <img src={getAssetUrl(noticia.imagen_portada)} alt={noticia.titulo} class="noticia-portada-grande" />
+          <img src={getAssetUrl(noticia.imagen_portada)} alt={noticia.titulo} class="noticia-portada" />
         )}
         
         <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
         
         {noticia.texto && (
-          <div class="noticia-texto" set:html={noticia.texto.replace(/\n/g, '<br>')}></div>
+          <div class="noticia-texto">
+            {noticia.texto.split('\n').map((parrafo: string) => (
+              <p>{parrafo}</p>
+            ))}
+          </div>
         )}
 
         {noticia.imagenes && noticia.imagenes.length > 0 && (
@@ -77,7 +78,7 @@ function getImageLayoutClass(imagenes: any[]): string {
           </div>
         )}
 
-        <a href="/redicon" class="btn-volver">← Volver a Noticias</a>
+        <a href="/unidades/redicon" class="btn-volver">← Volver a REDICON</a>
       </article>
     </div>
   </section>
@@ -86,9 +87,23 @@ function getImageLayoutClass(imagenes: any[]): string {
 <style>
   .noticia-detalle-section { padding: 3rem 0; }
   .noticia-detalle { max-width: 900px; margin: 0 auto; }
-  .noticia-portada-grande { width: 100%; max-height: 500px; object-fit: cover; border-radius: 12px; margin-bottom: 2rem; }
+  .noticia-portada { width: 100%; max-height: 500px; object-fit: cover; border-radius: 12px; margin-bottom: 2rem; }
   .noticia-fecha { color: #94a3b8; font-size: 1rem; display: block; margin-bottom: 2rem; }
-  .noticia-texto { font-size: 1.1rem; line-height: 1.8; color: #475569; margin-bottom: 3rem; }
+  
+  .noticia-texto {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #475569;
+    margin-bottom: 3rem;
+  }
+  
+  .noticia-texto p {
+    margin-bottom: 1.5rem;
+  }
+  
+  .noticia-texto p:last-child {
+    margin-bottom: 0;
+  }
   
   .imagenes-gallery { display: grid; gap: 1rem; margin: 2rem 0; }
   .layout-1-img { grid-template-columns: 1fr; }
@@ -103,7 +118,7 @@ function getImageLayoutClass(imagenes: any[]): string {
   .layout-many-imgs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
   .layout-many-imgs img { width: 100%; height: 250px; object-fit: cover; border-radius: 8px; }
   
-  .btn-volver { display: inline-block; color: #47acff; text-decoration: none; font-weight: 600; margin-top: 2rem; transition: color 0.2s; }
+  .btn-volver { display: inline-block; color: #47acff; text-decoration: none; font-weight: 600; margin-top: 2rem; }
   .btn-volver:hover { color: #358fd4; }
   
   @media (max-width: 768px) {

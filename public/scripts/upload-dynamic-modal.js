@@ -158,8 +158,8 @@ const modalConfigs = {
         required: true,
         label: 'Slug (URL amigable)',
         placeholder: 'Ej: nueva-capacitacion-disponible',
-        help: 'Solo minúsculas, números y guiones. Sin espacios ni tildes.',
-        class: 'slug-target'
+        class: 'slug-target',
+        help: 'Se genera automáticamente desde el título'
       },
       {
         name: 'imagen_portada',
@@ -171,11 +171,11 @@ const modalConfigs = {
       },
       {
         name: 'texto',
-        type: 'wysiwyg',
+        type: 'textarea',
         required: true,
         label: 'Texto de la Noticia',
-        placeholder: 'Escribe el contenido de la noticia...',
-        help: 'Puedes usar saltos de línea para separar párrafos'
+        placeholder: 'Escribe el contenido de la noticia...\n\nPuedes usar saltos de línea para separar párrafos.',
+        help: 'Usa saltos de línea para separar párrafos'
       },
       {
         name: 'imagenes',
@@ -183,10 +183,10 @@ const modalConfigs = {
         required: false,
         label: 'Galería de Imágenes',
         accept: 'image/*',
-        help: 'Imágenes adicionales para la noticia (opcional)'
+        help: 'Imágenes adicionales (opcional)'
       }
     ],
-    features: ['auto-slug', 'gallery-drag-drop', 'wysiwyg']
+    features: ['auto-slug']  // ← QUITADO 'wysiwyg' y 'gallery-drag-drop'
   },
   'desarrollo_mision': {
     title: 'Configurar Misión',
