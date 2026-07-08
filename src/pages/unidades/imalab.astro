@@ -1,5 +1,69 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      canCreate = ['editor'].includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+let contenido: any = null;
+let documentos: any[] = [];
+
+try {
+  // Cargar contenido/imagen
+  const contenidoData = await directus.request(
+    readItems('imalab_contenido', {
+      fields: ['id', 'imagen'],
+      limit: 1
+    })
+  );
+  contenido = contenidoData?.[0] || null;
+
+  // Cargar documentos
+  const docsData = await directus.request(
+    readItems('imalab_documentos', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['orden', 'titulo']
+    })
+  );
+  documentos = docsData || [];
+
+} catch (error) {
+  console.error('Error cargando IMALAB:', error);
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
 ---
 
 <IntranetLayout title="IMALAB">
@@ -10,4 +74,339 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="imalab-section">
+    <div class="container">
+      
+      <div class="imalab-layout">
+        <!-- SECCIÓN IZQUIERDA: DOCUMENTOS -->
+        <div class="documentos-wrapper">
+          <div class="seccion-header">
+            <h2>Documentos</h2>
+            {canCreate && (
+              <button class="btn-upload" onclick="openDynamicModal('imalab_documentos')">
+                Subir Documento
+              </button>
+            )}
+          </div>
+
+          {documentos.length > 0 ? (
+            <div class="documentos-list">
+              {documentos.map((doc) => (
+                <div class="documento-item">
+                  <div class="documento-info">
+                    <span class="documento-icon"></span>
+                    <a 
+                      href={getAssetUrl(doc.archivo)} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      class="documento-link"
+                    >
+                      {doc.titulo}
+                    </a>
+                  </div>
+                  <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
+                  {canCreate && (
+                    <div class="documento-actions">
+                      <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="imalab_documentos">Editar</button>
+                      <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="imalab_documentos">Eliminar</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div class="empty-state">
+              No hay documentos disponibles
+            </div>
+          )}
+        </div>
+
+        <!-- SECCIÓN DERECHA: IMAGEN -->
+        <div class="imagen-wrapper">
+          {contenido?.imagen ? (
+            <img 
+              src={getAssetUrl(contenido.imagen)} 
+              alt="IMALAB" 
+              class="imalab-imagen"
+            />
+          ) : (
+            <div class="imagen-vacia">
+              {canCreate && (
+                <button class="btn-upload-imagen" onclick="openDynamicModal('imalab_contenido')">
+                  + Subir Imagen
+                </button>
+              )}
+            </div>
+          )}
+          
+          {canCreate && contenido && (
+            <button class="btn-edit-imagen" onclick="openEditModal(this)" data-item-id={contenido.id} data-collection="imalab_contenido">
+              ✏️
+            </button>
+          )}
+        </div>
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<style>
+  .imalab-section {
+    padding: 2rem 0 4rem;
+  }
+
+  .imalab-layout {
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  /* SECCIÓN DOCUMENTOS */
+  .documentos-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .seccion-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  .documentos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .documento-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .documento-info {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .documento-icon {
+    font-size: 1.5rem;
+  }
+
+  .documento-link {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  .documento-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .documento-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  /* SECCIÓN IMAGEN */
+  .imagen-wrapper {
+    position: relative;
+    width: 250px;
+    height: 250px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .imalab-imagen {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #47acff;
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.2);
+  }
+
+  .imagen-vacia {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px dashed #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+  }
+
+  .btn-edit-imagen {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background: rgba(71, 172, 255, 0.95);
+    color: #fff;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .imagen-wrapper:hover .btn-edit-imagen {
+    opacity: 1;
+  }
+
+  .btn-upload-imagen {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload-imagen:hover {
+    background: #358fd4;
+  }
+
+  /* BOTONES DE ACCIÓN */
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit {
+    background: #2196F3;
+    color: white;
+  }
+
+  .btn-action.btn-delete {
+    background: #f44336;
+    color: white;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .imalab-layout {
+      flex-direction: column-reverse;
+      align-items: center;
+    }
+
+    .documentos-wrapper {
+      width: 100%;
+    }
+
+    .imagen-wrapper {
+      margin-bottom: 2rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .documento-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .documento-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .seccion-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .btn-upload {
+      width: 100%;
+    }
+  }
+</style>
