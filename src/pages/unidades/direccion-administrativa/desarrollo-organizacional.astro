@@ -72,10 +72,21 @@ try {
   );
   anexos = anexosData || [];
 
-  // ACTIVIDADES (SIN medios para probar)
+// ACTIVIDADES (con medios anidados)
 const actData = await directus.request(
   readItems('desarrollo_actividades', {
-    fields: ['id', 'titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'orden'],
+    fields: [
+      'id', 
+      'titulo', 
+      'descripcion', 
+      'fecha_subida', 
+      'imagen_portada', 
+      'archivo_pdf', 
+      'orden',
+      {
+        medios: ['id', 'archivo', 'tipo_medio', 'orden']
+      }
+    ],
     sort: ['-fecha_subida']
   })
 );
@@ -142,6 +153,11 @@ const tabsHorizontales = [
   { id: 'h3', nombre: 'HISTORIA' }
 ];
 
+// Tab adicional solo para editores
+if (canCreate) {
+  tabsHorizontales.push({ id: 'v3', nombre: 'EDICIÓN PROGRAMA MANUAL' });
+}
+
 const tabsVerticales = [
   { id: 'v1', nombre: 'NUESTROS ANEXOS' },
   { id: 'v2', nombre: 'ACTIVIDADES' },
@@ -184,7 +200,7 @@ const tabsVerticales = [
             <button 
               class={`tab-v-btn ${index === 0 ? 'active' : ''}`}
               data-tab-v={tab.id}
-              onclick={`switchTab('${tab.id}')`}
+              onclick={tab.id === 'v3' && programaAnual ? `openProgramaAnual('${getAssetUrl(programaAnual.archivo)}', event)` : `switchTab('${tab.id}')`}
             >
               {tab.nombre}
             </button>
@@ -262,7 +278,7 @@ const tabsVerticales = [
               <div class="historia-content">
                 <div class="historia-texto" set:html={historia.texto.replace(/\n/g, '<br>')}></div>
                 {canCreate && (
-                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">✏️ Editar</button>
+                  <button class="btn-edit-float" onclick="openEditModal(this)" data-item-id={historia.id} data-collection="desarrollo_historia">Editar</button>
                 )}
               </div>
             ) : (
@@ -354,13 +370,18 @@ const tabsVerticales = [
                           const medios = prepararMediosParaModal(act);
                           const mediosJson = JSON.stringify(medios).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
                           const fechaFormateada = formatDate(act.fecha_subida);
+                          const tieneMedios = medios.length > 0;
+                          const tienePdf = act.archivo_pdf;
+                          const pdfUrl = tienePdf ? getAssetUrl(act.archivo_pdf) : '';
+                          const accionPrimaria = tieneMedios ? `openArticuloGaleria(${mediosJson}, 0)` : `window.open('${pdfUrl}', '_blank')`;
+                          const textoPrimario = tieneMedios ? 'Ver Galería' : 'Abrir';
 
                           return (
                             <article class="galeria-articulo">
                               {portadaUrl ? (
                                 <div
                                   class="galeria-portada-wrapper"
-                                  onclick={`openArticuloGaleria(${mediosJson}, 0)`}
+                                  onclick={accionPrimaria}
                                   role="button"
                                   tabindex="0"
                                 >
@@ -371,7 +392,7 @@ const tabsVerticales = [
                                     loading="lazy"
                                   />
                                   <div class="galeria-overlay">
-                                    <span class="galeria-ver">Ver Galería</span>
+                                    <span class="galeria-ver">{textoPrimario}</span>
                                   </div>
                                 </div>
                               ) : (
@@ -382,7 +403,7 @@ const tabsVerticales = [
                               <div class="galeria-info">
                                 <h4
                                   class="galeria-titulo"
-                                  onclick={`openArticuloGaleria(${mediosJson})`}
+                                  onclick={accionPrimaria}
                                 >
                                   {act.titulo}
                                 </h4>
@@ -441,14 +462,18 @@ const tabsVerticales = [
               <div class="programa-card">
                 <div class="programa-icon"></div>
                 <div class="programa-info">
-                  <h3>{programaAnual.titulo || 'Programa Anual'}</h3>
+                  <a 
+                    href={getAssetUrl(programaAnual.archivo)} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    class="programa-titulo-link"
+                  >
+                    {programaAnual.titulo || 'Programa Anual'}
+                  </a>
                   {programaAnual.fecha_subida && (
                     <span class="programa-fecha">{formatDate(programaAnual.fecha_subida)}</span>
                   )}
                 </div>
-                <a href={getAssetUrl(programaAnual.archivo)} target="_blank" rel="noopener noreferrer" class="btn-descargar">
-                  Descargar PDF
-                </a>
                 {canCreate && (
                   <div class="programa-actions">
                     <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={programaAnual.id} data-collection="desarrollo_programa_anual">Editar</button>
@@ -466,7 +491,7 @@ const tabsVerticales = [
             <div class="seccion-header">
               <h2>Talleres Online</h2>
               {canCreate && (
-                <button class="btn-upload" onclick="openDynamicModal('desarrollo_talleres')">+ Subir Taller</button>
+                <button class="btn-upload" onclick="openDynamicModal('desarrollo_talleres')">Subir Taller</button>
               )}
             </div>
 
@@ -481,7 +506,6 @@ const tabsVerticales = [
                       {t.imagen_portada ? (
                         <a href={urlAbrir} target="_blank" rel="noopener noreferrer" class="taller-imagen-link">
                           <img src={getAssetUrl(t.imagen_portada)} alt={t.titulo} class="taller-imagen" />
-                          {tienePdf && <span class="badge-pdf">PDF</span>}
                         </a>
                       ) : (
                         <a href={urlAbrir} target="_blank" rel="noopener noreferrer" class="taller-imagen-link placeholder">
@@ -529,9 +553,21 @@ const tabsVerticales = [
 <script is:inline src="/scripts/galeria-preview-modal.js"></script>
 
 <script is:inline>
+
+  window.openProgramaAnual = function(pdfUrl, event) {
+    const btnSubir = document.querySelector('[data-tab-v="v3"] + .contenido-area .btn-upload');
+    if (btnSubir) {
+      switchTab('v3');
+    } else {
+      event.preventDefault();
+      event.stopPropagation();
+      window.open(pdfUrl, '_blank');
+    }
+  };
+
   // Función para cambiar de tab
   window.switchTab = function(tabId, updateHash = true) {
-    const isHorizontal = tabId.startsWith('h');
+    const isHorizontal = tabId.startsWith('h') || tabId === 'v3';
     
     document.querySelectorAll('.tab-h-btn').forEach(function(btn) {
       btn.classList.remove('active');
@@ -603,6 +639,29 @@ const tabsVerticales = [
 </script>
 
 <style>
+  .programa-titulo-link {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.1rem;
+    transition: all 0.2s;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .programa-titulo-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .programa-info {
+    flex: 1;
+  }
+
+  .programa-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+  }
   .desarrollo-section { padding: 2rem 0 4rem; }
 
   /* TABS HORIZONTALES */
