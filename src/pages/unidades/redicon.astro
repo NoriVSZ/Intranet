@@ -1,5 +1,98 @@
 ---
+export const prerender = false;
+
 import IntranetLayout from '../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const DIRECTUS_URL = import.meta.env.DIRECTUS_URL || 'http://intranet-directus:8055';
+const PUBLIC_DIRECTUS_URL = import.meta.env.PUBLIC_DIRECTUS_URL || 'http://intranet2.hospital.fach.cl:8055';
+
+let userRole = null;
+let canCreate = false;
+
+try {
+  const session = Astro.cookies.get('directus_session_token');
+  if (session?.value) {
+    const userRes = await fetch(`${DIRECTUS_URL}/users/me?fields=role.name`, {
+      headers: {
+        'Cookie': `directus_session_token=${session.value}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (userRes.ok) {
+      const userData = await userRes.json();
+      userRole = userData.data?.role?.name;
+      canCreate = ['editor'].includes(userRole);
+    }
+  }
+} catch (error) {
+  console.error('Error verificando rol:', error);
+}
+
+// Cargar datos de cada tab
+let instructivos: any[] = [];
+let procedimientos: any[] = [];
+let protocolos: any[] = [];
+let programas: any[] = [];
+let noticias: any[] = [];
+
+try {
+  const [instructivosData, procedimientosData, protocolosData, programasData, noticiasData] = await Promise.all([
+    directus.request(readItems('redicon_instructivos', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['orden']
+    })),
+    directus.request(readItems('redicon_procedimientos', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['orden']
+    })),
+    directus.request(readItems('redicon_protocolos', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['orden']
+    })),
+    directus.request(readItems('redicon_programas', {
+      fields: ['id', 'titulo', 'archivo', 'fecha_subida', 'orden'],
+      sort: ['orden']
+    })),
+    directus.request(readItems('redicon_noticias', {
+      fields: [
+        'id', 'titulo', 'slug', 'imagen_portada', 'fecha_subida', 
+        'texto', { imagenes: ['id', 'redicon_noticias_id', 'directus_files_id'] }
+      ],
+      sort: ['-fecha_subida']
+    }))
+  ]);
+
+  instructivos = instructivosData || [];
+  procedimientos = procedimientosData || [];
+  protocolos = protocolosData || [];
+  programas = programasData || [];
+  noticias = noticiasData || [];
+
+} catch (error) {
+  console.error('Error cargando REDICON:', error);
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
+
+// Función para determinar layout de imágenes según cantidad
+function getImageLayoutClass(imagenes: any[]): string {
+  const count = imagenes?.length || 0;
+  if (count === 0) return 'layout-none';
+  if (count === 1) return 'layout-1-img';
+  if (count === 2) return 'layout-2-imgs';
+  if (count === 3) return 'layout-3-imgs';
+  if (count === 4) return 'layout-4-imgs';
+  return 'layout-many-imgs';
+}
 ---
 
 <IntranetLayout title="REDICON">
@@ -10,4 +103,627 @@ import IntranetLayout from '../../layouts/IntranetLayout.astro';
       </div>
     </header>
   </Fragment>
+
+  <section class="redicon-section">
+    <div class="container">
+      
+      <!-- TABS VERTICALES -->
+      <div class="tabs-verticales-wrapper">
+        <nav class="tabs-verticales">
+          <button class="tab-v-btn active" data-tab="instructivos" onclick="switchTab('instructivos')">
+            Instructivos
+          </button>
+          <button class="tab-v-btn" data-tab="procedimientos" onclick="switchTab('procedimientos')">
+            Procedimientos
+          </button>
+          <button class="tab-v-btn" data-tab="protocolos" onclick="switchTab('protocolos')">
+            Protocolos
+          </button>
+          <button class="tab-v-btn" data-tab="programas" onclick="switchTab('programas')">
+            Programas
+          </button>
+          <button class="tab-v-btn" data-tab="noticias" onclick="switchTab('noticias')">
+            Noticias
+          </button>
+        </nav>
+
+        <!-- CONTENIDO -->
+        <div class="contenido-area">
+
+          <!-- TAB: INSTRUCTIVOS -->
+          <div id="tab-instructivos" class="tab-pane-v active">
+            <div class="seccion-header">
+              <h2>Instructivos</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_instructivos')">+ Subir Instructivo</button>
+              )}
+            </div>
+            {instructivos.length > 0 ? (
+              <div class="documentos-list">
+                {instructivos.map((doc) => (
+                  <div class="documento-item">
+                    <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
+                      {doc.titulo}
+                    </a>
+                    <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
+                    {canCreate && (
+                      <div class="documento-actions">
+                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="redicon_instructivos">Editar</button>
+                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="redicon_instructivos">Eliminar</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state">No hay instructivos disponibles</p>
+            )}
+          </div>
+
+          <!-- TAB: PROCEDIMIENTOS -->
+          <div id="tab-procedimientos" class="tab-pane-v">
+            <div class="seccion-header">
+              <h2>Procedimientos</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_procedimientos')">+ Subir Procedimiento</button>
+              )}
+            </div>
+            {procedimientos.length > 0 ? (
+              <div class="documentos-list">
+                {procedimientos.map((doc) => (
+                  <div class="documento-item">
+                    <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
+                      {doc.titulo}
+                    </a>
+                    <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
+                    {canCreate && (
+                      <div class="documento-actions">
+                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="redicon_procedimientos">Editar</button>
+                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="redicon_procedimientos">Eliminar</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state">No hay procedimientos disponibles</p>
+            )}
+          </div>
+
+          <!-- TAB: PROTOCOLOS -->
+          <div id="tab-protocolos" class="tab-pane-v">
+            <div class="seccion-header">
+              <h2>Protocolos</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_protocolos')">+ Subir Protocolo</button>
+              )}
+            </div>
+            {protocolos.length > 0 ? (
+              <div class="documentos-list">
+                {protocolos.map((doc) => (
+                  <div class="documento-item">
+                    <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
+                      {doc.titulo}
+                    </a>
+                    <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
+                    {canCreate && (
+                      <div class="documento-actions">
+                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="redicon_protocolos">Editar</button>
+                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="redicon_protocolos">Eliminar</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state">No hay protocolos disponibles</p>
+            )}
+          </div>
+
+          <!-- TAB: PROGRAMAS -->
+          <div id="tab-programas" class="tab-pane-v">
+            <div class="seccion-header">
+              <h2>Programas</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_programas')">+ Subir Programa</button>
+              )}
+            </div>
+            {programas.length > 0 ? (
+              <div class="documentos-list">
+                {programas.map((doc) => (
+                  <div class="documento-item">
+                    <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
+                      {doc.titulo}
+                    </a>
+                    <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
+                    {canCreate && (
+                      <div class="documento-actions">
+                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={doc.id} data-collection="redicon_programas">Editar</button>
+                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={doc.id} data-collection="redicon_programas">Eliminar</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state">No hay programas disponibles</p>
+            )}
+          </div>
+
+          <!-- TAB: NOTICIAS -->
+          <div id="tab-noticias" class="tab-pane-v">
+            <div class="seccion-header">
+              <h2>Noticias</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_noticias')">Nueva Noticia</button>
+              )}
+            </div>
+            {noticias.length > 0 ? (
+              <div class="noticias-grid">
+                {noticias.map((noticia) => (
+                  <article class="noticia-card">
+                    {noticia.imagen_portada && (
+                      <a href={`/redicon/noticias/${noticia.slug}`} class="noticia-portada-link">
+                        <img src={getAssetUrl(noticia.imagen_portada)} alt={noticia.titulo} class="noticia-portada" loading="lazy" />
+                      </a>
+                    )}
+                    <div class="noticia-info">
+                      <h3 class="noticia-titulo">
+                        <a href={`/redicon/noticias/${noticia.slug}`}>{noticia.titulo}</a>
+                      </h3>
+                      <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
+                      {noticia.texto && (
+                        <p class="noticia-resumen">
+                          {noticia.texto.substring(0, 150)}{noticia.texto.length > 150 ? '...' : ''}
+                        </p>
+                      )}
+                      <a href={`/redicon/noticias/${noticia.slug}`} class="noticia-leer-mas">Leer más →</a>
+                    </div>
+                    {canCreate && (
+                      <div class="noticia-actions">
+                        <button class="btn-action btn-edit" onclick="openEditModal(this)" data-item-id={noticia.id} data-collection="redicon_noticias">Editar</button>
+                        <button class="btn-action btn-delete" onclick="confirmDelete(this)" data-item-id={noticia.id} data-collection="redicon_noticias">Eliminar</button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-state">No hay noticias disponibles</p>
+            )}
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
 </IntranetLayout>
+
+<script is:inline set:html={`
+  window.DIRECTUS_URL = "${PUBLIC_DIRECTUS_URL}";
+`}></script>
+
+{canCreate && (
+  <>
+    <script is:inline src="/scripts/action-buttons.v2.js"></script>
+    <script is:inline src="/scripts/procedimiento-edit-modal.js"></script>
+    <script is:inline src="/scripts/upload-dynamic-modal.js"></script>
+  </>
+)}
+
+<script is:inline>
+  // Lista de tabs válidos para esta página
+  const validTabs = ['instructivos', 'procedimientos', 'protocolos', 'programas', 'noticias'];
+
+  window.switchTab = function(tabId) {
+    // Validar que el tab exista
+    if (!validTabs.includes(tabId)) return;
+
+    // Desactivar todos
+    document.querySelectorAll('.tab-v-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-pane-v').forEach(pane => pane.classList.remove('active'));
+    
+    // Activar el seleccionado
+    const btn = document.querySelector(`[data-tab="${tabId}"]`);
+    const pane = document.getElementById(`tab-${tabId}`);
+    
+    if (btn) btn.classList.add('active');
+    if (pane) pane.classList.add('active');
+    
+    // Guardar en la URL (usa replaceState para no recargar ni saltar)
+    history.replaceState(null, '', `#${tabId}`);
+  };
+
+  // Al cargar la página, verificar si hay un tab en la URL
+  document.addEventListener('DOMContentLoaded', function() {
+    const hash = window.location.hash.replace('#', '');
+    
+    if (hash && validTabs.includes(hash)) {
+      // Si hay un hash válido, cargar ese tab
+      window.switchTab(hash);
+    } else {
+      // Si no, cargar el primero por defecto
+      window.switchTab('instructivos');
+    }
+  });
+</script>
+
+<style>
+  .redicon-section { padding: 2rem 0 4rem; }
+
+  /* TABS VERTICALES */
+  .tabs-verticales-wrapper {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 2rem;
+  }
+
+  .tabs-verticales {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-self: start;
+  }
+
+  .tab-v-btn {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #64748b;
+    transition: all 0.2s;
+    text-align: left;
+    font-size: 0.95rem;
+  }
+
+  .tab-v-btn:hover {
+    background: #f1f5f9;
+    color: #47acff;
+    border-color: #47acff;
+  }
+
+  .tab-v-btn.active {
+    background: #47acff;
+    color: #fff;
+    border-color: #47acff;
+  }
+
+  .contenido-area {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 2rem;
+    min-height: 500px;
+  }
+
+  .tab-pane-v { display: none; }
+  .tab-pane-v.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECCIÓN HEADER */
+  .seccion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid #47acff;
+  }
+
+  .seccion-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+
+  .btn-upload {
+    background: #47acff;
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-upload:hover {
+    background: #358fd4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(71, 172, 255, 0.3);
+  }
+
+  /* DOCUMENTOS LIST */
+  .documentos-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .documento-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
+  }
+
+  .documento-link {
+    flex: 1;
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  .documento-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
+  }
+
+  .documento-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .documento-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* NOTICIAS GRID */
+  .noticias-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 2rem;
+  }
+
+  .noticia-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .noticia-card:hover {
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    border-color: #47acff;
+    transform: translateY(-4px);
+  }
+
+  .noticia-portada-link {
+    display: block;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+  }
+
+  .noticia-portada {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .noticia-portada-link:hover .noticia-portada {
+    transform: scale(1.05);
+  }
+
+  .noticia-info {
+    padding: 1.5rem;
+  }
+
+  .noticia-titulo {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
+  }
+
+  .noticia-titulo a {
+    color: #1e293b;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .noticia-titulo a:hover {
+    color: #47acff;
+  }
+
+  .noticia-fecha {
+    display: block;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .noticia-resumen {
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+
+  .noticia-leer-mas {
+    color: #47acff;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  .noticia-leer-mas:hover {
+    color: #358fd4;
+  }
+
+  .noticia-actions {
+    padding: 0 1.5rem 1.5rem;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* PÁGINA DE NOTICIA INDIVIDUAL */
+  .noticia-detalle {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .noticia-detalle .noticia-titulo-principal {
+    font-size: 2.5rem;
+    color: #1e293b;
+    margin: 0 0 1rem;
+    line-height: 1.2;
+  }
+
+  .noticia-detalle .noticia-fecha {
+    font-size: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .noticia-detalle .noticia-portada-grande {
+    width: 100%;
+    max-height: 500px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .noticia-detalle .noticia-texto {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #475569;
+    margin-bottom: 3rem;
+  }
+
+  /* LAYOUTS DE IMÁGENES */
+  .imagenes-gallery {
+    display: grid;
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .layout-1-img {
+    grid-template-columns: 1fr;
+  }
+
+  .layout-1-img img {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .layout-2-imgs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .layout-2-imgs img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .layout-3-imgs {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+
+  .layout-3-imgs img:first-child {
+    grid-row: span 2;
+    height: 100%;
+    min-height: 400px;
+  }
+
+  .layout-3-imgs img:not(:first-child) {
+    height: 195px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .layout-4-imgs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .layout-4-imgs img {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .layout-many-imgs {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+
+  .layout-many-imgs img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+
+  .btn-action {
+    padding: 0.4rem 0.8rem;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-action.btn-edit { background: #2196F3; color: white; }
+  .btn-action.btn-delete { background: #f44336; color: white; }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    border: 2px dashed #cbd5e1;
+    color: #64748b;
+  }
+
+  @media (max-width: 900px) {
+    .tabs-verticales-wrapper {
+      grid-template-columns: 1fr;
+    }
+    .tabs-verticales {
+      flex-direction: row;
+      overflow-x: auto;
+    }
+    .tab-v-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .noticias-grid {
+      grid-template-columns: 1fr;
+    }
+    .layout-2-imgs,
+    .layout-3-imgs,
+    .layout-4-imgs {
+      grid-template-columns: 1fr;
+    }
+    .layout-3-imgs img,
+    .layout-4-imgs img,
+    .layout-many-imgs img {
+      height: 250px;
+    }
+  }
+</style>
