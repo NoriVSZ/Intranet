@@ -5,6 +5,26 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'redicon_instructivos':{
+    title: 'Editar Instructivo',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'redicon_procedimientos':{
+    title: 'Editar Procedimiento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'redicon_protocolos':{
+    title: 'Editar Protocolo',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'redicon_programas':{
+    title: 'Editar Programa',
+    fields: ['titulo', 'archivo', 'orden']
+  },
+  'redicon_noticias':{
+    title: 'Editar Noticia',
+    fields: ['titulo', 'slug', 'imagen_portada', 'texto', 'imagenes']
+  },
   'desarrollo_programa_anual': {
     title: 'Editar programa anual',
     fields: ['archivo']

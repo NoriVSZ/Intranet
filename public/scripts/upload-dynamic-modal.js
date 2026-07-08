@@ -5,6 +5,189 @@
 
 // Configuración por colección
 const modalConfigs = {
+  // ==========================================
+  // REDICON - INSTRUCTIVOS
+  // ==========================================
+  'redicon_instructivos': {
+    title: 'Subir Instructivo',
+    collection: 'redicon_instructivos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Instructivo de Operación'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf,.doc,.docx',
+        help: 'PDF o documento Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los instructivos'
+      }
+    ]
+  },
+
+  // ==========================================
+  // REDICON - PROCEDIMIENTOS
+  // ==========================================
+  'redicon_procedimientos': {
+    title: 'Subir Procedimiento',
+    collection: 'redicon_procedimientos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Procedimiento de Atención'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf,.doc,.docx',
+        help: 'PDF o documento Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los procedimientos'
+      }
+    ]
+  },
+
+  // ==========================================
+  // REDICON - PROTOCOLOS
+  // ==========================================
+  'redicon_protocolos': {
+    title: 'Subir Protocolo',
+    collection: 'redicon_protocolos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Protocolo de Seguridad'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf,.doc,.docx',
+        help: 'PDF o documento Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los protocolos'
+      }
+    ]
+  },
+
+  // ==========================================
+  // REDICON - PROGRAMAS
+  // ==========================================
+  'redicon_programas': {
+    title: 'Subir Programa',
+    collection: 'redicon_programas',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título',
+        placeholder: 'Ej: Programa Anual 2026'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf,.doc,.docx',
+        help: 'PDF o documento Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los programas'
+      }
+    ]
+  },
+
+  // ==========================================
+  // REDICON - NOTICIAS
+  // ==========================================
+  'redicon_noticias': {
+    title: 'Nueva Noticia',
+    collection: 'redicon_noticias',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título de la Noticia',
+        placeholder: 'Ej: Nueva capacitación disponible',
+        class: 'slug-source'
+      },
+      {
+        name: 'slug',
+        type: 'text',
+        required: true,
+        label: 'Slug (URL amigable)',
+        placeholder: 'Ej: nueva-capacitacion-disponible',
+        help: 'Solo minúsculas, números y guiones. Sin espacios ni tildes.',
+        class: 'slug-target'
+      },
+      {
+        name: 'imagen_portada',
+        type: 'file',
+        required: false,
+        label: 'Imagen de Portada',
+        accept: 'image/*',
+        help: 'Imagen principal de la noticia (JPG, PNG)'
+      },
+      {
+        name: 'texto',
+        type: 'wysiwyg',
+        required: true,
+        label: 'Texto de la Noticia',
+        placeholder: 'Escribe el contenido de la noticia...',
+        help: 'Puedes usar saltos de línea para separar párrafos'
+      },
+      {
+        name: 'imagenes',
+        type: 'multi-file',
+        required: false,
+        label: 'Galería de Imágenes',
+        accept: 'image/*',
+        help: 'Imágenes adicionales para la noticia (opcional)'
+      }
+    ],
+    features: ['auto-slug', 'gallery-drag-drop', 'wysiwyg']
+  },
   'desarrollo_mision': {
     title: 'Configurar Misión',
     collection: 'desarrollo_mision',
@@ -1511,6 +1694,20 @@ function renderField(field, options = {}) {
   const defaultValue = options[field.name] || '';
   
   switch(field.type) {
+    case 'datetime':
+      return `
+        <div class="form-group">
+          <label for="${field.name}">${field.label} ${required}</label>
+          <input 
+            type="datetime-local" 
+            id="${field.name}" 
+            name="${field.name}" 
+            ${field.required ? 'required' : ''}
+            value="${defaultValue}"
+          />
+          ${helpText}
+        </div>
+      `;
     case 'text':
       return `
         <div class="form-group">
@@ -1682,9 +1879,18 @@ function initFileInputs() {
 }
 
 // Inicializar TinyMCE
+// Inicializar TinyMCE
 function initTinyMCE() {
-  const textarea = document.querySelector('textarea[name="contenido"]');
-  if (!textarea) return;
+  // Buscar el primer campo wysiwyg de la configuración
+  const wysiwygField = Array.from(document.querySelectorAll('textarea'))
+    .find(textarea => {
+      const name = textarea.name;
+      // Verificar si este campo es wysiwyg según la configuración
+      // (esto se puede mejorar pasando la config como parámetro)
+      return true; // Por ahora buscamos cualquier textarea
+    });
+  
+  if (!wysiwygField) return;
   
   // Cargar TinyMCE desde CDN si no existe
   if (!window.tinymce) {
@@ -1695,17 +1901,17 @@ function initTinyMCE() {
       if (window.tinymce) {
         window.tinymce.baseURL = 'https://cdn.jsdelivr.net/npm/tinymce@6';
       }
-      initEditor();
+      initEditor(wysiwygField);
     };
     script.onerror = () => console.error('No se pudo cargar TinyMCE.');
     document.head.appendChild(script);
   } else {
-    initEditor();
+    initEditor(wysiwygField);
   }
 
-  function initEditor() {
+  function initEditor(editorTarget) {
     tinymce.init({
-      target: textarea,
+      target: editorTarget,
       height: 400,
       plugins: 'lists paste',
       toolbar: 'undo redo | bold italic | alignleft aligncenter alignright | bullist numlist | fontsizedecrease fontsizeincrease',
@@ -1849,24 +2055,30 @@ function getDragAfterElement(container, y) {
 
 // Manejar submit del formulario
 async function handleSubmit(form, config, btnSubmit, options = {}) {
-    if(config.features?.includes('wysiwyg')) {
-      const editor = tinymce.get('contenido');
+  // Validación de WYSIWYG (dinámica según el campo configurado)
+  if (config.features?.includes('wysiwyg')) {
+    const wysiwygField = config.fields.find(f => f.type === 'wysiwyg');
+    if (wysiwygField) {
+      const editor = tinymce.get(wysiwygField.name);
       if (editor) {
         const content = editor.getContent().trim();
         if (content === '') {
-          showStatus('El campo Contenido no puede estar vacío.', 'error');
+          showStatus(`El campo ${wysiwygField.label} no puede estar vacío.`, 'error');
           editor.focus();
           return;
         }
       }
     }
+  }
+  
   setLoading(true);
   showStatus('Subiendo contenido...', 'success');
   
+  // Declarar formData al inicio de la función
+  let formData = new FormData(form);
+  const uploadedFiles = {};
+  
   try {
-    const formData = new FormData(form);
-    const uploadedFiles = {};
-    
     // Subir archivos individuales
     for (const field of config.fields) {
       if (field.type === 'file' || field.type === 'multi-file') {
@@ -1891,19 +2103,16 @@ async function handleSubmit(form, config, btnSubmit, options = {}) {
     
     // Obtener contenido de TinyMCE si existe
     if (config.features?.includes('wysiwyg')) {
-      const editor = window.tinymce?.get('contenido');
-      const editorText = editor?.getContent({ format: 'text' })?.trim();
-      if (!editorText) {
-        showStatus('El contenido es obligatorio.', 'error');
-        setLoading(false);
-        return;
-      }
-      if (editor) {
-        formData.set('contenido', editor.getContent());
+      const wysiwygField = config.fields.find(f => f.type === 'wysiwyg');
+      if (wysiwygField) {
+        const editor = window.tinymce?.get(wysiwygField.name);
+        if (editor) {
+          const content = editor.getContent();
+          formData.set(wysiwygField.name, content);
+        }
       }
     }
     
-    // Preparar datos para Directus
     // Preparar datos para Directus
     const itemData = {};
     config.fields.forEach(field => {

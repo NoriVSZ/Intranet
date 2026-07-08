@@ -1,0 +1,113 @@
+---
+export const prerender = false;
+export async function getStaticPaths() {
+  return []; // SSR dinámico
+}
+
+import IntranetLayout from '../../../layouts/IntranetLayout.astro';
+import { directus, getAssetUrl } from '../../../lib/directus';
+import { readItems } from '@directus/sdk';
+
+const { slug } = Astro.params;
+
+let noticia: any = null;
+
+try {
+  const noticias = await directus.request(
+    readItems('redicon_noticias', {
+      filter: { slug: { _eq: slug } },
+      fields: ['id', 'titulo', 'slug', 'imagen_portada', 'fecha_subida', 'texto', { imagenes: ['id', 'archivo', 'orden'] }],
+      limit: 1
+    })
+  );
+  noticia = noticias?.[0] || null;
+} catch (error) {
+  console.error('Error cargando noticia:', error);
+}
+
+if (!noticia) {
+  return Astro.redirect('/redicon');
+}
+
+function formatDate(fecha: string | undefined): string {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CL', {
+    day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+}
+
+function getImageLayoutClass(imagenes: any[]): string {
+  const count = imagenes?.length || 0;
+  if (count === 0) return 'layout-none';
+  if (count === 1) return 'layout-1-img';
+  if (count === 2) return 'layout-2-imgs';
+  if (count === 3) return 'layout-3-imgs';
+  if (count === 4) return 'layout-4-imgs';
+  return 'layout-many-imgs';
+}
+---
+
+<IntranetLayout title={noticia.titulo}>
+  <Fragment slot="page-header">
+    <header class="page-header">
+      <div class="container">
+        <h1 class="entry-title">{noticia.titulo}</h1>
+      </div>
+    </header>
+  </Fragment>
+
+  <section class="noticia-detalle-section">
+    <div class="container">
+      <article class="noticia-detalle">
+        {noticia.imagen_portada && (
+          <img src={getAssetUrl(noticia.imagen_portada)} alt={noticia.titulo} class="noticia-portada-grande" />
+        )}
+        
+        <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
+        
+        {noticia.texto && (
+          <div class="noticia-texto" set:html={noticia.texto.replace(/\n/g, '<br>')}></div>
+        )}
+
+        {noticia.imagenes && noticia.imagenes.length > 0 && (
+          <div class={`imagenes-gallery ${getImageLayoutClass(noticia.imagenes)}`}>
+            {noticia.imagenes.map((img: any) => (
+              <img src={getAssetUrl(img.archivo)} alt={img.filename_download || 'Imagen'} loading="lazy" />
+            ))}
+          </div>
+        )}
+
+        <a href="/redicon" class="btn-volver">← Volver a Noticias</a>
+      </article>
+    </div>
+  </section>
+</IntranetLayout>
+
+<style>
+  .noticia-detalle-section { padding: 3rem 0; }
+  .noticia-detalle { max-width: 900px; margin: 0 auto; }
+  .noticia-portada-grande { width: 100%; max-height: 500px; object-fit: cover; border-radius: 12px; margin-bottom: 2rem; }
+  .noticia-fecha { color: #94a3b8; font-size: 1rem; display: block; margin-bottom: 2rem; }
+  .noticia-texto { font-size: 1.1rem; line-height: 1.8; color: #475569; margin-bottom: 3rem; }
+  
+  .imagenes-gallery { display: grid; gap: 1rem; margin: 2rem 0; }
+  .layout-1-img { grid-template-columns: 1fr; }
+  .layout-1-img img { width: 100%; height: 500px; object-fit: cover; border-radius: 8px; }
+  .layout-2-imgs { grid-template-columns: 1fr 1fr; }
+  .layout-2-imgs img { width: 100%; height: 400px; object-fit: cover; border-radius: 8px; }
+  .layout-3-imgs { grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .layout-3-imgs img:first-child { grid-row: span 2; height: 100%; min-height: 400px; object-fit: cover; border-radius: 8px; }
+  .layout-3-imgs img:not(:first-child) { height: 195px; object-fit: cover; border-radius: 8px; }
+  .layout-4-imgs { grid-template-columns: 1fr 1fr; }
+  .layout-4-imgs img { width: 100%; height: 300px; object-fit: cover; border-radius: 8px; }
+  .layout-many-imgs { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .layout-many-imgs img { width: 100%; height: 250px; object-fit: cover; border-radius: 8px; }
+  
+  .btn-volver { display: inline-block; color: #47acff; text-decoration: none; font-weight: 600; margin-top: 2rem; transition: color 0.2s; }
+  .btn-volver:hover { color: #358fd4; }
+  
+  @media (max-width: 768px) {
+    .layout-2-imgs, .layout-3-imgs, .layout-4-imgs, .layout-many-imgs { grid-template-columns: 1fr; }
+    .layout-3-imgs img, .layout-4-imgs img, .layout-many-imgs img { height: 250px; }
+  }
+</style>
