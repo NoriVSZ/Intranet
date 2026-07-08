@@ -5,9 +5,21 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'desarrollo_programa_anual': {
+    title: 'Editar programa anual',
+    fields: ['archivo']
+  },
+  'desarrollo_anexos': {
+    title: 'Editar Anexo',
+    fields: ['cargo', 'persona', 'anexo', 'orden_personal']
+  },
+  'desarrollo_quienes_somos':{
+    title: 'Editar Contenido',
+    fields: ['nombre', 'cargo', 'foto', 'orden']
+  },
   'desarrollo_actividades': { 
     title: 'Editar Actividad', 
-    fields: ['titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'galeria', 'orden'] 
+    fields: ['titulo', 'descripcion', 'fecha_subida', 'imagen_portada', 'archivo_pdf', 'medios', 'orden']
   },
   'estadisticas_inicio': {
     title: 'Cambiar Imagen',
@@ -816,7 +828,7 @@ async function openProcedimientoEditModal(itemId, collection) {
     const fechaFormateada = item.fecha_subida ? new Date(item.fecha_subida).toISOString().split('T')[0] : '';
 
     const archivoActual = {};
-    const camposArchivo = ['archivo', 'imagen', 'imagen_portada', 'archivo_pdf', 'logo', 'video', 'icono_boton'];
+    const camposArchivo = ['archivo', 'imagen', 'imagen_portada', 'archivo_pdf', 'logo', 'video', 'icono_boton', 'foto'];
     
     for (const campo of camposArchivo) {
       if (item[campo]) {
@@ -1419,6 +1431,31 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
         `;
         break;
 
+      case 'foto':
+        html += `
+          <div class="form-group">
+            <label>Foto Actual</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              ${archivoActual.foto || 'Sin archivo'}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-foto">Nueva Foto (opcional)</label>
+            <div class="file-input-wrapper">
+              <input 
+                type="file" 
+                id="edit-foto" 
+                name="foto" 
+                accept="image/*"
+              />
+              <div class="file-info" id="edit-foto-info"></div>
+            </div>
+            <small class="help-text">Deja vacío para mantener la imagen actual</small>
+          </div>
+        `;
+        break;
+
       case 'archivo_pdf':
         html += `
           <div class="form-group">
@@ -1440,6 +1477,20 @@ function generateFormFields(fields, item, fechaFormateada, archivoActual, config
               <div class="file-info" id="edit-archivo-pdf-info"></div>
             </div>
             <small class="help-text">Deja vacío para mantener el PDF actual</small>
+          </div>
+        `;
+        break;
+
+      case 'medios':
+        html += `
+          <div class="form-group">
+            <label>Medios Asociados</label>
+            <div class="file-info" style="background: #f5f5f5; padding: 0.75rem; border-radius: 4px;">
+              <p style="margin: 0; color: #666; font-size: 0.9rem;">
+                Los medios (imágenes/videos) se pueden agregar o editar desde el modal de actividades. 
+                Para modificar los medios, guarde los cambios de esta actividad y luego use el botón de edición nuevamente para actualizar.
+              </p>
+            </div>
           </div>
         `;
         break;
@@ -1505,6 +1556,8 @@ function initEditModalLogic(itemId, collection, config) {
   const archivoPdfInfo = document.getElementById('edit-archivo-pdf-info');
   const logoFileInput = document.getElementById('edit-logo');
   const logoInfo = document.getElementById('edit-logo-info');
+  const imagenInput = document.getElementById('edit-foto');
+  const imagenInfoInput = document.getElementById('edit-foto-info');
 
   if (!form) return;
 
@@ -1864,6 +1917,29 @@ function initEditModalLogic(itemId, collection, config) {
           }
           break;
 
+        case 'foto':
+          const nuevaFoto = document.getElementById('edit-foto')?.files?.[0];
+          if (nuevaFoto) {
+            const imagenFormData = new FormData();
+            imagenFormData.append('file', nuevaFoto);
+            imagenFormData.append('title', `foto - ${updateData.titulo || 'Documento'}`);
+            
+            const imagenResponse = await fetch(`${window.DIRECTUS_URL}/files`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Cookie': document.cookie },
+              body: imagenFormData
+            });
+            
+            if (!imagenResponse.ok) {
+              throw new Error('Error al subir la nueva imagen');
+            }
+            
+            const imagenData = await imagenResponse.json();
+            updateData.foto = imagenData.data?.id;
+          }
+          break;
+
         case 'archivo_pdf':
           const nuevoPdf = document.getElementById('edit-archivo-pdf')?.files?.[0];
           if (nuevoPdf) {
@@ -1885,6 +1961,10 @@ function initEditModalLogic(itemId, collection, config) {
             const pdfData = await pdfResponse.json();
             updateData.archivo_pdf = pdfData.data?.id;
           }
+          break;
+
+        case 'medios':
+          // Los medios se editan desde el modal de galería, no desde aquí
           break;
       
       }
