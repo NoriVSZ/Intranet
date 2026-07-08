@@ -5,6 +5,50 @@
 
 // Configuración por colección
 const modalConfigs = {
+  'imalab_contenido': {
+    title: 'Configurar IMALAB',
+    collection: 'imalab_contenido',
+    fields: [
+      {
+        name: 'imagen',
+        type: 'file',
+        required: true,
+        label: 'Imagen/Icono',
+        accept: 'image/*',
+        help: 'Imagen circular que se muestra a la derecha'
+      }
+    ]
+  },
+
+  'imalab_documentos': {
+    title: 'Subir Documento',
+    collection: 'imalab_documentos',
+    fields: [
+      {
+        name: 'titulo',
+        type: 'text',
+        required: true,
+        label: 'Título del Documento',
+        placeholder: 'Ej: Manual de Usuario IMALAB'
+      },
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Archivo',
+        accept: '.pdf,.doc,.docx',
+        help: 'PDF o documento Word'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar los documentos'
+      }
+    ]
+  },
   // ==========================================
   // REDICON - INSTRUCTIVOS
   // ==========================================

@@ -5,6 +5,14 @@
 
 // Configuración de campos por colección
 const editConfigs = {
+  'imalab_contenido': {
+    title: 'Editar IMALAB',
+    fields: ['imagen']
+  },
+  'imalab_documentos': {
+    title: 'Editar Documento',
+    fields: ['titulo', 'archivo', 'orden']
+  },
   'redicon_instructivos':{
     title: 'Editar Instructivo',
     fields: ['titulo', 'archivo', 'orden']
