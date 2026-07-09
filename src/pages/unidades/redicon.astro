@@ -236,7 +236,7 @@ function formatDate(fecha: string | undefined): string {
             )}
           </div>
 
-          <!-- TAB: NOTICIAS (ACTUALIZADO) -->
+          <!-- TAB: NOTICIAS (CORREGIDO) -->
           <div id="tab-noticias" class="tab-pane-v">
             <div class="seccion-header">
               <h2>Noticias</h2>
@@ -251,26 +251,31 @@ function formatDate(fecha: string | undefined): string {
                   const imgUrl = noticia.imagen_portada ? getAssetUrl(noticia.imagen_portada) : null;
                   
                   return (
-                    <a href={`/unidades/redicon/noticias/${noticia.slug}`} class="noticia-card">
-                      {imgUrl && (
-                        <div class="noticia-portada-wrapper">
-                          <img src={imgUrl} alt={noticia.titulo} class="noticia-portada" loading="lazy" />
-                        </div>
-                      )}
-                      <div class="noticia-info">
-                        <h3 class="noticia-titulo">{noticia.titulo}</h3>
-                        <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
-                        {noticia.texto && (
-                          <p class="noticia-resumen">
-                            {noticia.texto.substring(0, 120)}{noticia.texto.length > 120 ? '...' : ''}
-                          </p>
+                    <article class="noticia-card">
+                      {/* Enlace solo en la imagen y título */}
+                      <a href={`/unidades/redicon/noticias/${noticia.slug}`} class="noticia-card-link">
+                        {imgUrl && (
+                          <div class="noticia-portada-wrapper">
+                            <img src={imgUrl} alt={noticia.titulo} class="noticia-portada" loading="lazy" />
+                          </div>
                         )}
-                      </div>
+                        <div class="noticia-info">
+                          <h3 class="noticia-titulo">{noticia.titulo}</h3>
+                          <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
+                          {noticia.texto && (
+                            <p class="noticia-resumen">
+                              {noticia.texto.substring(0, 120)}{noticia.texto.length > 120 ? '...' : ''}
+                            </p>
+                          )}
+                        </div>
+                      </a>
+                      
+                      {/* Botones de acción FUERA del enlace */}
                       {canCreate && (
                         <div class="noticia-actions">
                           <button
                             class="btn-action btn-edit"
-                            onclick="openEditModal(this); event.preventDefault(); event.stopPropagation();"
+                            onclick="openEditModal(this)"
                             data-item-id={noticia.id}
                             data-collection="redicon_noticias"
                           >
@@ -278,7 +283,7 @@ function formatDate(fecha: string | undefined): string {
                           </button>
                           <button
                             class="btn-action btn-delete"
-                            onclick="confirmDelete(this); event.preventDefault(); event.stopPropagation();"
+                            onclick="confirmDelete(this)"
                             data-item-id={noticia.id}
                             data-collection="redicon_noticias"
                           >
@@ -286,7 +291,7 @@ function formatDate(fecha: string | undefined): string {
                           </button>
                         </div>
                       )}
-                    </a>
+                    </article>
                   );
                 })}
               </div>
@@ -490,7 +495,7 @@ function formatDate(fecha: string | undefined): string {
     gap: 0.5rem;
   }
 
-  /* NOTICIAS GRID (ACTUALIZADO) */
+  /* NOTICIAS GRID (CORREGIDO) */
   .noticias-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -505,14 +510,25 @@ function formatDate(fecha: string | undefined): string {
     border-radius: 12px;
     overflow: hidden;
     transition: all 0.2s;
-    text-decoration: none;
-    color: inherit;
   }
 
   .noticia-card:hover {
     box-shadow: 0 8px 24px rgba(0,0,0,0.1);
     border-color: #47acff;
     transform: translateY(-4px);
+  }
+
+  .noticia-card-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+  }
+
+  .noticia-card-link:hover {
+    text-decoration: none;
+    color: inherit;
   }
 
   .noticia-portada-wrapper {
@@ -545,6 +561,10 @@ function formatDate(fecha: string | undefined): string {
     color: #1e293b;
     font-weight: 600;
     line-height: 1.3;
+  }
+
+  .noticia-card-link:hover .noticia-titulo {
+    color: #47acff;
   }
 
   .noticia-fecha {
