@@ -56,10 +56,7 @@ try {
       sort: ['orden']
     })),
     directus.request(readItems('redicon_noticias', {
-      fields: [
-        'id', 'titulo', 'slug', 'imagen_portada', 'fecha_subida', 
-        'texto', { imagenes: ['id', 'redicon_noticias_id', 'directus_files_id'] }
-      ],
+      fields: ['id', 'titulo', 'slug', 'imagen_portada', 'fecha_subida', 'texto'],
       sort: ['-fecha_subida']
     }))
   ]);
@@ -81,17 +78,6 @@ function formatDate(fecha: string | undefined): string {
     month: '2-digit',
     year: 'numeric'
   });
-}
-
-// Función para determinar layout de imágenes según cantidad
-function getImageLayoutClass(imagenes: any[]): string {
-  const count = imagenes?.length || 0;
-  if (count === 0) return 'layout-none';
-  if (count === 1) return 'layout-1-img';
-  if (count === 2) return 'layout-2-imgs';
-  if (count === 3) return 'layout-3-imgs';
-  if (count === 4) return 'layout-4-imgs';
-  return 'layout-many-imgs';
 }
 ---
 
@@ -143,7 +129,7 @@ function getImageLayoutClass(imagenes: any[]): string {
                 {instructivos.map((doc) => (
                   <div class="documento-item">
                     <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
-                      {doc.titulo}
+                      📄 {doc.titulo}
                     </a>
                     <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
                     {canCreate && (
@@ -173,7 +159,7 @@ function getImageLayoutClass(imagenes: any[]): string {
                 {procedimientos.map((doc) => (
                   <div class="documento-item">
                     <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
-                      {doc.titulo}
+                      📄 {doc.titulo}
                     </a>
                     <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
                     {canCreate && (
@@ -203,7 +189,7 @@ function getImageLayoutClass(imagenes: any[]): string {
                 {protocolos.map((doc) => (
                   <div class="documento-item">
                     <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
-                      {doc.titulo}
+                      📄 {doc.titulo}
                     </a>
                     <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
                     {canCreate && (
@@ -233,7 +219,7 @@ function getImageLayoutClass(imagenes: any[]): string {
                 {programas.map((doc) => (
                   <div class="documento-item">
                     <a href={getAssetUrl(doc.archivo)} target="_blank" rel="noopener noreferrer" class="documento-link">
-                      {doc.titulo}
+                      📄 {doc.titulo}
                     </a>
                     <span class="documento-fecha">{formatDate(doc.fecha_subida)}</span>
                     {canCreate && (
@@ -250,11 +236,63 @@ function getImageLayoutClass(imagenes: any[]): string {
             )}
           </div>
 
-          <!-- TAB: NOTICIAS -->
+          <!-- TAB: NOTICIAS (ACTUALIZADO) -->
           <div id="tab-noticias" class="tab-pane-v">
             <div class="seccion-header">
               <h2>Noticias</h2>
+              {canCreate && (
+                <button class="btn-upload" onclick="openDynamicModal('redicon_noticias')">+ Nueva Noticia</button>
+              )}
             </div>
+
+            {noticias.length > 0 ? (
+              <div class="noticias-grid">
+                {noticias.map((noticia) => {
+                  const imgUrl = noticia.imagen_portada ? getAssetUrl(noticia.imagen_portada) : null;
+                  
+                  return (
+                    <a href={`/unidades/redicon/noticias/${noticia.slug}`} class="noticia-card">
+                      {imgUrl && (
+                        <div class="noticia-portada-wrapper">
+                          <img src={imgUrl} alt={noticia.titulo} class="noticia-portada" loading="lazy" />
+                        </div>
+                      )}
+                      <div class="noticia-info">
+                        <h3 class="noticia-titulo">{noticia.titulo}</h3>
+                        <span class="noticia-fecha">{formatDate(noticia.fecha_subida)}</span>
+                        {noticia.texto && (
+                          <p class="noticia-resumen">
+                            {noticia.texto.substring(0, 120)}{noticia.texto.length > 120 ? '...' : ''}
+                          </p>
+                        )}
+                      </div>
+                      {canCreate && (
+                        <div class="noticia-actions">
+                          <button
+                            class="btn-action btn-edit"
+                            onclick="openEditModal(this); event.preventDefault(); event.stopPropagation();"
+                            data-item-id={noticia.id}
+                            data-collection="redicon_noticias"
+                          >
+                            Modificar
+                          </button>
+                          <button
+                            class="btn-action btn-delete"
+                            onclick="confirmDelete(this); event.preventDefault(); event.stopPropagation();"
+                            data-item-id={noticia.id}
+                            data-collection="redicon_noticias"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      )}
+                    </a>
+                  );
+                })}
+              </div>
+            ) : (
+              <p class="empty-state">No hay noticias publicadas aún.</p>
+            )}
           </div>
 
         </div>
@@ -452,7 +490,7 @@ function getImageLayoutClass(imagenes: any[]): string {
     gap: 0.5rem;
   }
 
-  /* NOTICIAS GRID */
+  /* NOTICIAS GRID (ACTUALIZADO) */
   .noticias-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
@@ -460,11 +498,15 @@ function getImageLayoutClass(imagenes: any[]): string {
   }
 
   .noticia-card {
+    display: flex;
+    flex-direction: column;
     background: #fff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     overflow: hidden;
     transition: all 0.2s;
+    text-decoration: none;
+    color: inherit;
   }
 
   .noticia-card:hover {
@@ -473,8 +515,7 @@ function getImageLayoutClass(imagenes: any[]): string {
     transform: translateY(-4px);
   }
 
-  .noticia-portada-link {
-    display: block;
+  .noticia-portada-wrapper {
     aspect-ratio: 16/9;
     overflow: hidden;
   }
@@ -486,52 +527,39 @@ function getImageLayoutClass(imagenes: any[]): string {
     transition: transform 0.3s;
   }
 
-  .noticia-portada-link:hover .noticia-portada {
+  .noticia-card:hover .noticia-portada {
     transform: scale(1.05);
   }
 
   .noticia-info {
     padding: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
   .noticia-titulo {
-    margin: 0 0 0.75rem;
+    margin: 0 0 0.5rem;
     font-size: 1.2rem;
-  }
-
-  .noticia-titulo a {
     color: #1e293b;
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-
-  .noticia-titulo a:hover {
-    color: #47acff;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
   .noticia-fecha {
     display: block;
     color: #94a3b8;
     font-size: 0.9rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
   }
 
   .noticia-resumen {
     color: #64748b;
     font-size: 0.95rem;
     line-height: 1.6;
-    margin-bottom: 1rem;
-  }
-
-  .noticia-leer-mas {
-    color: #47acff;
-    text-decoration: none;
-    font-weight: 600;
-    transition: color 0.2s;
-  }
-
-  .noticia-leer-mas:hover {
-    color: #358fd4;
+    margin: 0;
+    flex: 1;
   }
 
   .noticia-actions {
@@ -540,106 +568,7 @@ function getImageLayoutClass(imagenes: any[]): string {
     gap: 0.5rem;
   }
 
-  /* PÁGINA DE NOTICIA INDIVIDUAL */
-  .noticia-detalle {
-    max-width: 900px;
-    margin: 0 auto;
-  }
-
-  .noticia-detalle .noticia-titulo-principal {
-    font-size: 2.5rem;
-    color: #1e293b;
-    margin: 0 0 1rem;
-    line-height: 1.2;
-  }
-
-  .noticia-detalle .noticia-fecha {
-    font-size: 1rem;
-    margin-bottom: 2rem;
-  }
-
-  .noticia-detalle .noticia-portada-grande {
-    width: 100%;
-    max-height: 500px;
-    object-fit: cover;
-    border-radius: 12px;
-    margin-bottom: 2rem;
-  }
-
-  .noticia-detalle .noticia-texto {
-    font-size: 1.1rem;
-    line-height: 1.8;
-    color: #475569;
-    margin-bottom: 3rem;
-  }
-
-  /* LAYOUTS DE IMÁGENES */
-  .imagenes-gallery {
-    display: grid;
-    gap: 1rem;
-    margin: 2rem 0;
-  }
-
-  .layout-1-img {
-    grid-template-columns: 1fr;
-  }
-
-  .layout-1-img img {
-    width: 100%;
-    height: 500px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .layout-2-imgs {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .layout-2-imgs img {
-    width: 100%;
-    height: 400px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .layout-3-imgs {
-    grid-template-columns: 2fr 1fr 1fr;
-  }
-
-  .layout-3-imgs img:first-child {
-    grid-row: span 2;
-    height: 100%;
-    min-height: 400px;
-  }
-
-  .layout-3-imgs img:not(:first-child) {
-    height: 195px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .layout-4-imgs {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .layout-4-imgs img {
-    width: 100%;
-    height: 300px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .layout-many-imgs {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  }
-
-  .layout-many-imgs img {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
+  /* BOTONES DE ACCIÓN */
   .btn-action {
     padding: 0.4rem 0.8rem;
     border: none;
@@ -678,16 +607,6 @@ function getImageLayoutClass(imagenes: any[]): string {
   @media (max-width: 768px) {
     .noticias-grid {
       grid-template-columns: 1fr;
-    }
-    .layout-2-imgs,
-    .layout-3-imgs,
-    .layout-4-imgs {
-      grid-template-columns: 1fr;
-    }
-    .layout-3-imgs img,
-    .layout-4-imgs img,
-    .layout-many-imgs img {
-      height: 250px;
     }
   }
 </style>
