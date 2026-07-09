@@ -202,57 +202,32 @@ function formatDate(fecha: string | undefined): string {
         </div>
 
         {imagenesArchivos.length > 0 ? (
-          <div class="imagenes-grid">
-            {imagenesArchivos.map((imagen) => {
-              const archivoUrl = getAssetUrl(imagen.archivo);
-              const esImagen = imagen.archivo?.type?.startsWith('image/') || 
-                              /\.(jpg|jpeg|png|gif|webp)$/i.test(imagen.archivo?.filename_download || '');
-              const fechaFormateada = formatDate(imagen.fecha_subida);
+          <div class="documentos-list">
+            {imagenesArchivos.map((doc) => {
+              const archivoUrl = getAssetUrl(doc.archivo);
+              const esImagen = doc.archivo?.type?.startsWith('image/') || 
+                              /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.archivo?.filename_download || '');
+              const fechaFormateada = formatDate(doc.fecha_subida);
 
               return (
-                <article class="imagen-card">
-                  <a
-                    href={archivoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="imagen-card-link"
-                  >
-                    <div class="imagen-preview-wrapper">
-                      {esImagen ? (
-                        <img
-                          src={archivoUrl}
-                          alt={imagen.titulo}
-                          class="imagen-preview"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div class="archivo-icon">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                            <polyline points="14 2 14 8 20 8"></polyline>
-                            <line x1="16" y1="13" x2="8" y2="13"></line>
-                            <line x1="16" y1="17" x2="8" y2="17"></line>
-                            <polyline points="10 9 9 9 8 9"></polyline>
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-                    <div class="imagen-info">
-                      <h4 class="imagen-titulo">{imagen.titulo}</h4>
-                      {imagen.descripcion && (
-                        <p class="imagen-descripcion">{imagen.descripcion}</p>
-                      )}
-                      {fechaFormateada && (
-                        <span class="imagen-fecha">{fechaFormateada}</span>
-                      )}
-                    </div>
-                  </a>
+                <div class="documento-item">
+                  <div class="documento-info">
+                    <a 
+                      href={archivoUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      class="documento-link"
+                    >
+                      {doc.titulo}
+                    </a>
+                  </div>
+                  <span class="documento-fecha">{fechaFormateada}</span>
                   {canCreate && (
-                    <div class="imagen-actions">
+                    <div class="documento-actions">
                       <button
                         class="btn-action btn-edit"
                         onclick="openEditModal(this)"
-                        data-item-id={imagen.id}
+                        data-item-id={doc.id}
                         data-collection="relaciones_publicas_imagenes"
                       >
                         Modificar
@@ -260,21 +235,21 @@ function formatDate(fecha: string | undefined): string {
                       <button
                         class="btn-action btn-delete"
                         onclick="confirmDelete(this)"
-                        data-item-id={imagen.id}
+                        data-item-id={doc.id}
                         data-collection="relaciones_publicas_imagenes"
                       >
                         Eliminar
                       </button>
                     </div>
                   )}
-                </article>
+                </div>
               );
             })}
           </div>
         ) : (
           <div class="empty-state">
-            <h3>No hay imágenes o archivos</h3>
-            <p>{canCreate ? 'Sube tu primer archivo para comenzar' : 'Aún no hay contenido disponible'}</p>
+            <h3>No hay documentos</h3>
+            <p>{canCreate ? 'Sube tu primer documento para comenzar' : 'Aún no hay contenido disponible'}</p>
           </div>
         )}
       </div>
@@ -310,27 +285,6 @@ function formatDate(fecha: string | undefined): string {
 </script>
 
 <style>
-  .imagen-card-link {
-    display: flex;
-    flex-direction: column;
-    text-decoration: none;
-    color: inherit;
-    height: 100%;
-    transition: all 0.3s;
-  }
-  .imagen-card-link:hover {
-    text-decoration: none;
-    color: inherit;
-  }
-
-  .imagen-card-link:hover .imagen-preview {
-    transform: scale(1.05);
-  }
-
-  .imagen-card-link:hover .imagen-titulo {
-    color: #47acff;
-  }
-
   .relaciones-publicas-section {
     padding: 2rem 0 4rem;
   }
@@ -339,7 +293,7 @@ function formatDate(fecha: string | undefined): string {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
     padding-bottom: 1rem;
     border-bottom: 3px solid #47acff;
   }
@@ -375,7 +329,7 @@ function formatDate(fecha: string | undefined): string {
 
   /* GALERÍA */
   .galeria-section {
-    margin-bottom: 4rem;
+    margin-bottom: 3rem;
   }
 
   .galeria-grid {
@@ -475,123 +429,57 @@ function formatDate(fecha: string | undefined): string {
     gap: 0.5rem;
   }
 
-  /* IMÁGENES / ARCHIVOS */
-  .imagenes-section {
-    margin-bottom: 2rem;
-  }
-
-  .imagenes-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .imagen-card {
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-    transition: all 0.3s;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  /* DOCUMENTOS LISTA (CORREGIDO) */
+  .documentos-list {
     display: flex;
     flex-direction: column;
+    gap: 0.75rem;
   }
 
-  .imagen-card:hover {
-    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
-    border-color: #47acff;
-    transform: translateY(-4px);
-  }
-
-  .imagen-preview-wrapper {
-    position: relative;
-    width: 100%;
-    height: 220px;
-    overflow: hidden;
+  .documento-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
     background: #f8fafc;
-    flex-shrink: 0;
-  }
-
-  .imagen-preview {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s;
-  }
-
-  .archivo-icon {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #94a3b8;
-  }
-
-  .imagen-card:hover .imagen-preview {
-    transform: scale(1.05);
-  }
-
-  .archivo-icon {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #94a3b8;
-  }
-
-  .imagen-download {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    background: rgba(71, 172, 255, 0.9);
-    color: #fff;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
     transition: all 0.2s;
-    opacity: 0;
   }
 
-  .imagen-preview-wrapper:hover .imagen-download {
-    opacity: 1;
+  .documento-item:hover {
+    background: #f1f5f9;
+    border-color: #47acff;
   }
 
-  .imagen-download:hover {
-    background: #47acff;
-    transform: scale(1.1);
-  }
-
-  .imagen-info {
-    padding: 1.25rem;
+  .documento-info {
     flex: 1;
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 0.75rem;
   }
 
-  .imagen-titulo {
-    margin: 0;
-    font-size: 1rem;
-    color: #1e293b;
+  .documento-link {
+    color: #47acff;
+    text-decoration: none;
     font-weight: 600;
     transition: color 0.2s;
   }
 
-  .imagen-fecha {
-    font-size: 0.85rem;
-    color: #94a3b8;
+  .documento-link:hover {
+    color: #358fd4;
+    text-decoration: underline;
   }
 
-  .imagen-actions {
-    padding: 0 1.25rem 1.25rem;
+  .documento-fecha {
+    color: #94a3b8;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .documento-actions {
     display: flex;
     gap: 0.5rem;
-    margin-top: auto;
   }
 
   /* BOTONES DE ACCIÓN */
@@ -603,7 +491,6 @@ function formatDate(fecha: string | undefined): string {
     cursor: pointer;
     transition: all 0.2s;
     font-weight: 500;
-    flex: 1;
   }
 
   .btn-edit {
