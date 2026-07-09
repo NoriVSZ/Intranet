@@ -211,26 +211,48 @@ const modalConfigs = {
         required: false,
         label: 'Imagen de Portada',
         accept: 'image/*',
-        help: 'Imagen principal de la noticia (JPG, PNG)'
+        help: 'Imagen principal de la noticia'
       },
       {
         name: 'texto',
         type: 'textarea',
         required: true,
         label: 'Texto de la Noticia',
-        placeholder: 'Escribe el contenido de la noticia...\n\nPuedes usar saltos de línea para separar párrafos.',
+        placeholder: 'Escribe el contenido...',
         help: 'Usa saltos de línea para separar párrafos'
       },
       {
-        name: 'imagenes',
+        name: 'galeria_imagenes',  // ← CAMBIO: Campo multi-file
         type: 'multi-file',
         required: false,
         label: 'Galería de Imágenes',
         accept: 'image/*',
-        help: 'Imágenes adicionales (opcional)'
+        help: 'Selecciona múltiples imágenes de una vez (JPG, PNG)'
       }
     ],
-    features: ['auto-slug']  // ← QUITADO 'wysiwyg' y 'gallery-drag-drop'
+    features: ['auto-slug', 'multi-upload-gallery']  // ← Nueva feature
+  },
+  'redicon_noticias_galeria': {
+    title: 'Agregar Imagen a Galería',
+    collection: 'redicon_noticias_galeria',
+    fields: [
+      {
+        name: 'archivo',
+        type: 'file',
+        required: true,
+        label: 'Imagen',
+        accept: 'image/*',
+        help: 'JPG, PNG, etc.'
+      },
+      {
+        name: 'orden',
+        type: 'number',
+        required: false,
+        label: 'Orden',
+        placeholder: 'Ej: 1',
+        help: 'Número para ordenar las imágenes'
+      }
+    ]
   },
   'desarrollo_mision': {
     title: 'Configurar Misión',
@@ -2207,14 +2229,62 @@ async function handleSubmit(form, config, btnSubmit, options = {}) {
       },
       body: JSON.stringify(itemData)
     });
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.errors?.[0]?.message || 'Error al crear el contenido');
     }
-    
+
+    const result = await response.json();
+    const itemId = result.data.id;
+
+    // ==========================================
+    // MANEJO ESPECIAL PARA REDICON_NOTICIAS
+    // ==========================================
+    if (config.collection === 'redicon_noticias') {
+      console.log('📰 Noticia creada con ID:', itemId);
+      console.log('🖼️ Archivos de galería subidos:', uploadedFiles.galeria_imagenes);
+      
+      if (uploadedFiles.galeria_imagenes && uploadedFiles.galeria_imagenes.length > 0) {
+        console.log(`📸 Creando ${uploadedFiles.galeria_imagenes.length} imágenes en galería...`);
+        
+        for (let i = 0; i < uploadedFiles.galeria_imagenes.length; i++) {
+          const fileId = uploadedFiles.galeria_imagenes[i];
+          console.log(`📸 Imagen ${i + 1}:`, fileId);
+          
+          const galleryData = {
+            redicon_noticias_id: itemId,
+            archivo: fileId,
+            orden: i
+          };
+          
+          console.log('📤 Enviando a Directus:', galleryData);
+          
+          const galleryResponse = await fetch(`${window.DIRECTUS_URL}/items/redicon_noticias_galeria`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              'Cookie': document.cookie
+            },
+            body: JSON.stringify(galleryData)
+          });
+          
+          if (!galleryResponse.ok) {
+            const errorData = await galleryResponse.json();
+            console.error('❌ Error al crear imagen de galería:', errorData);
+          } else {
+            const successData = await galleryResponse.json();
+            console.log('✅ Imagen creada:', successData.data);
+          }
+        }
+      } else {
+        console.log('⚠️ No hay imágenes de galería para crear');
+      }
+    }
+
     showStatus('Contenido publicado correctamente', 'success');
-    
+
     setTimeout(() => {
       closeDynamicModal();
       location.reload();
