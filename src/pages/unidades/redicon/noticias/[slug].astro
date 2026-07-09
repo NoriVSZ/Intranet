@@ -84,33 +84,65 @@ function getGaleriaItemClass(index: number): string {
 
         <!-- GALERÍA DE IMÁGENES -->
         {noticia.galeria && noticia.galeria.length > 0 && (
-        <div class="galeria-section">
-          <h2 class="galeria-titulo">Galería de Imágenes</h2>
-          <div class="galeria-grid">
-            {noticia.galeria
-              .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
-              .map((img: any, index: number) => {
-                const pattern = index % 5;
-                const sizeClass = pattern < 3 ? 'galeria-small' : 'galeria-medium';
-                
-                return (
-                  <div class={`galeria-item ${sizeClass}`}>
-                    <img 
-                      src={getAssetUrl(img.archivo)} 
-                      alt={`Imagen ${index + 1}`} 
-                      loading="lazy"
-                      class="galeria-imagen"
-                    />
-                  </div>
-                );
-              })}
+          <div class="galeria-section">
+            <h2 class="galeria-titulo">Galería de Imágenes</h2>
+            <div class="galeria-grid">
+              {noticia.galeria
+                .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
+                .map((img: any, index: number) => {
+                  const pattern = index % 5;
+                  const sizeClass = pattern < 3 ? 'galeria-small' : 'galeria-medium';
+                  
+                  // Preparar array de medios para el modal
+                  const medios = noticia.galeria
+                    .sort((a: any, b: any) => (a.orden || 0) - (b.orden || 0))
+                    .map((g: any) => ({
+                      tipo: 'imagen',
+                      url: getAssetUrl(g.archivo)
+                    }));
+                  
+                  // Escapar JSON para HTML
+                  const mediosJson = JSON.stringify(medios).replace(/</g, '\\u003C').replace(/>/g, '\\u003E');
+                  
+                  return (
+                    <div 
+                      class={`galeria-item ${sizeClass}`}
+                      onclick={`openGaleriaPreviewModal(${mediosJson}, ${index})`}
+                      role="button"
+                      tabindex="0"
+                      style="cursor: pointer;"
+                    >
+                      <img 
+                        src={getAssetUrl(img.archivo)} 
+                        alt={`Imagen ${index + 1}`} 
+                        loading="lazy"
+                        class="galeria-imagen"
+                      />
+                      <div class="galeria-overlay">
+                        <span class="galeria-ver">Ver Galería</span>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </article>
     </div>
   </section>
 </IntranetLayout>
+
+<script is:inline src="/scripts/galeria-preview-modal.js"></script>
+
+<script is:inline>
+  window.openGaleriaPreview = function(medios, startIndex) {
+    if (typeof window.openGaleriaPreviewModal === 'function') {
+      window.openGaleriaPreviewModal(medios, startIndex);
+    } else {
+      console.error('galeria-preview-modal.js no cargado');
+    }
+  };
+</script>
 
 <style>
   .noticia-detalle-section { padding: 3rem 0; }
@@ -203,9 +235,35 @@ function getGaleriaItemClass(index: number): string {
   }
 
   .galeria-item {
+    position: relative;
     overflow: hidden;
     border-radius: 8px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    cursor: pointer;
+  }
+
+  .galeria-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .galeria-item:hover .galeria-overlay {
+    opacity: 1;
+  }
+
+  .galeria-ver {
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    background: rgba(71, 172, 255, 0.9);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
   }
 
   .galeria-imagen {
@@ -213,13 +271,12 @@ function getGaleriaItemClass(index: number): string {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.3s, box-shadow 0.3s;
+    transition: transform 0.3s;
     aspect-ratio: 16/9;
   }
 
   .galeria-item:hover .galeria-imagen {
     transform: scale(1.05);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
   }
 
   /* Responsive - Tablets */
