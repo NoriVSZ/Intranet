@@ -27,9 +27,10 @@ margin: "1in"
 4. [Navegación General](#4-navegación-general)
 5. [Gestión de Contenido (Para Editores)](#5-gestión-de-contenido-para-editores)
 6. [Guias por Seccion](#6-guías-por-sección)
-7. [Buenas Prácticas](#7-buenas-practicas)
-8. [Problemas Comunes](#8-problemas-comunes)
-9. [Preguntas](#9-preguntas)
+7. [Directus](#7-directus)
+8. [Buenas Prácticas](#8-buenas-practicas)
+9. [Problemas Comunes](#9-problemas-comunes)
+10. [Preguntas](#10-preguntas)
 
 ## 1. Introduccion
 
@@ -239,6 +240,28 @@ Una vez creada una categoria, vera 2 botones en el sector del titulo de la categ
 
 4. Haga clic en el ticket morado en la parte superior derecha para guardar la noticia
 
+### Subir una Noticia con galeria de imagenes
+**Page utilizada para el ejemplo "REDICON"**
+1. Una vez ubicado en una page compatible inicie sesion de no haber iniciado antes
+2. Haga clic en el boton "Nueva Noticia", lo que desplegara un formulario
+3. Complete el formulario:
+  - Titulo de la noticia: Titulo llamativo para la noticia.
+  - Slug: Es el enlace de la noticia, se autogenera con el titulo.
+  - Imagen de Portada: Imagen visible antes de acceder a la noticia, no dentro.
+  - Texto de la Noticia: Es el contenido de la noticia, tiene instrucciones en el campo.
+  - Galeria de Imagenes: Es opcional, no obligatorio, presione "examinar" y seleccione arrastrando o manteniendo ctrl todas las imagenes que quiere subir, se adjuntaran al final de la noticia en una estructura predefinida
+4. Haga clic en publicar
+5. La page se recarga de forma automatica, reflejando los cambios
+
+**Acceder a la Noticia:**
+1. Con la noticia ya creada, se visualiza la imagen portada, el titulo de noticia, la fecha de publicacion, algo del contenido de la noticia y si mantiene su sesion de **editor** iniciada podra visualizar los botones de editar y eliminar
+2. Haga clic dentro de la card de la noticia
+3. Visualizara el titulo, el contenido y al final, las imagenes adjuntas
+4. Si posiciona el cursor sobre una de las imagenes vera el boton "Ver imagenes"
+5. Haga clic en el boton o directamente en la imagen, lo que desplegara un modal oscuro, para centrar el foco en la imagen
+6. Presione las flechas laterales, izquierda o derecha para moverse entre las imagenes
+7. El modal se cierra presionando fuera de el o apretando ESC
+
 ### Subir un Boletin
 1. Vaya a una page con subida de Boletines (división organismos de salud, informativos institucionales, etc)
 2. Busque el boton para subir boletin, de color azul 
@@ -397,8 +420,116 @@ El menú semanal del casino se actualiza cada semana de manera manual, por ende 
 4. Guarde
 5. La page se recargara automaticamente, reflejando los cambios
 
-## 7. Buenas Practicas
-### 7.1 Nombres de Archivos Descriptivos
+## 7. Directus
+### 7.1 Acceso a Directus
+A Directus solo tendran acceso los roles o usuarios con **"App Access"** y **"Admin Access"**
+
+| **App Access** | **Admin Access** |
+|----------------|------------------|
+|Tendra permiso para acceder a Directus, sin embargo en su interior solo visualizara lo que su rol le permita, si su rol le permite crear, eliminar o actualizar una coleccion, podra realizar esas actividades desde directus en esa coleccion, si solo tiene permiso read, solo visualizara | Tiene acceso a realizar todas las acciones que Directus tiene implementado, creacion/modificación de roles, usuarios, colecciones, folders, etc. |
+
+### 7.1 Creación de Usuarios
+
+En el menu lateral de Directus, hay un boton con un icono de 2 usuarios, Haga clic en ese icono
+
+1. En el menu lateral visualizara los estados de usuarios:
+  - Active Users
+  - Suspended Users
+  - Invited Users
+  - All Users
+Seguido de los roles:
+  - Administrador
+  - CTI admin
+  - casino 
+  - editor
+
+2. Posicionado en **Active Users** presione el boton **"+"** en la esquina superior derecha
+3. Complete el Formulario:
+  - First Name
+  - Last Name
+  - Email
+  - Password
+
+4. Baje hasta **"Admin Options"** 
+  - Si se trata de un Editor asignele **Role** **"Editor"** y en **"Policies"** **Editor** y **Public**
+  - Si se trata de un Editor del Menu Semanal, asignele **Role** **"Casino"** y en **"Policies"** agregue **Casino** y **Public**
+
+> **Nota** Para agregar un rol tiene que presionar **v** en el campo, se encuentra al lado de un **+**, el + es para crear
+> Para agregar una Policies presione **Add Existing**, ya que **Create New** es para una nueva politica
+
+### 7.1 Eliminación de Usuarios
+En el menu lateral de Directus, hay un boton con un icono de 2 usuarios, Haga clic en ese icono
+
+1. En el menu lateral visualizara los estados de usuarios:
+  - Active Users
+  - Suspended Users
+  - Invited Users
+  - All Users
+Seguido de los roles:
+  - Administrador
+  - CTI admin
+  - casino 
+  - editor
+2. En **Actve Users** tiene un "checkbox" a la izquierda de cada usuario
+3. Marque la checkbox y en la esquina superior derecha visualizara un icono de un basurero
+4. Presione ese icono y eliminara el usuario
+
+### 7.2 Suspender Usuario (Quedara en estado inactivo, por lo que no podra iniciar sesion)
+En el menu lateral de Directus, hay un boton con un icono de 2 usuarios, Haga clic en ese icono
+
+1. En el menu lateral visualizara los estados de usuarios:
+  - Active Users
+  - Suspended Users
+  - Invited Users
+  - All Users
+Seguido de los roles:
+  - Administrador
+  - CTI admin
+  - casino 
+  - editor
+2. En **Active Users** seleccione el usuario que quiere suspender
+3. Baje hasta Admin Options y en el campo status cambie "active" por "suspended"
+
+### 7.3 Cambiar correo o contraseña de Usuario (solo posible con rol administrador)
+En el menu lateral de Directus, hay un boton con un icono de 2 usuarios, Haga clic en ese icono
+
+1. En el menu lateral visualizara los estados de usuarios:
+  - Active Users
+  - Suspended Users
+  - Invited Users
+  - All Users
+Seguido de los roles:
+  - Administrador
+  - CTI admin
+  - casino 
+  - editor
+2. En **Active Users** seleccione el usuario al que le modificara las credenciales
+3. Modifique **Email** y **Password**
+4. Presione el ticket morado en la esquina superior derecha para guardar
+5. Notifique al Usuario que modifico su email y password para que pueda iniciar sesion
+
+### 7.3 Settings Directus
+En el menu lateral de Directus, hay un boton con un icono de ajustes, Haga clic en ese icono
+
+1. En el menu lateral visualizara lo siguiente
+  - Data Model: Gestion y configuracion de colecciones
+  - Flows 
+  - User Roles: Gestion y configuracion de Roles de Usuarios
+  - Acccess Policies: Politicas de Acceso de Usuarios (Permisos de Read, Create, Edit, Delete distribuidos por coleccion) 
+  - Settings: Ajustes generales
+  - Appearance: Apariencia de la interfaz de Directus
+  - Bookmarks: Listas guardadas
+  - Translations: Translate de configuraciones o colecciones
+  - AI: Inteligencia artificial (no integrada)
+  - Marketplace: No integrado
+  - Extensions: No integrado
+  - Report Bug: Reportar bugs de uso al equipo de Directus
+  - Request Feature: Solicitar novedades para Directus
+2. Para gestionar o crear Roles seleccione **User Roles**
+3. Para la creacion de un rol seleccione el icono de **+**
+
+## 8. Buenas Practicas
+### 8.1 Nombres de Archivos Descriptivos
 **Correcto:**
 
 - Protocolo_Seguridad_2026.pdf
@@ -410,7 +541,7 @@ El menú semanal del casino se actualiza cada semana de manera manual, por ende 
 - imagen.jpg
 - archivo_final_final_v2.pdf
 
-### 7.2 Titulos Claros y Concisos
+### 8.2 Titulos Claros y Concisos
 
 **Correcto:**
 
@@ -423,7 +554,7 @@ El menú semanal del casino se actualiza cada semana de manera manual, por ende 
  - "Boletin"
  - "Documento importante, leer urgente"
 
-### 7.3 Descripciones Utiles
+### 8.3 Descripciones Utiles
 
 Siempre que sea posible, agregue una descripción que explique:
 
@@ -431,13 +562,13 @@ Siempre que sea posible, agregue una descripción que explique:
 - ¿Para quien es relevante?
 - ¿Cuando debe consultarse?
 
-### 7.4 Organizacion por CAtegorias
+### 8.4 Organizacion por CAtegorias
 
 - Cree categorias logicas y faciles de entender
 - No cree mas de 15 categorias por seccion, esto buscando no cargar tanto la page
 - Utilice nombres descriptivos para las categorias
 
-### 7.5 Uso del Campo "Orden"
+### 8.5 Uso del Campo "Orden"
 El campo orden determina la posicion del contenido en la lista:
 
 - Numero mas bajo = Aparece primero
@@ -449,13 +580,13 @@ Ejemplo:
 - Doc con orden 2 -> Segundo en la lista
 - Doc con orden 3 -> Tercero en la lista
 
-### 7.6 Actualización Periodica
+### 8.6 Actualización Periodica
 
 - Elimine docs obsoletos
 - Actualice info descatualizada
 - Suba nuevos docs segun sea necesario
 
-### 7.7 Eliminacion Responsable:
+### 8.7 Eliminacion Responsable:
 
 Antes de eliminar un contenido o categoria
 
@@ -463,8 +594,8 @@ Antes de eliminar un contenido o categoria
 - Confirmar que no hay enlaces que apunten a el, para no generar un error
 - Realizar una copia en caso de, ya que al eliminarlo es de forma permanente y no se puede recuperar
 
-## 8. Problemas comunes:
-### 8.1 Problemas para iniciar sesión
+## 9. Problemas comunes:
+### 9.1 Problemas para iniciar sesión
 
 Posibles causas
 
@@ -479,7 +610,7 @@ Soluciones:
 - Use la combinacion de teclas ctrl + shift + r
 - Contacte con STI si no se soluciona
 
-### 8.2 No se ven los botones de edición
+### 9.2 No se ven los botones de edición
 
 Posibles causas:
 
@@ -492,7 +623,7 @@ Soluciones:
 
 > **Nota:** Los botones de edicion generalizados (mayoria de pages) solo los ve **"Editor"**, en la page de casino, solo el rol **Casino** ve los botones de edicion/actualizacion, en la page de los telefonos hay ciertos roles que ven botones de edicion y eliminacion en los anexos pertenecientes a sus sectores/areas
 
-### 8.3 El archivo es muy grande
+### 9.3 El archivo es muy grande
 
 Causa: El archivo supera el tamaño maximo permitido
 
@@ -501,7 +632,7 @@ Soluciones:
 - Convierta imagenes a formato JPG con menor tamaño
 - Contacte a STI si el archivo es muy grande (para subida directa a Directus)
 
-### 8.4 Formato no soportado
+### 9.4 Formato no soportado
 
 Causa: El tipo de archivo no esta permitido
 
@@ -513,7 +644,7 @@ Soluciones:
 - Imagenes: JPG, PNG, WEB
 - Videos: MP4
 
-### 8.5 Error al subir archivo
+### 9.5 Error al subir archivo
 
 Posibles causas:
 
@@ -526,7 +657,7 @@ Soluciones:
 - inicie sesion nuevamente
 - intente subir el archivo nuevamente
 
-### 8.6 Imagenes o sectores no cargan
+### 9.6 Imagenes o sectores no cargan
 
 posible causa:
 
@@ -536,13 +667,13 @@ solucion:
 
 - iniciar sesion
 
-### 8.9 Sesion expirada
+### 9.9 Sesion expirada
 
 Causa: Han pasado mas de 30 dias desde el ultimo inicio de sesion
 
 Solucion: Inicie sesion nuevamente
 
-## 9. Preguntas
+## 10. Preguntas
 
 ### Acceso
 
